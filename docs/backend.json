@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "Artist": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Artist",
+      "type": "object",
+      "description": "Represents an artist, serving as a top-level organizer for albums and their associated media.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Artist entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the artist."
+        },
+        "artistCoverImageUrl": {
+          "type": "string",
+          "description": "The URL of the image used to visually represent the artist on the dashboard. This can be derived from an album's cover or be a standalone image.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the artist entity was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the artist entity was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Album": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Album",
+      "type": "object",
+      "description": "Represents an album, organized under a specific artist, containing a collection of media files.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Album entity."
+        },
+        "artistId": {
+          "type": "string",
+          "description": "Reference to the Artist to whom this album belongs. (Relationship: Artist 1:N Album)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the album."
+        },
+        "coverMediaId": {
+          "type": "string",
+          "description": "Reference to the Media item that is currently set as the album's cover thumbnail. (Relationship: Album 1:1 Media)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the album entity was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the album entity was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "artistId",
+        "name",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Media": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Media",
+      "type": "object",
+      "description": "Represents an individual image or video file, including its metadata and cloud storage references.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Media entity."
+        },
+        "albumId": {
+          "type": "string",
+          "description": "Reference to the Album this media file belongs to. (Relationship: Album 1:N Media)"
+        },
+        "originalFilename": {
+          "type": "string",
+          "description": "The original filename of the media file as it was uploaded."
+        },
+        "filename": {
+          "type": "string",
+          "description": "The current descriptive filename for the media, which might be AI-suggested or user-edited."
+        },
+        "mediaType": {
+          "type": "string",
+          "description": "The type of media, e.g., 'image' or 'video'."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL to the full-resolution media file stored in the cloud.",
+          "format": "uri"
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "The URL to a lower-resolution thumbnail preview image for efficient display in grids.",
+          "format": "uri"
+        },
+        "fileSize": {
+          "type": "number",
+          "description": "The size of the media file in bytes, used for storage usage calculation."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the media file was uploaded and the entity was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the media entity was last updated (e.g., filename change).",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "albumId",
+        "originalFilename",
+        "filename",
+        "mediaType",
+        "url",
+        "thumbnailUrl",
+        "fileSize",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/artists/{artistId}",
+        "definition": {
+          "entityName": "Artist",
+          "schema": {
+            "$ref": "#/backend/entities/Artist"
+          },
+          "description": "Top-level collection for Artist entities. Each document represents an artist. Includes denormalized 'artistCoverImageUrl' for quick display. All authenticated users have full read/write access.",
+          "params": [
+            {
+              "name": "artistId",
+              "description": "Unique identifier for the Artist document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/artists/{artistId}/albums/{albumId}",
+        "definition": {
+          "entityName": "Album",
+          "schema": {
+            "$ref": "#/backend/entities/Album"
+          },
+          "description": "Subcollection for Album entities, nested under a specific Artist. Each document represents an album, including a reference to its parent artist via `artistId`. All authenticated users have full read/write access.",
+          "params": [
+            {
+              "name": "artistId",
+              "description": "Unique identifier of the parent Artist document."
+            },
+            {
+              "name": "albumId",
+              "description": "Unique identifier for the Album document."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/artists/{artistId}/albums/{albumId}/media/{mediaId}",
+        "definition": {
+          "entityName": "Media",
+          "schema": {
+            "$ref": "#/backend/entities/Media"
+          },
+          "description": "Subcollection for Media entities, nested under a specific Album. Each document represents an individual media file, including a reference to its parent album via `albumId`. All authenticated users have full read/write access.",
+          "params": [
+            {
+              "name": "artistId",
+              "description": "Unique identifier of the grandparent Artist document."
+            },
+            {
+              "name": "albumId",
+              "description": "Unique identifier of the parent Album document."
+            },
+            {
+              "name": "mediaId",
+              "description": "Unique identifier for the Media document."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure for MWR Vault prioritizes a simple, hierarchical design, reflecting the Artist -> Album -> Media relationship, while addressing the unique 'global vault' authorization model. \n\n**Authorization Independence (CRITICAL):** Given that MWR Vault operates without individual user accounts and relies solely on a global PIN for full access, the traditional need for denormalized authorization fields (like `ownerId` or `members`) in subcollections for different user permissions is not applicable. The security model is binary: either a client has successfully authenticated (presumably via an anonymous Firebase Auth user after PIN verification) and gains full read/write access to the entire vault, or they don't. Thus, `request.auth.uid` will, if present, signify vault access. The `artistId` in the `Album` documents and `albumId` in `Media` documents are primarily for referential integrity, efficient querying, and data organization, rather than for granular authorization checks.\n\n**Structural Segregation (Homogeneous Security Posture):** All documents (Artists, Albums, Media) share the same security posture – full access for any authenticated vault user. This eliminates the need for segregated collections (e.g., public vs. private) and simplifies security rules significantly.\n\n**Access Modeling:** The chosen structure `artists/{artistId}/albums/{albumId}/media/{mediaId}` adheres to the 'Continue Hierarchy for Nested Data' principle. This path-based ownership, while typically used for individual user data, is leveraged here for logical organization within the global vault. It naturally supports the application's hierarchical data model and makes querying for specific artists' albums or albums' media highly efficient.\n\n**QAPs (Rules are not Filters):** This structure inherently supports secure `list` operations (Query as you Predict). For example, listing all artists (`/artists`) will retrieve all artist documents. Listing albums for a specific artist (`/artists/{artistId}/albums`) will retrieve all albums under that artist. Since all authenticated users have the same full access, there's no concern about `list` operations returning unauthorized documents. The rules will simply check for the presence of `request.auth.uid` to grant full read/write access across all collections and subcollections.\n\n**Data Clarity and Predictability:** Wildcards like `{artistId}`, `{albumId}`, and `{mediaId}` are descriptive. Fields like `artistId` and `albumId` are consistently used within child documents to maintain strong referential integrity, aiding both application logic and data modeling."
+  }
+}

@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * MWR VAULT SECURITY RULES
+     *
+     * Core Philosophy: 
+     * This ruleset implements a "Global Vault" model designed for rapid prototyping and real-time collaboration. 
+     * The security posture is binary: access is granted to any authenticated user (via Password or Anonymous providers). 
+     * Once authenticated, a user has full CRUD permissions across the entire artist/album/media hierarchy.
+     *
+     * Data Structure:
+     * The data is organized hierarchically: /artists/{artistId} -> /albums/{albumId} -> /media/{mediaId}.
+     * This nesting reflects the natural relationship between entities and facilitates efficient querying.
+     *
+     * Key Security Decisions:
+     * 1. Global Auth: Access is not restricted to specific owners; rather, it is restricted to the "Vault" as a whole.
+     * 2. Relational Integrity: Rules enforce that documents created within a subcollection contain the correct 
+     *    parent IDs (e.g., an Album created under Artist 'A' must have 'artistId' set to 'A').
+     * 3. Prototyping Flexibility: While authorization is strictly enforced (must be signed in), the specific 
+     *    shape of data (names, URLs, timestamps) is not validated to allow for rapid UI/UX iteration.
+     *
+     * Denormalization for Authorization:
+     * Since this is a global vault, complex denormalization for per-user permissions (like ownerId) is 
+     * bypassed in favor of a simpler `isSignedIn()` check for all operations.
+     */
+
+    // --- Helper Functions ---
+
+    /**
+     * @description Basic check to ensure the request is coming from an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Verifies the document exists before allowing an operation.
+     * Used for updates and deletes to prevent operations on non-existent data.
+     */
+    function isExisting() {
+      return resource != null;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for the Artist collection. Allows full access to authenticated users.
+     * @path /artists/{artistId}
+     * @allow (create) if user is signed in and the document ID matches the 'id' field.
+     * @deny (create) if user is not signed in.
+     * @principle Validates relational integrity between the document ID and its internal 'id' field.
+     */
+    match /artists/{artistId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.id == artistId;
+      allow update: if isSignedIn() && isExisting() && request.resource.data.id == resource.data.id;
+      allow delete: if isSignedIn() && isExisting();
+
+      /**
+       * @description Rules for Albums nested under Artists.
+       * @path /artists/{artistId}/albums/{albumId}
+       * @allow (update) if user is signed in and 'artistId' remains immutable.
+       * @deny (create) if 'artistId' in data does not match the 'artistId' in the URL path.
+       * @principle Enforces path-to-data consistency to maintain relational integrity.
+       */
+      match /albums/{albumId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() && request.resource.data.artistId == artistId;
+        allow update: if isSignedIn() && isExisting() && request.resource.data.artistId == resource.data.artistId;
+        allow delete: if isSignedIn() && isExisting();
+
+        /**
+         * @description Rules for Media files nested under Albums.
+         * @path /artists/{artistId}/albums/{albumId}/media/{mediaId}
+         * @allow (list) if the user is authenticated.
+         * @deny (delete) if the document does not exist.
+         * @principle Combines authentication checks with basic existence validation for destructive actions.
+         */
+        match /media/{mediaId} {
+          allow get, list: if isSignedIn();
+          allow create: if isSignedIn() && request.resource.data.albumId == albumId;
+          allow update: if isSignedIn() && isExisting() && request.resource.data.albumId == resource.data.albumId;
+          allow delete: if isSignedIn() && isExisting();
+        }
+      }
+    }
+  }
+}
