@@ -4,16 +4,17 @@
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Progress } from '@/components/ui/progress';
 import { HardDrive, Video, Image as ImageIcon } from 'lucide-react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup } from 'firebase/firestore';
 
 export default function StoragePage() {
   const db = useFirestore();
+  const { user } = useUser();
 
   const mediaQuery = useMemoFirebase(() => {
-    if (!db) return null;
+    if (!db || !user) return null;
     return collectionGroup(db, 'media');
-  }, [db]);
+  }, [db, user]);
 
   const { data: allMedia } = useCollection(mediaQuery);
 

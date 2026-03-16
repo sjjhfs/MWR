@@ -9,7 +9,7 @@ import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2 } from 'lucide-r
 import { useState, useRef, useEffect } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { Input } from '@/components/ui/input';
-import { useDoc, useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useDoc, useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser } from '@/firebase';
 import { doc, collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
@@ -25,6 +25,7 @@ export default function AlbumDetailPage() {
   const { id } = useParams();
   const router = useRouter();
   const db = useFirestore();
+  const { user } = useUser();
   const [isUploading, setIsUploading] = useState(false);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -35,7 +36,7 @@ export default function AlbumDetailPage() {
 
   useEffect(() => {
     const fetchAlbumContext = async () => {
-      if (!db || !id) return;
+      if (!db || !id || !user) return;
       try {
         const albumsQuery = query(collection(db, 'artists'));
         const artistsSnap = await getDocs(albumsQuery);
@@ -62,12 +63,12 @@ export default function AlbumDetailPage() {
       }
     };
     fetchAlbumContext();
-  }, [db, id]);
+  }, [db, id, user]);
 
   const mediaQuery = useMemoFirebase(() => {
-    if (!db || !artistId || !id) return null;
+    if (!db || !artistId || !id || !user) return null;
     return collection(db, 'artists', artistId, 'albums', id as string, 'media');
-  }, [db, artistId, id]);
+  }, [db, artistId, id, user]);
 
   const { data: albumMedia, isLoading: isMediaLoading } = useCollection(mediaQuery);
 

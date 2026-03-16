@@ -7,18 +7,19 @@ import { Home, HardDrive, Settings, Lock } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup } from 'firebase/firestore';
 
 export function Sidebar() {
   const pathname = usePathname();
   const { logout } = useVaultAuth();
   const db = useFirestore();
+  const { user } = useUser();
 
   const mediaQuery = useMemoFirebase(() => {
-    if (!db) return null;
+    if (!db || !user) return null;
     return collectionGroup(db, 'media');
-  }, [db]);
+  }, [db, user]);
 
   const { data: allMedia } = useCollection(mediaQuery);
 

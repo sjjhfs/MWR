@@ -23,14 +23,24 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     }
   }, [isAuthenticated, router]);
 
-  if (isAuthenticated === null || isUserLoading) {
+  // Derived loading state: we are "loading" if:
+  // 1. We don't know the local auth status yet (isAuthenticated === null)
+  // 2. Firebase is still determining the auth state (isUserLoading === true)
+  // 3. We are locally authenticated but the Firebase user session hasn't started yet (isAuthenticated && !user)
+  const isSyncingAuth = isAuthenticated === null || isUserLoading || (isAuthenticated === true && !user);
+
+  if (isSyncingAuth) {
     return (
       <div className="flex min-h-screen bg-mwr-dark items-center justify-center">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest animate-pulse">Synchronizing Vault Access</p>
+        </div>
       </div>
     );
   }
 
+  // If we've explicitly failed auth, don't show the dashboard content while redirecting
   if (isAuthenticated === false) {
     return null;
   }

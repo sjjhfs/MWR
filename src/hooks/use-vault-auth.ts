@@ -17,8 +17,15 @@ export function useVaultAuth() {
 
   useEffect(() => {
     const localAuth = localStorage.getItem(AUTH_KEY);
-    setIsAuthenticated(localAuth === 'true');
-  }, []);
+    const isAuthed = localAuth === 'true';
+    setIsAuthenticated(isAuthed);
+
+    // If local storage indicates the user is authenticated but the Firebase session 
+    // is not yet active (e.g., after a page refresh), initiate anonymous sign-in.
+    if (isAuthed && auth && !auth.currentUser) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [auth]);
 
   const login = (pin: string) => {
     if (pin === VAULT_PIN) {

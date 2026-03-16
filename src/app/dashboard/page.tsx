@@ -5,16 +5,17 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { ArtistCard } from '@/components/vault/ArtistCard';
 import { Plus, Loader2 } from 'lucide-react';
 import { AddArtistDialog } from '@/components/vault/AddArtistDialog';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection } from 'firebase/firestore';
 
 export default function Dashboard() {
   const db = useFirestore();
+  const { user } = useUser();
   
   const artistsQuery = useMemoFirebase(() => {
-    if (!db) return null;
+    if (!db || !user) return null;
     return collection(db, 'artists');
-  }, [db]);
+  }, [db, user]);
 
   const { data: artists, isLoading } = useCollection(artistsQuery);
 
