@@ -2,22 +2,36 @@
 "use client";
 
 import { Sidebar } from './Sidebar';
-import { Search, Plus, Lock } from 'lucide-react';
+import { Search, Plus, Lock, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { useVaultStore } from '@/lib/store';
+import { useState, useEffect } from 'react';
 import { AddArtistDialog } from './AddArtistDialog';
+import { useUser } from '@/firebase';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, logout } = useVaultAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
   const [search, setSearch] = useState('');
 
+  useEffect(() => {
+    if (isAuthenticated === false) {
+      router.push('/');
+    }
+  }, [isAuthenticated, router]);
+
+  if (isAuthenticated === null || isUserLoading) {
+    return (
+      <div className="flex min-h-screen bg-mwr-dark items-center justify-center">
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      </div>
+    );
+  }
+
   if (isAuthenticated === false) {
-    router.push('/');
     return null;
   }
 

@@ -6,10 +6,10 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2 } from 'lucide-react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { Input } from '@/components/ui/input';
-import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useDoc, useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { doc, collection, query, where, getDocs, limit } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
@@ -29,39 +29,40 @@ export default function AlbumDetailPage() {
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // We need to find the artistId for this album. 
-  // Since our store is gone, we'll need a query if we don't have the parent artist ID in the URL.
-  // Assuming hierarchical structure, we can't easily get the artistId without searching if it's not in the URL.
-  // Let's assume we find the album by its ID across all artists using a collection group if necessary, 
-  // but for now let's query albums subcollections.
-  
   const [albumData, setAlbumData] = useState<any>(null);
   const [loadingAlbum, setLoadingAlbum] = useState(true);
-
-  // Real-time media for the specific album
-  // We need the full path: /artists/{artistId}/albums/{albumId}/media
-  // This requires knowing artistId. Let's fetch the album first.
-  
   const [artistId, setArtistId] = useState<string | null>(null);
 
-  useState(() => {
+  useEffect(() => {
     const fetchAlbumContext = async () => {
       if (!db || !id) return;
-      // Collection group query to find the parent artistId
-      const albumsQuery = query(collection(db, 'artists'));
-      const artistsSnap = await getDocs(albumsQuery);
-      for (const artistDoc of artistsSnap.docs) {
-        const albumSnap = await getDocs(query(collection(db, 'artists', artistDoc.id, 'albums'), where('id', '==', id)));
-        if (!albumSnap.empty) {
-          setArtistId(artistDoc.id);
-          setAlbumData(albumSnap.docs[0].data());
-          break;
+      try {
+        const albumsQuery = query(collection(db, 'artists'));
+        const artistsSnap = await getDocs(albumsQuery);
+        let found = false;
+        for (const artistDoc of artistsSnap.docs) {
+          const albumSnap = await getDocs(query(collection(db, 'artists', artistDoc.id, 'albums'), where('id', '==', id)));
+          if (!albumSnap.empty) {
+            setArtistId(artistDoc.id);
+            setAlbumData(albumSnap.docs[0].data());
+            found = true;
+            break;
+          }
         }
+      } catch (e: any) {
+        if (e.code === 'permission-denied') {
+          const contextualError = new FirestorePermissionError({
+            operation: 'list',
+            path: 'artists',
+          });
+          errorEmitter.emit('permission-error', contextualError);
+        }
+      } finally {
+        setLoadingAlbum(false);
       }
-      setLoadingAlbum(false);
     };
     fetchAlbumContext();
-  });
+  }, [db, id]);
 
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !artistId || !id) return null;
@@ -122,7 +123,7 @@ export default function AlbumDetailPage() {
         originalFilename: item.file.name,
         filename: item.manualName,
         mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
-        url: item.preview, // In a real app, this would be a Cloud Storage URL
+        url: item.preview,
         thumbnailUrl: item.preview,
         fileSize: item.file.size,
         createdAt: new Date().toISOString(),
