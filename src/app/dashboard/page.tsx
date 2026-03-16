@@ -1,9 +1,9 @@
-
 "use client";
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { useVaultStore } from '@/lib/store';
 import { ArtistCard } from '@/components/vault/ArtistCard';
+import { Plus } from 'lucide-react';
 
 export default function Dashboard() {
   const { artists, albums } = useVaultStore();
@@ -11,11 +11,6 @@ export default function Dashboard() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <div>
-          <h2 className="text-3xl font-headline font-bold mb-2">Gallery</h2>
-          <p className="text-muted-foreground">Manage and organize your creative archives.</p>
-        </div>
-
         {artists.length === 0 ? (
           <div className="h-[50vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center">
             <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-6">
@@ -39,5 +34,3 @@ export default function Dashboard() {
     </DashboardLayout>
   );
 }
-
-import { Plus } from 'lucide-react';
