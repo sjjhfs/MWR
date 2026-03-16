@@ -49,11 +49,10 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
       const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
       updateDocumentNonBlocking(albumRef, { 
         coverMediaId: media.id,
-        coverUrl: media.url, // Denormalize for easier access
+        coverUrl: media.url, 
         updatedAt: new Date().toISOString() 
       });
       
-      // Also potentially update artist cover if this is the first album
       const artistRef = doc(db, 'artists', artistId);
       updateDocumentNonBlocking(artistRef, {
         artistCoverImageUrl: media.url,
@@ -63,18 +62,27 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
   };
 
   const isVideo = media.mediaType === 'video';
+  const isDataUrl = media.url?.startsWith('data:');
 
   return (
     <>
       <div className="group relative aspect-square bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300">
-        <Image 
-          src={media.url}
-          alt={media.filename}
-          fill
-          loading="lazy"
-          className="object-cover"
-          data-ai-hint="artist media"
-        />
+        {isDataUrl ? (
+          <img 
+            src={media.url}
+            alt={media.filename}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <Image 
+            src={media.url}
+            alt={media.filename}
+            fill
+            loading="lazy"
+            className="object-cover"
+            data-ai-hint="artist media"
+          />
+        )}
         
         {/* Hover Overlay */}
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-3">

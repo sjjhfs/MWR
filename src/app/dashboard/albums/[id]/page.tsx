@@ -15,7 +15,7 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface PendingUpload {
   file: File;
-  preview: string;
+  preview: string; // This will now be a Base64 string for persistence
   suggestedName: string;
   manualName: string;
   status: 'pending' | 'analyzing' | 'ready';
@@ -77,36 +77,41 @@ export default function AlbumDetailPage() {
     if (files.length === 0) return;
     
     setIsUploading(true);
-    const newPending: PendingUpload[] = files.map(file => ({
-      file,
-      preview: URL.createObjectURL(file),
-      suggestedName: '',
-      manualName: file.name,
-      status: 'analyzing'
-    }));
     
-    setPendingUploads(prev => [...prev, ...newPending]);
+    for (const file of files) {
+      const reader = new FileReader();
+      
+      const promise = new Promise<string>((resolve) => {
+        reader.onload = () => resolve(reader.result as string);
+        reader.readAsDataURL(file);
+      });
 
-    for (const item of newPending) {
-      if (item.file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const dataUri = reader.result as string;
-          try {
-            const { suggestedFilename } = await suggestImageFilename({ imageDataUri: dataUri });
-            setPendingUploads(prev => prev.map(p => 
-              p.file === item.file ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
-            ));
-          } catch (err) {
-            setPendingUploads(prev => prev.map(p => 
-              p.file === item.file ? { ...p, status: 'ready' } : p
-            ));
-          }
-        };
-        reader.readAsDataURL(item.file);
+      const base64Data = await promise;
+
+      const newItem: PendingUpload = {
+        file,
+        preview: base64Data,
+        suggestedName: '',
+        manualName: file.name,
+        status: 'analyzing'
+      };
+
+      setPendingUploads(prev => [...prev, newItem]);
+
+      if (file.type.startsWith('image/')) {
+        try {
+          const { suggestedFilename } = await suggestImageFilename({ imageDataUri: base64Data });
+          setPendingUploads(prev => prev.map(p => 
+            p.preview === base64Data ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
+          ));
+        } catch (err) {
+          setPendingUploads(prev => prev.map(p => 
+            p.preview === base64Data ? { ...p, status: 'ready' } : p
+          ));
+        }
       } else {
         setPendingUploads(prev => prev.map(p => 
-          p.file === item.file ? { ...p, status: 'ready' } : p
+          p.preview === base64Data ? { ...p, status: 'ready' } : p
         ));
       }
     }
@@ -124,7 +129,7 @@ export default function AlbumDetailPage() {
         originalFilename: item.file.name,
         filename: item.manualName,
         mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
-        url: item.preview,
+        url: item.preview, // Now persistent Base64
         thumbnailUrl: item.preview,
         fileSize: item.file.size,
         createdAt: new Date().toISOString(),
@@ -240,7 +245,7 @@ export default function AlbumDetailPage() {
                 <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>Cancel</Button>
                 <Button 
                   onClick={handleSaveUploads} 
-                  disabled={pendingUploads.some(i => i.status === 'analyzing')}
+                  disabled={pendingUploads.length === 0 || pendingUploads.some(i => i.status === 'analyzing')}
                   className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[150px]"
                 >
                   <Check className="w-4 h-4 mr-2" />
