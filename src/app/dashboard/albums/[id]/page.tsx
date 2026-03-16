@@ -10,8 +10,8 @@ import { useState, useRef, useEffect } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { Input } from '@/components/ui/input';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser } from '@/firebase';
-import { doc, collection, query, where, getDocs, limit } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { doc, collection, query, where, getDocs } from 'firebase/firestore';
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface PendingUpload {
   file: File;
@@ -121,9 +121,9 @@ export default function AlbumDetailPage() {
     if (!db || !artistId || !id) return;
     const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
 
-    pendingUploads.forEach(item => {
+    pendingUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
-      addDocumentNonBlocking(mediaCol, {
+      const mediaData = {
         id: mediaId,
         albumId: id,
         originalFilename: item.file.name,
@@ -134,8 +134,27 @@ export default function AlbumDetailPage() {
         fileSize: item.file.size,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-      });
+      };
+
+      addDocumentNonBlocking(mediaCol, mediaData);
+
+      // Automatically set the first upload as cover if none exists
+      if (index === 0 && (!albumData.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
+        const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
+        updateDocumentNonBlocking(albumRef, {
+          coverMediaId: mediaId,
+          coverUrl: item.preview,
+          updatedAt: new Date().toISOString()
+        });
+
+        const artistRef = doc(db, 'artists', artistId);
+        updateDocumentNonBlocking(artistRef, {
+          artistCoverImageUrl: item.preview,
+          updatedAt: new Date().toISOString()
+        });
+      }
     });
+    
     setPendingUploads([]);
     setIsUploading(false);
   };

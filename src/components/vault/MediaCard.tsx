@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Trash2, Check, Eye, Maximize2 } from 'lucide-react';
+import { Trash2, Check, Eye, Maximize2, AlertCircle } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -24,6 +24,7 @@ import {
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 interface MediaCardProps {
   media: any;
@@ -61,6 +62,7 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
   };
 
   const isVideo = media.mediaType === 'video';
+  const isTemporary = media.url?.startsWith('blob:');
 
   return (
     <>
@@ -68,23 +70,60 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
         <img 
           src={media.url}
           alt={media.filename}
-          className="w-full h-full object-cover"
+          className={cn("w-full h-full object-cover", isTemporary && "opacity-40 grayscale")}
           onError={(e) => {
             e.currentTarget.src = "https://picsum.photos/seed/broken/800/800";
           }}
         />
         
+        {isTemporary && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+            <AlertCircle className="w-8 h-8 text-destructive mb-2" />
+            <Badge variant="destructive" className="font-bold">Broken Link</Badge>
+            <p className="text-[10px] text-white/60 mt-2 font-medium">This was a temporary file and has expired. Please delete and re-upload.</p>
+          </div>
+        )}
+
         {/* Hover Overlay */}
-        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-3">
-          <div className="flex justify-end gap-2">
-            <Button 
-              size="icon" 
-              variant="secondary" 
-              className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/30 border-none"
-              onClick={() => setShowViewDialog(true)}
-            >
-              <Eye className="w-4 h-4 text-white" />
-            </Button>
+        {!isTemporary && (
+          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-3">
+            <div className="flex justify-end gap-2">
+              <Button 
+                size="icon" 
+                variant="secondary" 
+                className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/30 border-none"
+                onClick={() => setShowViewDialog(true)}
+              >
+                <Eye className="w-4 h-4 text-white" />
+              </Button>
+              <Button 
+                size="icon" 
+                variant="destructive" 
+                className="h-8 w-8 rounded-lg"
+                onClick={() => setShowDeleteDialog(true)}
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
+            
+            <div className="space-y-2">
+              <p className="text-xs text-white font-medium truncate">{media.filename}</p>
+              <Button 
+                size="sm" 
+                variant={isCover ? "secondary" : "outline"} 
+                className={cn("w-full h-8 gap-2 text-[10px] uppercase tracking-wider font-bold", isCover ? "bg-primary text-primary-foreground border-transparent" : "border-white/20 hover:bg-white/10")}
+                onClick={handleSetCover}
+              >
+                {isCover ? <Check className="w-3 h-3" /> : null}
+                {isCover ? "Album Cover" : "Set as Cover"}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Delete only for temporary items */}
+        {isTemporary && (
+          <div className="absolute top-2 right-2">
             <Button 
               size="icon" 
               variant="destructive" 
@@ -94,28 +133,15 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
               <Trash2 className="w-4 h-4" />
             </Button>
           </div>
-          
-          <div className="space-y-2">
-            <p className="text-xs text-white font-medium truncate">{media.filename}</p>
-            <Button 
-              size="sm" 
-              variant={isCover ? "secondary" : "outline"} 
-              className={cn("w-full h-8 gap-2 text-[10px] uppercase tracking-wider font-bold", isCover ? "bg-primary text-primary-foreground border-transparent" : "border-white/20 hover:bg-white/10")}
-              onClick={handleSetCover}
-            >
-              {isCover ? <Check className="w-3 h-3" /> : null}
-              {isCover ? "Album Cover" : "Set as Cover"}
-            </Button>
-          </div>
-        </div>
+        )}
 
-        {isCover && (
+        {isCover && !isTemporary && (
           <div className="absolute top-2 left-2 p-1 bg-primary text-primary-foreground rounded-md shadow-lg">
             <Check className="w-3 h-3" />
           </div>
         )}
 
-        {isVideo && !showViewDialog && (
+        {isVideo && !showViewDialog && !isTemporary && (
           <div className="absolute bottom-2 right-2 p-1 bg-black/50 text-white rounded-md backdrop-blur-sm">
             <Maximize2 className="w-3 h-3" />
           </div>
