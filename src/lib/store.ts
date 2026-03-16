@@ -42,7 +42,7 @@ export function useVaultStore() {
     artists: [],
     albums: [],
     media: [],
-    totalBytes: 3400000000, // Starting at 3.4GB as per example
+    totalBytes: 0,
   });
 
   const loadData = useCallback(() => {
