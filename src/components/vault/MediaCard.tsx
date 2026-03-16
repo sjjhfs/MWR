@@ -1,8 +1,7 @@
 
 "use client";
 
-import Image from 'next/image';
-import { Trash2, Image as ImageIcon, Check, Eye, X, Maximize2 } from 'lucide-react';
+import { Trash2, Image as ImageIcon, Check, Eye, Maximize2, Loader2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -63,26 +62,25 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
 
   const isVideo = media.mediaType === 'video';
   const isDataUrl = media.url?.startsWith('data:');
+  const isBlobUrl = media.url?.startsWith('blob:');
+
+  // Use standard img tag for non-standard URLs or if standard next/image fails
+  const displayImage = (
+    <img 
+      src={media.url}
+      alt={media.filename}
+      className="w-full h-full object-cover"
+      onError={(e) => {
+        // Fallback for truly broken images (like expired blobs)
+        e.currentTarget.src = "https://picsum.photos/seed/broken/800/800";
+      }}
+    />
+  );
 
   return (
     <>
       <div className="group relative aspect-square bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300">
-        {isDataUrl ? (
-          <img 
-            src={media.url}
-            alt={media.filename}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <Image 
-            src={media.url}
-            alt={media.filename}
-            fill
-            loading="lazy"
-            className="object-cover"
-            data-ai-hint="artist media"
-          />
-        )}
+        {displayImage}
         
         {/* Hover Overlay */}
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-3">
@@ -130,6 +128,14 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
             <Maximize2 className="w-3 h-3" />
           </div>
         )}
+
+        {isBlobUrl && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-none">
+            <div className="px-2 py-1 bg-destructive text-destructive-foreground text-[8px] font-bold uppercase tracking-widest rounded">
+              Temporary Asset
+            </div>
+          </div>
+        )}
       </div>
 
       {/* View Dialog */}
@@ -154,6 +160,9 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
                   src={media.url} 
                   alt={media.filename} 
                   className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-2xl"
+                  onError={(e) => {
+                    e.currentTarget.src = "https://picsum.photos/seed/broken/1200/800";
+                  }}
                 />
               </div>
             )}
@@ -172,18 +181,18 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
 
       {/* Delete Confirmation */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="bg-mwr-card border-white/10">
+        <AlertDialogContent className="bg-mwr-card border-white/10 text-white">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this media?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogDescription className="text-white/60">
               This item will be permanently removed from the vault.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white/5 border-white/10">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10 text-white">Cancel</AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDelete}
-              className="bg-destructive hover:bg-destructive/90"
+              className="bg-destructive hover:bg-destructive/90 text-white"
             >
               Delete
             </AlertDialogAction>

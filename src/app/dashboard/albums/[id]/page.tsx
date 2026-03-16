@@ -15,7 +15,7 @@ import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface PendingUpload {
   file: File;
-  preview: string; // This will now be a Base64 string for persistence
+  preview: string; // Persistent Base64 Data URL
   suggestedName: string;
   manualName: string;
   status: 'pending' | 'analyzing' | 'ready';
@@ -102,16 +102,16 @@ export default function AlbumDetailPage() {
         try {
           const { suggestedFilename } = await suggestImageFilename({ imageDataUri: base64Data });
           setPendingUploads(prev => prev.map(p => 
-            p.preview === base64Data ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
+            p.file === file ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
           ));
         } catch (err) {
           setPendingUploads(prev => prev.map(p => 
-            p.preview === base64Data ? { ...p, status: 'ready' } : p
+            p.file === file ? { ...p, status: 'ready' } : p
           ));
         }
       } else {
         setPendingUploads(prev => prev.map(p => 
-          p.preview === base64Data ? { ...p, status: 'ready' } : p
+          p.file === file ? { ...p, status: 'ready' } : p
         ));
       }
     }
@@ -129,7 +129,7 @@ export default function AlbumDetailPage() {
         originalFilename: item.file.name,
         filename: item.manualName,
         mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
-        url: item.preview, // Now persistent Base64
+        url: item.preview, // Persistent Base64 string
         thumbnailUrl: item.preview,
         fileSize: item.file.size,
         createdAt: new Date().toISOString(),
@@ -153,7 +153,7 @@ export default function AlbumDetailPage() {
   if (!albumData) {
     return (
       <DashboardLayout>
-        <div className="p-12 text-center">Album not found.</div>
+        <div className="p-12 text-center text-white">Album not found.</div>
       </DashboardLayout>
     );
   }
@@ -203,23 +203,23 @@ export default function AlbumDetailPage() {
                     <Sparkles className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold">AI Review Queue</h3>
+                    <h3 className="text-xl font-bold text-white">AI Review Queue</h3>
                     <p className="text-xs text-muted-foreground">Approve AI suggested filenames before saving.</p>
                   </div>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5 text-white" />
                 </Button>
               </div>
 
               <div className="flex-1 overflow-y-auto p-6 space-y-4">
                 {pendingUploads.map((item, idx) => (
                   <div key={idx} className="flex gap-4 p-4 bg-white/5 rounded-2xl border border-white/5 items-center">
-                    <div className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0">
+                    <div className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black">
                       <img src={item.preview} className="object-cover w-full h-full" alt="preview" />
                       {item.status === 'analyzing' && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                          <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                          <Loader2 className="w-4 h-4 text-primary animate-spin" />
                         </div>
                       )}
                     </div>
@@ -234,7 +234,7 @@ export default function AlbumDetailPage() {
                           const val = e.target.value.toLowerCase().replace(/\s/g, '_');
                           setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
                         }}
-                        className="bg-black/20 border-white/10"
+                        className="bg-black/20 border-white/10 text-white"
                       />
                     </div>
                   </div>
@@ -242,7 +242,7 @@ export default function AlbumDetailPage() {
               </div>
 
               <div className="p-6 border-t border-white/5 bg-white/[0.02] flex justify-end gap-3">
-                <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>Cancel</Button>
+                <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }} className="text-white">Cancel</Button>
                 <Button 
                   onClick={handleSaveUploads} 
                   disabled={pendingUploads.length === 0 || pendingUploads.some(i => i.status === 'analyzing')}
@@ -268,7 +268,7 @@ export default function AlbumDetailPage() {
             <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
               <FileUp className="w-8 h-8 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-bold mb-2">Upload media to this album</h3>
+            <h3 className="text-xl font-bold mb-2 text-white">Upload media to this album</h3>
             <p className="text-muted-foreground max-w-sm">Drag files here or click to upload. Supporting multiple images and videos.</p>
           </div>
         ) : (
