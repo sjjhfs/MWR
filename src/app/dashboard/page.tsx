@@ -2,18 +2,36 @@
 "use client";
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
-import { useVaultStore } from '@/lib/store';
 import { ArtistCard } from '@/components/vault/ArtistCard';
-import { Plus } from 'lucide-react';
+import { Plus, Loader2 } from 'lucide-react';
 import { AddArtistDialog } from '@/components/vault/AddArtistDialog';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 
 export default function Dashboard() {
-  const { artists, albums } = useVaultStore();
+  const db = useFirestore();
+  
+  const artistsQuery = useMemoFirebase(() => {
+    if (!db) return null;
+    return collection(db, 'artists');
+  }, [db]);
+
+  const { data: artists, isLoading } = useCollection(artistsQuery);
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="h-[50vh] flex items-center justify-center">
+          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        {artists.length === 0 ? (
+        {!artists || artists.length === 0 ? (
           <AddArtistDialog>
             <div 
               className="h-[50vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"
@@ -31,7 +49,6 @@ export default function Dashboard() {
               <ArtistCard 
                 key={artist.id} 
                 artist={artist} 
-                albumCount={albums.filter(a => a.artistId === artist.id).length}
               />
             ))}
           </div>

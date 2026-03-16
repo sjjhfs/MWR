@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useVaultStore } from '@/lib/store';
+import { useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface AddAlbumDialogProps {
   artistId: string;
@@ -16,11 +18,19 @@ interface AddAlbumDialogProps {
 export function AddAlbumDialog({ artistId, artistName, children }: AddAlbumDialogProps) {
   const [name, setName] = useState('');
   const [open, setOpen] = useState(false);
-  const { addAlbum } = useVaultStore();
+  const db = useFirestore();
 
   const handleAdd = () => {
-    if (name.trim()) {
-      addAlbum(artistId, name.trim());
+    if (name.trim() && db) {
+      const id = Math.random().toString(36).substr(2, 9);
+      const albumRef = doc(db, 'artists', artistId, 'albums', id);
+      setDocumentNonBlocking(albumRef, {
+        id,
+        artistId,
+        name: name.trim(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }, { merge: true });
       setName('');
       setOpen(false);
     }

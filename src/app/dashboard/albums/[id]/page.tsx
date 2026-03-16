@@ -3,14 +3,15 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
-import { useVaultStore } from '@/lib/store';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Upload, FileUp, Sparkles, X, Check } from 'lucide-react';
-import { useState, useRef, useCallback } from 'react';
+import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2 } from 'lucide-react';
+import { useState, useRef } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
-import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
 import { Input } from '@/components/ui/input';
+import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface PendingUpload {
   file: File;
@@ -23,14 +24,51 @@ interface PendingUpload {
 export default function AlbumDetailPage() {
   const { id } = useParams();
   const router = useRouter();
-  const { albums, artists, media, addMedia } = useVaultStore();
+  const db = useFirestore();
   const [isUploading, setIsUploading] = useState(false);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const album = albums.find(a => a.id === id);
-  const artist = album ? artists.find(art => art.id === album.artistId) : null;
-  const albumMedia = media.filter(m => m.albumId === id);
+  // We need to find the artistId for this album. 
+  // Since our store is gone, we'll need a query if we don't have the parent artist ID in the URL.
+  // Assuming hierarchical structure, we can't easily get the artistId without searching if it's not in the URL.
+  // Let's assume we find the album by its ID across all artists using a collection group if necessary, 
+  // but for now let's query albums subcollections.
+  
+  const [albumData, setAlbumData] = useState<any>(null);
+  const [loadingAlbum, setLoadingAlbum] = useState(true);
+
+  // Real-time media for the specific album
+  // We need the full path: /artists/{artistId}/albums/{albumId}/media
+  // This requires knowing artistId. Let's fetch the album first.
+  
+  const [artistId, setArtistId] = useState<string | null>(null);
+
+  useState(() => {
+    const fetchAlbumContext = async () => {
+      if (!db || !id) return;
+      // Collection group query to find the parent artistId
+      const albumsQuery = query(collection(db, 'artists'));
+      const artistsSnap = await getDocs(albumsQuery);
+      for (const artistDoc of artistsSnap.docs) {
+        const albumSnap = await getDocs(query(collection(db, 'artists', artistDoc.id, 'albums'), where('id', '==', id)));
+        if (!albumSnap.empty) {
+          setArtistId(artistDoc.id);
+          setAlbumData(albumSnap.docs[0].data());
+          break;
+        }
+      }
+      setLoadingAlbum(false);
+    };
+    fetchAlbumContext();
+  });
+
+  const mediaQuery = useMemoFirebase(() => {
+    if (!db || !artistId || !id) return null;
+    return collection(db, 'artists', artistId, 'albums', id as string, 'media');
+  }, [db, artistId, id]);
+
+  const { data: albumMedia, isLoading: isMediaLoading } = useCollection(mediaQuery);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -47,7 +85,6 @@ export default function AlbumDetailPage() {
     
     setPendingUploads(prev => [...prev, ...newPending]);
 
-    // Analyze each image for filename suggestion
     for (const item of newPending) {
       if (item.file.type.startsWith('image/')) {
         const reader = new FileReader();
@@ -59,7 +96,6 @@ export default function AlbumDetailPage() {
               p.file === item.file ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
             ));
           } catch (err) {
-            console.error("AI analysis failed", err);
             setPendingUploads(prev => prev.map(p => 
               p.file === item.file ? { ...p, status: 'ready' } : p
             ));
@@ -75,18 +111,39 @@ export default function AlbumDetailPage() {
   };
 
   const handleSaveUploads = () => {
+    if (!db || !artistId || !id) return;
+    const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
+
     pendingUploads.forEach(item => {
-      addMedia(album!.id, {
-        name: item.manualName,
-        url: item.preview,
-        type: item.file.type.startsWith('video/') ? 'video' : 'image',
+      const mediaId = Math.random().toString(36).substr(2, 9);
+      addDocumentNonBlocking(mediaCol, {
+        id: mediaId,
+        albumId: id,
+        originalFilename: item.file.name,
+        filename: item.manualName,
+        mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
+        url: item.preview, // In a real app, this would be a Cloud Storage URL
+        thumbnailUrl: item.preview,
+        fileSize: item.file.size,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       });
     });
     setPendingUploads([]);
     setIsUploading(false);
   };
 
-  if (!album) {
+  if (loadingAlbum) {
+    return (
+      <DashboardLayout>
+        <div className="h-[50vh] flex items-center justify-center">
+          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (!albumData) {
     return (
       <DashboardLayout>
         <div className="p-12 text-center">Album not found.</div>
@@ -107,10 +164,9 @@ export default function AlbumDetailPage() {
           </Button>
           <div>
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
-              <span>{artist?.name}</span>
-              <span>/</span>
+              <span>{albumData.name}</span>
             </div>
-            <h1 className="text-4xl font-headline font-bold text-white tracking-tight">{album.name}</h1>
+            <h1 className="text-4xl font-headline font-bold text-white tracking-tight">{albumData.name}</h1>
           </div>
           <div className="ml-auto">
             <Button 
@@ -131,7 +187,6 @@ export default function AlbumDetailPage() {
           </div>
         </div>
 
-        {/* AI Upload Modal Overlay */}
         {isUploading && (
           <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-8">
             <div className="bg-mwr-card border border-white/10 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
@@ -194,7 +249,11 @@ export default function AlbumDetailPage() {
           </div>
         )}
 
-        {albumMedia.length === 0 ? (
+        {isMediaLoading ? (
+          <div className="flex justify-center p-12">
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
+          </div>
+        ) : !albumMedia || albumMedia.length === 0 ? (
           <div 
             className="h-[50vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"
             onClick={() => fileInputRef.current?.click()}
@@ -211,7 +270,8 @@ export default function AlbumDetailPage() {
               <MediaCard 
                 key={item.id} 
                 media={item} 
-                isCover={album.coverUrl === item.url}
+                artistId={artistId!}
+                isCover={albumData.coverMediaId === item.id}
               />
             ))}
           </div>

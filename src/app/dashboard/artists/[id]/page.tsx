@@ -3,19 +3,40 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
-import { useVaultStore } from '@/lib/store';
 import { AlbumCard } from '@/components/vault/AlbumCard';
 import { Button } from '@/components/ui/button';
-import { Plus, ArrowLeft } from 'lucide-react';
+import { Plus, ArrowLeft, Loader2 } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
+import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
 
 export default function ArtistDetailPage() {
   const { id } = useParams();
   const router = useRouter();
-  const { artists, albums } = useVaultStore();
+  const db = useFirestore();
   
-  const artist = artists.find(a => a.id === id);
-  const artistAlbums = albums.filter(a => a.artistId === id);
+  const artistRef = useMemoFirebase(() => {
+    if (!db || !id) return null;
+    return doc(db, 'artists', id as string);
+  }, [db, id]);
+
+  const albumsQuery = useMemoFirebase(() => {
+    if (!db || !id) return null;
+    return collection(db, 'artists', id as string, 'albums');
+  }, [db, id]);
+
+  const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
+  const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
+
+  if (isArtistLoading) {
+    return (
+      <DashboardLayout>
+        <div className="h-[50vh] flex items-center justify-center">
+          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   if (!artist) {
     return (
@@ -52,7 +73,11 @@ export default function ArtistDetailPage() {
           </div>
         </div>
 
-        {artistAlbums.length === 0 ? (
+        {isAlbumsLoading ? (
+          <div className="flex justify-center p-12">
+            <Loader2 className="w-6 h-6 text-primary animate-spin" />
+          </div>
+        ) : !albums || albums.length === 0 ? (
           <div className="h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center">
             <h3 className="text-xl font-bold mb-2">Empty Gallery</h3>
             <p className="text-muted-foreground mb-8">This artist doesn&apos;t have any albums yet.</p>
@@ -62,7 +87,7 @@ export default function ArtistDetailPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {artistAlbums.map((album) => (
+            {albums.map((album) => (
               <AlbumCard 
                 key={album.id} 
                 album={album} 

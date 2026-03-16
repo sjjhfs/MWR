@@ -3,9 +3,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Edit2, Trash2, Folder } from 'lucide-react';
-import { Artist } from '@/lib/store';
-import { useVaultStore } from '@/lib/store';
+import { MoreVertical, Edit2, Trash2, Folder, Loader2 } from 'lucide-react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
+import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,21 +26,38 @@ import {
 import { useState } from 'react';
 
 interface ArtistCardProps {
-  artist: Artist;
-  albumCount: number;
+  artist: any;
 }
 
-export function ArtistCard({ artist, albumCount }: ArtistCardProps) {
-  const { deleteArtist, updateArtist } = useVaultStore();
+export function ArtistCard({ artist }: ArtistCardProps) {
+  const db = useFirestore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  
+  const albumsQuery = useMemoFirebase(() => {
+    if (!db || !artist.id) return null;
+    return collection(db, 'artists', artist.id, 'albums');
+  }, [db, artist.id]);
+
+  const { data: albums } = useCollection(albumsQuery);
 
   const handleEdit = (e: React.MouseEvent) => {
     e.preventDefault();
     const name = prompt("Edit artist name:", artist.name);
-    if (name) updateArtist(artist.id, name);
+    if (name && db) {
+      const artistRef = doc(db, 'artists', artist.id);
+      updateDocumentNonBlocking(artistRef, { name, updatedAt: new Date().toISOString() });
+    }
   };
 
-  const coverImage = artist.coverUrl || `https://picsum.photos/seed/${artist.id}/600/800`;
+  const handleDelete = () => {
+    if (db) {
+      const artistRef = doc(db, 'artists', artist.id);
+      deleteDocumentNonBlocking(artistRef);
+    }
+  };
+
+  const coverImage = artist.artistCoverImageUrl || `https://picsum.photos/seed/${artist.id}/600/800`;
+  const albumCount = albums ? albums.length : 0;
 
   return (
     <>
@@ -102,7 +120,7 @@ export function ArtistCard({ artist, albumCount }: ArtistCardProps) {
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10">Cancel</AlertDialogCancel>
             <AlertDialogAction 
-              onClick={() => deleteArtist(artist.id)}
+              onClick={handleDelete}
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
             >
               Delete

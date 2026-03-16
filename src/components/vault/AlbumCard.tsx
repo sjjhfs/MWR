@@ -3,8 +3,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Trash2, Image as ImageIcon } from 'lucide-react';
-import { Album, useVaultStore } from '@/lib/store';
+import { MoreVertical, Trash2, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
+import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,15 +26,30 @@ import {
 import { useState } from 'react';
 
 interface AlbumCardProps {
-  album: Album;
+  album: any;
 }
 
 export function AlbumCard({ album }: AlbumCardProps) {
-  const { media, deleteAlbum } = useVaultStore();
+  const db = useFirestore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   
-  const albumMediaCount = media.filter(m => m.albumId === album.id).length;
+  const mediaQuery = useMemoFirebase(() => {
+    if (!db || !album.artistId || !album.id) return null;
+    return collection(db, 'artists', album.artistId, 'albums', album.id, 'media');
+  }, [db, album.artistId, album.id]);
+
+  const { data: media } = useCollection(mediaQuery);
+  
+  const albumMediaCount = media ? media.length : 0;
+  // Fallback cover if coverMediaId is not set or media not loaded
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/600/600`;
+
+  const handleDelete = () => {
+    if (db) {
+      const albumRef = doc(db, 'artists', album.artistId, 'albums', album.id);
+      deleteDocumentNonBlocking(albumRef);
+    }
+  };
 
   return (
     <>
@@ -93,7 +110,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-white/5 border-white/10">Cancel</AlertDialogCancel>
             <AlertDialogAction 
-              onClick={() => deleteAlbum(album.id)}
+              onClick={handleDelete}
               className="bg-destructive hover:bg-destructive/90"
             >
               Delete

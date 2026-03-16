@@ -2,19 +2,30 @@
 "use client";
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
-import { useVaultStore } from '@/lib/store';
 import { Progress } from '@/components/ui/progress';
-import { HardDrive, FileText, Video, Image as ImageIcon } from 'lucide-react';
+import { HardDrive, Video, Image as ImageIcon } from 'lucide-react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collectionGroup } from 'firebase/firestore';
 
 export default function StoragePage() {
-  const { totalBytes, maxBytes, media } = useVaultStore();
+  const db = useFirestore();
+
+  const mediaQuery = useMemoFirebase(() => {
+    if (!db) return null;
+    return collectionGroup(db, 'media');
+  }, [db]);
+
+  const { data: allMedia } = useCollection(mediaQuery);
+
+  const totalBytes = allMedia?.reduce((acc, m) => acc + (m.fileSize || 0), 0) || 0;
+  const maxBytes = 10 * 1024 * 1024 * 1024; // 10 GB
 
   const usageGB = (totalBytes / (1024 ** 3)).toFixed(2);
   const maxGB = (maxBytes / (1024 ** 3)).toFixed(0);
   const usagePercent = (totalBytes / maxBytes) * 100;
 
-  const imagesCount = media.filter(m => m.type === 'image').length;
-  const videosCount = media.filter(m => m.type === 'video').length;
+  const imagesCount = allMedia?.filter(m => m.mediaType === 'image').length || 0;
+  const videosCount = allMedia?.filter(m => m.mediaType === 'video').length || 0;
 
   return (
     <DashboardLayout>

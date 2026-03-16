@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from 'next/link';
@@ -5,13 +6,24 @@ import { usePathname } from 'next/navigation';
 import { Home, HardDrive, Settings, Lock } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
-import { useVaultStore } from '@/lib/store';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collectionGroup } from 'firebase/firestore';
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { totalBytes, maxBytes } = useVaultStore();
   const { logout } = useVaultAuth();
+  const db = useFirestore();
+
+  const mediaQuery = useMemoFirebase(() => {
+    if (!db) return null;
+    return collectionGroup(db, 'media');
+  }, [db]);
+
+  const { data: allMedia } = useCollection(mediaQuery);
+
+  const totalBytes = allMedia?.reduce((acc, m) => acc + (m.fileSize || 0), 0) || 0;
+  const maxBytes = 10 * 1024 * 1024 * 1024; // 10 GB
 
   const usageGB = (totalBytes / (1024 ** 3)).toFixed(1);
   const maxGB = (maxBytes / (1024 ** 3)).toFixed(0);

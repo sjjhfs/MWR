@@ -3,7 +3,9 @@
 
 import Image from 'next/image';
 import { Trash2, Image as ImageIcon, Check } from 'lucide-react';
-import { Media, useVaultStore } from '@/lib/store';
+import { useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,20 +21,46 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface MediaCardProps {
-  media: Media;
+  media: any;
+  artistId: string;
   isCover?: boolean;
 }
 
-export function MediaCard({ media, isCover }: MediaCardProps) {
-  const { deleteMedia, setAlbumThumbnail } = useVaultStore();
+export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
+  const db = useFirestore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
+  const handleDelete = () => {
+    if (db) {
+      const mediaRef = doc(db, 'artists', artistId, 'albums', media.albumId, 'media', media.id);
+      deleteDocumentNonBlocking(mediaRef);
+    }
+  };
+
+  const handleSetCover = () => {
+    if (db) {
+      const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
+      updateDocumentNonBlocking(albumRef, { 
+        coverMediaId: media.id,
+        coverUrl: media.url, // Denormalize for easier access
+        updatedAt: new Date().toISOString() 
+      });
+      
+      // Also potentially update artist cover if this is the first album
+      const artistRef = doc(db, 'artists', artistId);
+      updateDocumentNonBlocking(artistRef, {
+        artistCoverImageUrl: media.url,
+        updatedAt: new Date().toISOString()
+      });
+    }
+  };
 
   return (
     <>
       <div className="group relative aspect-square bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300">
         <Image 
           src={media.url}
-          alt={media.name}
+          alt={media.filename}
           fill
           loading="lazy"
           className="object-cover"
@@ -53,12 +81,12 @@ export function MediaCard({ media, isCover }: MediaCardProps) {
           </div>
           
           <div className="space-y-2">
-            <p className="text-xs text-white font-medium truncate">{media.name}</p>
+            <p className="text-xs text-white font-medium truncate">{media.filename}</p>
             <Button 
               size="sm" 
               variant={isCover ? "secondary" : "outline"} 
               className={cn("w-full h-8 gap-2 text-[10px] uppercase tracking-wider font-bold", isCover ? "bg-primary text-primary-foreground border-transparent" : "border-white/20 hover:bg-white/10")}
-              onClick={() => setAlbumThumbnail(media.albumId, media.url)}
+              onClick={handleSetCover}
             >
               {isCover ? <Check className="w-3 h-3" /> : null}
               {isCover ? "Album Cover" : "Set as Cover"}
@@ -84,7 +112,7 @@ export function MediaCard({ media, isCover }: MediaCardProps) {
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-white/5 border-white/10">Cancel</AlertDialogCancel>
             <AlertDialogAction 
-              onClick={() => deleteMedia(media.id)}
+              onClick={handleDelete}
               className="bg-destructive hover:bg-destructive/90"
             >
               Delete
