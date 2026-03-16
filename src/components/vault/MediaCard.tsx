@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Trash2, Image as ImageIcon, Check, Eye, Maximize2, Loader2 } from 'lucide-react';
+import { Trash2, Check, Eye, Maximize2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -61,26 +61,18 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
   };
 
   const isVideo = media.mediaType === 'video';
-  const isDataUrl = media.url?.startsWith('data:');
-  const isBlobUrl = media.url?.startsWith('blob:');
-
-  // Use standard img tag for non-standard URLs or if standard next/image fails
-  const displayImage = (
-    <img 
-      src={media.url}
-      alt={media.filename}
-      className="w-full h-full object-cover"
-      onError={(e) => {
-        // Fallback for truly broken images (like expired blobs)
-        e.currentTarget.src = "https://picsum.photos/seed/broken/800/800";
-      }}
-    />
-  );
 
   return (
     <>
       <div className="group relative aspect-square bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300">
-        {displayImage}
+        <img 
+          src={media.url}
+          alt={media.filename}
+          className="w-full h-full object-cover"
+          onError={(e) => {
+            e.currentTarget.src = "https://picsum.photos/seed/broken/800/800";
+          }}
+        />
         
         {/* Hover Overlay */}
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-3">
@@ -126,14 +118,6 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
         {isVideo && !showViewDialog && (
           <div className="absolute bottom-2 right-2 p-1 bg-black/50 text-white rounded-md backdrop-blur-sm">
             <Maximize2 className="w-3 h-3" />
-          </div>
-        )}
-
-        {isBlobUrl && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-none">
-            <div className="px-2 py-1 bg-destructive text-destructive-foreground text-[8px] font-bold uppercase tracking-widest rounded">
-              Temporary Asset
-            </div>
           </div>
         )}
       </div>
