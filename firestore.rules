@@ -20,6 +20,8 @@ service cloud.firestore {
      *    parent IDs (e.g., an Album created under Artist 'A' must have 'artistId' set to 'A').
      * 3. Prototyping Flexibility: While authorization is strictly enforced (must be signed in), the specific 
      *    shape of data (names, URLs, timestamps) is not validated to allow for rapid UI/UX iteration.
+     * 4. Collection Group Support: Explicitly allows listing 'media' documents across all paths to support 
+     *    global storage metrics and searches.
      *
      * Denormalization for Authorization:
      * Since this is a global vault, complex denormalization for per-user permissions (like ownerId) is 
@@ -41,6 +43,17 @@ service cloud.firestore {
      */
     function isExisting() {
       return resource != null;
+    }
+
+    // --- Collection Group Rules ---
+
+    /**
+     * @description Allows collectionGroup queries for the 'media' subcollection.
+     * This is required for the Sidebar and Storage pages to calculate total vault usage.
+     */
+    match /{path=**}/media/{mediaId} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
     }
 
     // --- Collection Rules ---
