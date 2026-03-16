@@ -1,9 +1,8 @@
-
 "use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, HardDrive, Settings, LogOut, Lock } from 'lucide-react';
+import { Home, HardDrive, Settings, Lock } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 import { useVaultStore } from '@/lib/store';
@@ -20,7 +19,6 @@ export function Sidebar() {
 
   const navItems = [
     { name: 'Home', href: '/dashboard', icon: Home },
-    { name: 'Artists', href: '/dashboard/artists', icon: Users },
     { name: 'Storage', href: '/dashboard/storage', icon: HardDrive },
     { name: 'Settings', href: '/dashboard/settings', icon: Settings },
   ];
