@@ -31,21 +31,21 @@ export default function Dashboard() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 md:space-y-8">
         {!artists || artists.length === 0 ? (
           <AddArtistDialog>
             <div 
-              className="h-[50vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"
+              className="min-h-[40vh] md:h-[50vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-6 md:p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"
             >
-              <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Plus className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
+              <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/5 flex items-center justify-center mb-4 md:mb-6 group-hover:scale-110 transition-transform">
+                <Plus className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground group-hover:text-primary transition-colors" />
               </div>
-              <h3 className="text-xl font-bold mb-2 group-hover:text-primary transition-colors">No artists found</h3>
-              <p className="text-muted-foreground max-w-sm">Start by adding your first artist to the vault.</p>
+              <h3 className="text-lg md:text-xl font-bold mb-2 group-hover:text-primary transition-colors">No artists found</h3>
+              <p className="text-sm text-muted-foreground max-w-sm">Start by adding your first artist to the vault.</p>
             </div>
           </AddArtistDialog>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
             {artists.map((artist) => (
               <ArtistCard 
                 key={artist.id} 

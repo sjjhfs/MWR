@@ -160,25 +160,27 @@ export default function AlbumDetailPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
-        <div className="flex items-center gap-4">
-          <Button 
-            variant="ghost" 
-            onClick={() => router.back()}
-            className="w-10 h-10 p-0 rounded-full hover:bg-white/5"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div>
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
-              <span>{albumData.name}</span>
+      <div className="space-y-6 md:space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <Button 
+              variant="ghost" 
+              onClick={() => router.back()}
+              className="w-10 h-10 p-0 rounded-full hover:bg-white/5"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <div>
+              <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold uppercase tracking-widest">
+                <span>Album Gallery</span>
+              </div>
+              <h1 className="text-2xl md:text-4xl font-headline font-bold text-white tracking-tight truncate max-w-[200px] sm:max-w-md">{albumData.name}</h1>
             </div>
-            <h1 className="text-4xl font-headline font-bold text-white tracking-tight">{albumData.name}</h1>
           </div>
-          <div className="ml-auto">
+          <div className="sm:ml-auto">
             <Button 
               onClick={() => fileInputRef.current?.click()}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
+              className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
             >
               <Upload className="w-4 h-4" />
               Upload Media
@@ -195,16 +197,16 @@ export default function AlbumDetailPage() {
         </div>
 
         {isUploading && (
-          <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-8">
+          <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-4 md:p-8">
             <div className="bg-mwr-card border border-white/10 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-              <div className="p-6 border-b border-white/5 flex items-center justify-between">
+              <div className="p-4 md:p-6 border-b border-white/5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
                     <Sparkles className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-xl font-bold text-white">AI Review Queue</h3>
-                    <p className="text-xs text-muted-foreground">Approve AI suggested filenames before saving.</p>
+                    <h3 className="text-lg md:text-xl font-bold text-white">AI Review Queue</h3>
+                    <p className="text-[10px] md:text-xs text-muted-foreground">Approve AI suggested filenames.</p>
                   </div>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>
@@ -212,10 +214,10 @@ export default function AlbumDetailPage() {
                 </Button>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
                 {pendingUploads.map((item, idx) => (
-                  <div key={idx} className="flex gap-4 p-4 bg-white/5 rounded-2xl border border-white/5 items-center">
-                    <div className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black">
+                  <div key={idx} className="flex gap-4 p-3 md:p-4 bg-white/5 rounded-2xl border border-white/5 items-center">
+                    <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black">
                       <img src={item.preview} className="object-cover w-full h-full" alt="preview" />
                       {item.status === 'analyzing' && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
@@ -223,7 +225,7 @@ export default function AlbumDetailPage() {
                         </div>
                       )}
                     </div>
-                    <div className="flex-1 space-y-2">
+                    <div className="flex-1 space-y-1 md:space-y-2">
                       <div className="flex justify-between items-center">
                         <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">File Name</span>
                         {item.status === 'ready' && <span className="text-[10px] text-primary flex items-center gap-1 font-bold"><Sparkles className="w-3 h-3" /> AI Suggestion</span>}
@@ -234,19 +236,19 @@ export default function AlbumDetailPage() {
                           const val = e.target.value.toLowerCase().replace(/\s/g, '_');
                           setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
                         }}
-                        className="bg-black/20 border-white/10 text-white"
+                        className="bg-black/20 border-white/10 text-white h-9 text-sm"
                       />
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="p-6 border-t border-white/5 bg-white/[0.02] flex justify-end gap-3">
-                <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }} className="text-white">Cancel</Button>
+              <div className="p-4 md:p-6 border-t border-white/5 bg-white/[0.02] flex flex-col sm:flex-row justify-end gap-3">
+                <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }} className="text-white order-2 sm:order-1">Cancel</Button>
                 <Button 
                   onClick={handleSaveUploads} 
                   disabled={pendingUploads.length === 0 || pendingUploads.some(i => i.status === 'analyzing')}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[150px]"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[150px] order-1 sm:order-2 font-bold"
                 >
                   <Check className="w-4 h-4 mr-2" />
                   Finalize Upload
@@ -262,17 +264,17 @@ export default function AlbumDetailPage() {
           </div>
         ) : !albumMedia || albumMedia.length === 0 ? (
           <div 
-            className="h-[50vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"
+            className="min-h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-6 md:p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"
             onClick={() => fileInputRef.current?.click()}
           >
-            <div className="w-20 h-20 rounded-full bg-white/5 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-              <FileUp className="w-8 h-8 text-muted-foreground" />
+            <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/5 flex items-center justify-center mb-4 md:mb-6 group-hover:scale-110 transition-transform">
+              <FileUp className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-bold mb-2 text-white">Upload media to this album</h3>
-            <p className="text-muted-foreground max-w-sm">Drag files here or click to upload. Supporting multiple images and videos.</p>
+            <h3 className="text-lg md:text-xl font-bold mb-2 text-white">Empty Album</h3>
+            <p className="text-sm text-muted-foreground max-w-sm">Tap to upload images and videos to this gallery.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6">
             {albumMedia.map((item) => (
               <MediaCard 
                 key={item.id} 

@@ -1,8 +1,8 @@
 
 "use client";
 
-import { Sidebar } from './Sidebar';
-import { Search, Plus, Lock, Loader2 } from 'lucide-react';
+import { AppSidebar } from './Sidebar';
+import { Search, Plus, Lock, Loader2, Menu } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { AddArtistDialog } from './AddArtistDialog';
 import { useUser } from '@/firebase';
+import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, logout } = useVaultAuth();
@@ -23,10 +24,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     }
   }, [isAuthenticated, router]);
 
-  // Derived loading state: we are "loading" if:
-  // 1. We don't know the local auth status yet (isAuthenticated === null)
-  // 2. Firebase is still determining the auth state (isUserLoading === true)
-  // 3. We are locally authenticated but the Firebase user session hasn't started yet (isAuthenticated && !user)
   const isSyncingAuth = isAuthenticated === null || isUserLoading || (isAuthenticated === true && !user);
 
   if (isSyncingAuth) {
@@ -40,50 +37,54 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If we've explicitly failed auth, don't show the dashboard content while redirecting
   if (isAuthenticated === false) {
     return null;
   }
 
   return (
-    <div className="flex min-h-screen bg-mwr-dark">
-      <Sidebar />
-      <div className="flex-1 flex flex-col">
-        <header className="h-20 border-b border-border bg-mwr-dark/80 backdrop-blur-md flex items-center justify-between px-8 sticky top-0 z-40">
-          <div className="relative w-full max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search artists, albums, or media..." 
-              className="pl-10 bg-white/5 border-white/10 focus:bg-white/10 transition-all"
-            />
-          </div>
+    <SidebarProvider>
+      <div className="flex min-h-screen bg-mwr-dark w-full">
+        <AppSidebar />
+        <SidebarInset className="flex-1 flex flex-col bg-mwr-dark min-w-0">
+          <header className="h-16 md:h-20 border-b border-border bg-mwr-dark/80 backdrop-blur-md flex items-center justify-between px-4 md:px-8 sticky top-0 z-40 gap-4">
+            <div className="flex items-center gap-2 flex-1 max-w-md">
+              <SidebarTrigger className="md:hidden text-white" />
+              <div className="relative w-full">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search..." 
+                  className="pl-10 bg-white/5 border-white/10 focus:bg-white/10 transition-all h-9 md:h-10 text-sm"
+                />
+              </div>
+            </div>
 
-          <div className="flex items-center gap-4">
-            <AddArtistDialog>
+            <div className="flex items-center gap-2 md:gap-4">
+              <AddArtistDialog>
+                <Button 
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-9 md:h-10 px-3 md:px-6 gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span className="hidden sm:inline">Add Artist</span>
+                </Button>
+              </AddArtistDialog>
               <Button 
-                className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6 gap-2"
+                variant="outline" 
+                onClick={logout}
+                className="border-white/10 hover:bg-white/5 h-9 md:h-10 px-3 md:px-4 gap-2"
               >
-                <Plus className="w-4 h-4" />
-                Add New Artist
+                <Lock className="w-4 h-4" />
+                <span className="hidden sm:inline">Lock</span>
               </Button>
-            </AddArtistDialog>
-            <Button 
-              variant="outline" 
-              onClick={logout}
-              className="border-white/10 hover:bg-white/5 gap-2"
-            >
-              <Lock className="w-4 h-4" />
-              Lock
-            </Button>
-          </div>
-        </header>
+            </div>
+          </header>
 
-        <main className="p-8">
-          {children}
-        </main>
+          <main className="p-4 md:p-8 flex-1">
+            {children}
+          </main>
+        </SidebarInset>
       </div>
-    </div>
+    </SidebarProvider>
   );
 }
