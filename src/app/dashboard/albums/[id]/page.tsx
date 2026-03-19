@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -128,11 +129,17 @@ export default function AlbumDetailPage() {
 
     setPendingUploads(processedFiles);
 
-    // Individual file analysis
+    // Individual file analysis with explicit timeouts to prevent "stuck" UI
     processedFiles.forEach((item, idx) => {
       if (item.file.type.startsWith('image/')) {
-        suggestImageFilename({ imageDataUri: item.preview })
-          .then(({ suggestedFilename }) => {
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000));
+        
+        Promise.race([
+          suggestImageFilename({ imageDataUri: item.preview }),
+          timeoutPromise
+        ])
+          .then((res: any) => {
+            const suggestedFilename = res.suggestedFilename;
             setPendingUploads(prev => prev.map((p, i) => 
               i === idx ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
             ));
@@ -149,7 +156,7 @@ export default function AlbumDetailPage() {
       }
     });
 
-    // Batch analysis fallback
+    // Batch analysis with timeout for better UX
     if (files.length > 1) {
       setIsAnalyzingBatch(true);
       const mediaForBatch = processedFiles.slice(0, 4).map(item => ({
@@ -157,9 +164,14 @@ export default function AlbumDetailPage() {
         contentType: item.file.type
       }));
 
-      suggestAlbumName({ media: mediaForBatch })
-        .then(({ albumName }) => {
-          setBatchSuggestion(albumName || 'New Collective');
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000));
+
+      Promise.race([
+        suggestAlbumName({ media: mediaForBatch }),
+        timeoutPromise
+      ])
+        .then((res: any) => {
+          setBatchSuggestion(res.albumName || 'New Collective');
         })
         .catch(() => {
           setBatchSuggestion('New Collective');

@@ -25,26 +25,29 @@ export default function LockScreen() {
     }
   }, [login, router]);
 
-  const onKeyPress = (key: string) => {
+  // Use useEffect to handle side effects when PIN reaches full length
+  // This avoids the "Cannot update a component while rendering a different component" error
+  useEffect(() => {
+    if (pin.length === 8) {
+      handleAuth(pin);
+    }
+  }, [pin, handleAuth]);
+
+  const onKeyPress = useCallback((key: string) => {
     if (error) return;
-    
     setPin((prev) => {
       if (prev.length >= 8) return prev;
-      const nextPin = prev + key;
-      if (nextPin.length === 8) {
-        handleAuth(nextPin);
-      }
-      return nextPin;
+      return prev + key;
     });
-  };
+  }, [error]);
 
-  const onDelete = () => {
+  const onDelete = useCallback(() => {
     setPin(prev => prev.slice(0, -1));
-  };
+  }, []);
 
-  const onClear = () => {
+  const onClear = useCallback(() => {
     setPin('');
-  };
+  }, []);
 
   // Support physical keyboard input
   useEffect(() => {
@@ -61,7 +64,7 @@ export default function LockScreen() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [error, pin, handleAuth]);
+  }, [error, onKeyPress, onDelete, onClear]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -83,7 +86,7 @@ export default function LockScreen() {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] gradient-glow opacity-30 animate-pulse" />
       </div>
 
-      <div className={`relative z-10 w-full max-w-sm p-8 text-center transition-transform ${error ? 'animate-shake' : ''}`}>
+      <div className={`relative z-10 w-full max-sm p-8 text-center transition-transform ${error ? 'animate-shake' : ''}`}>
         <div className="mb-8 inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 border border-primary/20 shadow-[0_0_30px_rgba(81,161,242,0.2)]">
           <Lock className="w-6 h-6 text-primary" />
         </div>
