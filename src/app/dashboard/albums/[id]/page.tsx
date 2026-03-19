@@ -23,7 +23,7 @@ interface PendingUpload {
   status: 'pending' | 'analyzing' | 'ready';
 }
 
-async function compressImage(dataUrl: string, maxWidth = 1200, quality = 0.7): Promise<string> {
+async function compressImage(dataUrl: string, maxWidth = 1000, quality = 0.6): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
     img.src = dataUrl;
@@ -105,9 +105,8 @@ export default function AlbumDetailPage() {
     setIsUploading(true);
     setBatchSuggestion('');
     
-    const newItems: PendingUpload[] = [];
-    
-    for (const file of files) {
+    // Process all files in parallel for reading and compression
+    const processedFiles = await Promise.all(files.map(async (file) => {
       const reader = new FileReader();
       const promise = new Promise<string>((resolve) => {
         reader.onload = () => resolve(reader.result as string);
@@ -116,40 +115,45 @@ export default function AlbumDetailPage() {
 
       let base64Data = await promise;
       if (file.type.startsWith('image/')) {
-        base64Data = await compressImage(base64Data);
+        // More aggressive compression for initial upload queue to speed up UI
+        base64Data = await compressImage(base64Data, 800, 0.6);
       }
 
-      const newItem: PendingUpload = {
+      return {
         file,
         preview: base64Data,
         suggestedName: '',
         manualName: file.name,
-        status: 'analyzing'
+        status: 'analyzing' as const
       };
+    }));
 
-      newItems.push(newItem);
-      setPendingUploads(prev => [...prev, newItem]);
+    setPendingUploads(processedFiles);
 
-      if (file.type.startsWith('image/')) {
-        suggestImageFilename({ imageDataUri: base64Data }).then(({ suggestedFilename }) => {
-          setPendingUploads(prev => prev.map(p => 
-            p.file === file ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
+    // Start individual AI filename suggestions in parallel
+    processedFiles.forEach((item, idx) => {
+      if (item.file.type.startsWith('image/')) {
+        suggestImageFilename({ imageDataUri: item.preview }).then(({ suggestedFilename }) => {
+          setPendingUploads(prev => prev.map((p, i) => 
+            i === idx ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
           ));
         }).catch(() => {
-          setPendingUploads(prev => prev.map(p => 
-            p.file === file ? { ...p, status: 'ready' } : p
+          setPendingUploads(prev => prev.map((p, i) => 
+            i === idx ? { ...p, status: 'ready' } : p
           ));
         });
       } else {
-        setPendingUploads(prev => prev.map(p => 
-          p.file === file ? { ...p, status: 'ready' } : p
+        setPendingUploads(prev => prev.map((p, i) => 
+          i === idx ? { ...p, status: 'ready' } : p
         ));
       }
-    }
+    });
 
+    // Start batch "Union" AI analysis if multiple files
     if (files.length > 1) {
       setIsAnalyzingBatch(true);
-      const mediaForBatch = newItems.map(item => ({
+      // Sample only the first 4 items for batch theme analysis to keep it fast
+      const mediaForBatch = processedFiles.slice(0, 4).map(item => ({
         url: item.preview,
         contentType: item.file.type
       }));
@@ -278,7 +282,7 @@ export default function AlbumDetailPage() {
                   </div>
                   <div>
                     <h3 className="text-lg md:text-xl font-bold text-white">AI Upload Queue</h3>
-                    <p className="text-[10px] md:text-xs text-muted-foreground">Confirming theme and filenames.</p>
+                    <p className="text-[10px] md:text-xs text-muted-foreground">Confirming filenames and themes.</p>
                   </div>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>
@@ -347,7 +351,7 @@ export default function AlbumDetailPage() {
                 <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }} className="text-white order-2 sm:order-1">Cancel</Button>
                 <Button 
                   onClick={handleSaveUploads} 
-                  disabled={pendingUploads.length === 0 || pendingUploads.some(i => i.status === 'analyzing')}
+                  disabled={pendingUploads.length === 0}
                   className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[150px] order-1 sm:order-2 font-bold"
                 >
                   <Check className="w-4 h-4 mr-2" />
