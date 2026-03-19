@@ -10,7 +10,7 @@ import { useState, useRef, useEffect } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { Input } from '@/components/ui/input';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser } from '@/firebase';
-import { doc, collection, query, where, getDocs, collectionGroup } from 'firebase/firestore';
+import { doc, collection, getDoc } from 'firebase/firestore';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface PendingUpload {
@@ -56,44 +56,27 @@ export default function AlbumDetailPage() {
 
   const [albumData, setAlbumData] = useState<any>(null);
   const [loadingAlbum, setLoadingAlbum] = useState(true);
-  const [artistId, setArtistId] = useState<string | null>(searchParams.get('artistId'));
+  const artistId = searchParams.get('artistId');
 
   useEffect(() => {
     const fetchAlbumContext = async () => {
-      if (!db || !id || !user) return;
-      
-      // If we already have the artistId from the URL, we can fetch the album directly and reliably
-      if (artistId) {
-        try {
-          const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
-          const snap = await getDocs(query(collectionGroup(db, 'albums'), where('id', '==', id)));
-          if (!snap.empty) {
-            setAlbumData(snap.docs[0].data());
-          }
-        } catch (e) {
-          console.error("Direct fetch failed", e);
-        } finally {
-          setLoadingAlbum(false);
-        }
+      if (!db || !id || !user || !artistId) {
+        setLoadingAlbum(false);
         return;
       }
-
-      // Fallback to global search if artistId is missing (e.g. direct link)
+      
       try {
-        const albumQuery = query(collectionGroup(db, 'albums'), where('id', '==', id));
-        const albumSnap = await getDocs(albumQuery);
+        const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
+        const snap = await getDoc(albumRef);
         
-        if (!albumSnap.empty) {
-          const doc = albumSnap.docs[0];
-          setAlbumData(doc.data());
-          const pathSegments = doc.ref.path.split('/');
-          setArtistId(pathSegments[1]);
+        if (snap.exists()) {
+          setAlbumData(snap.data());
         }
       } catch (e: any) {
         if (e.code === 'permission-denied') {
           errorEmitter.emit('permission-error', new FirestorePermissionError({
-            operation: 'list',
-            path: 'albums',
+            operation: 'get',
+            path: `artists/${artistId}/albums/${id}`,
           }));
         }
       } finally {
@@ -211,7 +194,7 @@ export default function AlbumDetailPage() {
   if (!albumData) {
     return (
       <DashboardLayout>
-        <div className="p-12 text-center text-white">Album not found.</div>
+        <div className="p-12 text-center text-white">Album not found. Ensure you access albums via the artist gallery.</div>
       </DashboardLayout>
     );
   }

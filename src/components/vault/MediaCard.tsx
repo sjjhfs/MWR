@@ -90,33 +90,34 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
             <div className="flex justify-end gap-2">
               <Button 
                 size="icon" 
-                variant="outline" 
-                className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/30 text-white border-none"
-                onClick={() => setShowViewDialog(true)}
-                title="View Media"
+                variant={isCover ? "secondary" : "outline"} 
+                className={cn("h-8 w-8 rounded-lg border-none", isCover ? "bg-primary text-primary-foreground" : "bg-white/10 hover:bg-white/30 text-white")}
+                onClick={handleSetCover}
+                title={isCover ? "Current Album Cover" : "Set as Album Cover"}
               >
-                <Eye className="w-4 h-4" />
+                <Check className="w-4 h-4" />
               </Button>
               <Button 
                 size="icon" 
                 variant="destructive" 
                 className="h-8 w-8 rounded-lg"
                 onClick={() => setShowDeleteDialog(true)}
+                title="Delete Media"
               >
                 <Trash2 className="w-4 h-4" />
               </Button>
             </div>
             
             <div className="space-y-2">
-              <p className="text-xs text-white font-medium truncate mb-1">{media.filename}</p>
+              <p className="text-[10px] text-white/70 font-medium truncate mb-1">{media.filename}</p>
               <Button 
                 size="sm" 
-                variant={isCover ? "secondary" : "outline"} 
-                className={cn("w-full h-8 gap-2 text-[10px] uppercase tracking-wider font-bold", isCover ? "bg-primary text-primary-foreground" : "border-white/20 hover:bg-white/10 text-white")}
-                onClick={handleSetCover}
+                variant="outline" 
+                className="w-full h-8 gap-2 text-[10px] uppercase tracking-wider font-bold border-white/20 hover:bg-white/10 text-white"
+                onClick={() => setShowViewDialog(true)}
               >
-                <Check className="w-3 h-3" />
-                {isCover ? "Album Cover" : "Set as Cover"}
+                <Eye className="w-3 h-3" />
+                View Media
               </Button>
             </div>
           </div>
