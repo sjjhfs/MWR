@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -15,6 +14,7 @@ import { useCollection, useFirestore, useMemoFirebase, useDoc, useUser } from '@
 import { doc, collection } from 'firebase/firestore';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
+import { RenameAlbumDialog } from '@/components/vault/RenameAlbumDialog';
 
 interface PendingUpload {
   file: File;
@@ -60,6 +60,7 @@ export default function AlbumDetailPage() {
   const [batchSuggestion, setBatchSuggestion] = useState<string>('');
   const [isAnalyzingBatch, setIsAnalyzingBatch] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [showRenameDialog, setShowRenameDialog] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Optimized: Using useDoc for real-time album context
@@ -76,18 +77,6 @@ export default function AlbumDetailPage() {
   }, [db, artistId, id, user]);
 
   const { data: albumMedia, isLoading: isMediaLoading } = useCollection(mediaQuery);
-
-  const handleEditAlbumName = () => {
-    if (!albumData || !db || !artistId || !id) return;
-    const newName = prompt("Edit album name:", albumData.name);
-    if (newName && newName.trim()) {
-      const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
-      updateDocumentNonBlocking(albumRef, {
-        name: newName.trim(),
-        updatedAt: new Date().toISOString()
-      });
-    }
-  };
 
   const analyzeIndividual = async (idx: number, preview: string, fileName: string) => {
     setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, status: 'analyzing' } : p));
@@ -244,7 +233,7 @@ export default function AlbumDetailPage() {
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <div className="group cursor-pointer" onClick={handleEditAlbumName}>
+            <div className="group cursor-pointer" onClick={() => setShowRenameDialog(true)}>
               <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold uppercase tracking-widest">
                 <span>Album Gallery</span>
               </div>
@@ -422,6 +411,18 @@ export default function AlbumDetailPage() {
           currentIndex={viewerIndex || 0}
           onIndexChange={setViewerIndex}
         />
+
+        {albumData && artistId && (
+          <RenameAlbumDialog 
+            open={showRenameDialog} 
+            onOpenChange={setShowRenameDialog} 
+            album={{
+              id: id as string,
+              name: albumData.name,
+              artistId: artistId
+            }} 
+          />
+        )}
       </div>
     </DashboardLayout>
   );
