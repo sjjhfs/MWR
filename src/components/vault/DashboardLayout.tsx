@@ -2,7 +2,7 @@
 "use client";
 
 import { AppSidebar } from './Sidebar';
-import { Search, Plus, Lock, Loader2, Menu } from 'lucide-react';
+import { Search, Plus, Lock, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
@@ -24,7 +24,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     }
   }, [isAuthenticated, router]);
 
-  const isSyncingAuth = isAuthenticated === null || isUserLoading || (isAuthenticated === true && !user);
+  // Streamlined: Don't block UI if user is already resolved or if we are just waiting on the Firebase Auth observer
+  const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && isUserLoading && !user);
 
   if (isSyncingAuth) {
     return (

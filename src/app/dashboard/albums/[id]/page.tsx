@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -6,12 +7,12 @@ import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw } from 'lucide-react';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
 import { Input } from '@/components/ui/input';
-import { useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser } from '@/firebase';
-import { doc, collection, getDoc } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useDoc, useUser } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
 
@@ -52,6 +53,8 @@ export default function AlbumDetailPage() {
   const router = useRouter();
   const db = useFirestore();
   const { user } = useUser();
+  const artistId = searchParams.get('artistId');
+
   const [isUploading, setIsUploading] = useState(false);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [batchSuggestion, setBatchSuggestion] = useState<string>('');
@@ -59,37 +62,13 @@ export default function AlbumDetailPage() {
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [albumData, setAlbumData] = useState<any>(null);
-  const [loadingAlbum, setLoadingAlbum] = useState(true);
-  const artistId = searchParams.get('artistId');
+  // Optimized: Using useDoc for real-time album context
+  const albumRef = useMemoFirebase(() => {
+    if (!db || !artistId || !id) return null;
+    return doc(db, 'artists', artistId, 'albums', id as string);
+  }, [db, artistId, id]);
 
-  useEffect(() => {
-    const fetchAlbumContext = async () => {
-      if (!db || !id || !user || !artistId) {
-        setLoadingAlbum(false);
-        return;
-      }
-      
-      try {
-        const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
-        const snap = await getDoc(albumRef);
-        
-        if (snap.exists()) {
-          setAlbumData(snap.data());
-        }
-      } catch (e: any) {
-        if (e.code === 'permission-denied') {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            operation: 'get',
-            path: `artists/${artistId}/albums/${id}`,
-          }));
-        }
-      } finally {
-        setLoadingAlbum(false);
-      }
-    };
-    fetchAlbumContext();
-  }, [db, id, user, artistId]);
+  const { data: albumData, isLoading: loadingAlbum } = useDoc(albumRef);
 
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !artistId || !id || !user) return null;
@@ -203,7 +182,7 @@ export default function AlbumDetailPage() {
 
       addDocumentNonBlocking(mediaCol, mediaData);
 
-      if (index === 0 && (!albumData.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
+      if (index === 0 && (!albumData?.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
         const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
         updateDocumentNonBlocking(albumRef, {
           coverMediaId: mediaId,
