@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -129,10 +128,10 @@ export default function AlbumDetailPage() {
 
     setPendingUploads(processedFiles);
 
-    // Individual file analysis with explicit timeouts to prevent "stuck" UI
+    // Individual file analysis with slightly increased timeouts
     processedFiles.forEach((item, idx) => {
       if (item.file.type.startsWith('image/')) {
-        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000));
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000));
         
         Promise.race([
           suggestImageFilename({ imageDataUri: item.preview }),
@@ -156,7 +155,7 @@ export default function AlbumDetailPage() {
       }
     });
 
-    // Batch analysis with timeout for better UX
+    // Batch analysis with increased timeout for better multi-image processing
     if (files.length > 1) {
       setIsAnalyzingBatch(true);
       const mediaForBatch = processedFiles.slice(0, 4).map(item => ({
@@ -164,7 +163,7 @@ export default function AlbumDetailPage() {
         contentType: item.file.type
       }));
 
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000));
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 20000));
 
       Promise.race([
         suggestAlbumName({ media: mediaForBatch }),
@@ -187,7 +186,7 @@ export default function AlbumDetailPage() {
 
   const applyBatchTheme = () => {
     if (!batchSuggestion) return;
-    const baseName = batchSuggestion.toLowerCase().replace(/\s/g, '_');
+    const baseName = batchSuggestion.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
     setPendingUploads(prev => prev.map((item, idx) => ({
       ...item,
       manualName: `${baseName}_${idx + 1}.jpg`
