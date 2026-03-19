@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview This file implements a Genkit flow that suggests a descriptive filename for an uploaded image.
+ * @fileOverview This file implements a Genkit flow that suggests descriptive filenames for an uploaded image.
  *
  * - suggestImageFilename - A function that analyzes an image and suggests a filename.
  * - SuggestImageFilenameInput - The input type for the suggestImageFilename function.
@@ -25,8 +25,13 @@ const SuggestImageFilenameOutputSchema = z.object({
   suggestedFilename: z
     .string()
     .describe(
-      'A suggested name for the image, 1-3 words focused on outfit, color, and vibe.'
+      'The primary suggested name for the image, following material and design constraints.'
     ),
+  categories: z.object({
+    simple: z.array(z.string()).describe('Short simple names.'),
+    materialFocused: z.array(z.string()).describe('Names focused on fabric and material.'),
+    visualVibe: z.array(z.string()).describe('Names focused on the visual design and vibe.'),
+  }).optional(),
 });
 export type SuggestImageFilenameOutput = z.infer<
   typeof SuggestImageFilenameOutputSchema
@@ -42,18 +47,14 @@ const prompt = ai.definePrompt({
   name: 'suggestImageFilenamePrompt',
   input: {schema: SuggestImageFilenameInputSchema},
   output: {schema: SuggestImageFilenameOutputSchema},
-  prompt: `Look at the image and generate one short aesthetic name based on:
-1. Outfit type (mesh, bodysuit, lingerie, fantasy costume, leather outfit, etc.)
-2. Main color (black, red, pink, emerald, pastel, etc.)
-3. Overall vibe (cute, soft, fantasy, bold, elegant, aesthetic, etc.)
+  prompt: `Analyze the outfit in the provided image. Generate 5 unique, short, and simple names based strictly on the clothing's color, material, and design elements (e.g., ruffles, lace, specific shapes, or fabric type).
 
-Rules:
-- The name must be 1–3 words only
-- Use terms like "Mesh" instead of "See Through"
-- Do NOT use generic names like: New Collection, Photo Set, Folder, Image, Model Photo, or random numbers
-- Do NOT write a sentence
-- Do NOT explain anything
-- Only output the name
+Constraints:
+- Avoid generic brand-like names (e.g., 'Aesthetic Union').
+- Focus on descriptive keywords.
+- Categorize the names by 'Simple', 'Material-Focused', and 'Visual Vibe'.
+- Keep each name under 3 words.
+- Use 'Mesh' instead of 'See Through'.
 
 Image: {{media url=imageDataUri}}`,
 });
@@ -66,15 +67,20 @@ const suggestImageFilenameFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    const rawName = output?.suggestedFilename || 'Aesthetic Asset';
+    
+    // Pick the most descriptive one (usually materialFocused[0]) as the primary suggestedFilename
+    const primarySuggestion = output?.categories?.materialFocused?.[0] || output?.suggestedFilename || 'Aesthetic Asset';
     
     // Clean up and format as a filename-friendly string
-    const formatted = rawName
+    const formatted = primarySuggestion
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9\s]/g, '')
       .replace(/\s+/g, '_');
       
-    return { suggestedFilename: `${formatted}.jpg` };
+    return { 
+      suggestedFilename: `${formatted}.jpg`,
+      categories: output?.categories 
+    };
   }
 );

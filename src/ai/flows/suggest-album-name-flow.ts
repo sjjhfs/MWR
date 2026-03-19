@@ -30,8 +30,13 @@ const SuggestAlbumNameOutputSchema = z.object({
   albumName: z
     .string()
     .describe(
-      'A suggested unifying aesthetic Union name, 1-3 words.'
+      'A suggested unifying aesthetic Union name based on materials and design.'
     ),
+  categories: z.object({
+    simple: z.array(z.string()),
+    materialFocused: z.array(z.string()),
+    visualVibe: z.array(z.string()),
+  }).optional(),
 });
 export type SuggestAlbumNameOutput = z.infer<typeof SuggestAlbumNameOutputSchema>;
 
@@ -50,21 +55,20 @@ const suggestAlbumNameFlow = ai.defineFlow(
       const {output} = await ai.generate({
         prompt: [
           {
-            text: `Look at the images and generate one short aesthetic Union name based on:
-1. Common Outfit type (mesh, bodysuit, lingerie, leather, etc.)
-2. Dominant color (black, red, pink, emerald, pastel, etc.)
-3. Overall vibe (cute, soft, fantasy, bold, elegant, aesthetic, etc.)
+            text: `Analyze the outfits in the provided images collectively. Generate one short, simple unifying Union name based strictly on common clothing color, material, and design elements (ruffles, lace, specific shapes, or fabric type).
 
-Rules:
-- The name must be 1–3 words only
-- Use terms like "Mesh" instead of "See Through"
-- Do NOT use generic names like: New Collection, Photo Set, Folder, Image, Model Photo, or random numbers
-- Do NOT write a sentence
-- Do NOT explain anything
-- Only output the name`
+Constraints:
+- Avoid generic brand-like names (e.g., 'Aesthetic Union').
+- Focus on descriptive keywords.
+- Categorize the names by 'Simple', 'Material-Focused', and 'Visual Vibe'.
+- Keep each name under 3 words.
+- Use 'Mesh' instead of 'See Through'.`
           },
           ...input.media.map(m => ({ media: { url: m.url, contentType: m.contentType } }))
         ],
+        output: {
+          schema: SuggestAlbumNameOutputSchema
+        },
         config: {
           safetySettings: [
             { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
@@ -72,11 +76,16 @@ Rules:
         },
       });
 
-      const albumName = output?.text?.trim() || 'Aesthetic Union';
-      return { albumName: albumName.replace(/[^a-zA-Z0-9\s]/g, '') };
+      const res = output as SuggestAlbumNameOutput;
+      const albumName = res?.categories?.materialFocused?.[0] || res?.albumName || 'Material Collection';
+      
+      return { 
+        albumName: albumName.replace(/[^a-zA-Z0-9\s]/g, ''),
+        categories: res?.categories
+      };
     } catch (error) {
       console.error('Genkit suggestAlbumNameFlow error:', error);
-      return { albumName: 'Aesthetic Union' };
+      return { albumName: 'Material Collection' };
     }
   }
 );
