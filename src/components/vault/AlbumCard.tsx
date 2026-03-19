@@ -53,7 +53,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
 
   return (
     <>
-      <Link href={`/dashboard/albums/${album.id}`}>
+      <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`}>
         <div className="group bg-mwr-card rounded-2xl border border-white/5 hover:border-secondary/50 transition-all duration-300">
           <div className="p-3">
             <div className="relative aspect-square rounded-xl overflow-hidden mb-4">

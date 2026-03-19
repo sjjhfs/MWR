@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { Button } from '@/components/ui/button';
@@ -14,15 +15,12 @@ import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/no
 
 interface PendingUpload {
   file: File;
-  preview: string; // Compressed Base64 Data URL
+  preview: string;
   suggestedName: string;
   manualName: string;
   status: 'pending' | 'analyzing' | 'ready';
 }
 
-/**
- * Utility to compress images on the client side to stay under Firestore document limits.
- */
 async function compressImage(dataUrl: string, maxWidth = 1200, quality = 0.7): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -48,6 +46,7 @@ async function compressImage(dataUrl: string, maxWidth = 1200, quality = 0.7): P
 
 export default function AlbumDetailPage() {
   const { id } = useParams();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const db = useFirestore();
   const { user } = useUser();
@@ -57,37 +56,52 @@ export default function AlbumDetailPage() {
 
   const [albumData, setAlbumData] = useState<any>(null);
   const [loadingAlbum, setLoadingAlbum] = useState(true);
-  const [artistId, setArtistId] = useState<string | null>(null);
+  const [artistId, setArtistId] = useState<string | null>(searchParams.get('artistId'));
 
   useEffect(() => {
     const fetchAlbumContext = async () => {
       if (!db || !id || !user) return;
+      
+      // If we already have the artistId from the URL, we can fetch the album directly and reliably
+      if (artistId) {
+        try {
+          const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
+          const snap = await getDocs(query(collectionGroup(db, 'albums'), where('id', '==', id)));
+          if (!snap.empty) {
+            setAlbumData(snap.docs[0].data());
+          }
+        } catch (e) {
+          console.error("Direct fetch failed", e);
+        } finally {
+          setLoadingAlbum(false);
+        }
+        return;
+      }
+
+      // Fallback to global search if artistId is missing (e.g. direct link)
       try {
-        // Use a collection group query to find the album globally by its ID
         const albumQuery = query(collectionGroup(db, 'albums'), where('id', '==', id));
         const albumSnap = await getDocs(albumQuery);
         
         if (!albumSnap.empty) {
           const doc = albumSnap.docs[0];
           setAlbumData(doc.data());
-          // Extract artistId from the document path: artists/{artistId}/albums/{albumId}
           const pathSegments = doc.ref.path.split('/');
           setArtistId(pathSegments[1]);
         }
       } catch (e: any) {
         if (e.code === 'permission-denied') {
-          const contextualError = new FirestorePermissionError({
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
             operation: 'list',
             path: 'albums',
-          });
-          errorEmitter.emit('permission-error', contextualError);
+          }));
         }
       } finally {
         setLoadingAlbum(false);
       }
     };
     fetchAlbumContext();
-  }, [db, id, user]);
+  }, [db, id, user, artistId]);
 
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !artistId || !id || !user) return null;
@@ -104,15 +118,12 @@ export default function AlbumDetailPage() {
     
     for (const file of files) {
       const reader = new FileReader();
-      
       const promise = new Promise<string>((resolve) => {
         reader.onload = () => resolve(reader.result as string);
         reader.readAsDataURL(file);
       });
 
       let base64Data = await promise;
-
-      // Compress if it's an image
       if (file.type.startsWith('image/')) {
         base64Data = await compressImage(base64Data);
       }
@@ -167,7 +178,6 @@ export default function AlbumDetailPage() {
 
       addDocumentNonBlocking(mediaCol, mediaData);
 
-      // Automatically set the first upload as cover if none exists
       if (index === 0 && (!albumData.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
         const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
         updateDocumentNonBlocking(albumRef, {

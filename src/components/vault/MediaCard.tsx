@@ -90,12 +90,12 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
             <div className="flex justify-end gap-2">
               <Button 
                 size="icon" 
-                variant={isCover ? "secondary" : "outline"} 
-                className={cn("h-8 w-8 rounded-lg border-none", isCover ? "bg-primary text-primary-foreground" : "bg-white/10 hover:bg-white/30 text-white")}
-                onClick={handleSetCover}
-                title={isCover ? "Currently Album Cover" : "Set as Album Cover"}
+                variant="outline" 
+                className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/30 text-white border-none"
+                onClick={() => setShowViewDialog(true)}
+                title="View Media"
               >
-                <Check className="w-4 h-4" />
+                <Eye className="w-4 h-4" />
               </Button>
               <Button 
                 size="icon" 
@@ -111,12 +111,12 @@ export function MediaCard({ media, artistId, isCover }: MediaCardProps) {
               <p className="text-xs text-white font-medium truncate mb-1">{media.filename}</p>
               <Button 
                 size="sm" 
-                variant="outline" 
-                className="w-full h-8 gap-2 text-[10px] uppercase tracking-wider font-bold border-white/20 hover:bg-white/10 text-white"
-                onClick={() => setShowViewDialog(true)}
+                variant={isCover ? "secondary" : "outline"} 
+                className={cn("w-full h-8 gap-2 text-[10px] uppercase tracking-wider font-bold", isCover ? "bg-primary text-primary-foreground" : "border-white/20 hover:bg-white/10 text-white")}
+                onClick={handleSetCover}
               >
-                <Eye className="w-3 h-3" />
-                View Media
+                <Check className="w-3 h-3" />
+                {isCover ? "Album Cover" : "Set as Cover"}
               </Button>
             </div>
           </div>
