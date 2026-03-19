@@ -3,10 +3,10 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Trash2, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +43,15 @@ export function AlbumCard({ album }: AlbumCardProps) {
   const albumMediaCount = media ? media.length : 0;
   // Fallback cover if coverMediaId is not set or media not loaded
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/600/600`;
+
+  const handleEdit = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const name = prompt("Edit album name:", album.name);
+    if (name && db) {
+      const albumRef = doc(db, 'artists', album.artistId, 'albums', album.id);
+      updateDocumentNonBlocking(albumRef, { name, updatedAt: new Date().toISOString() });
+    }
+  };
 
   const handleDelete = () => {
     if (db) {
@@ -85,6 +94,10 @@ export function AlbumCard({ album }: AlbumCardProps) {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">
+                  <DropdownMenuItem onClick={handleEdit} className="gap-2 focus:bg-primary/20">
+                    <Edit2 className="w-4 h-4" />
+                    Edit Name
+                  </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={(e) => { e.preventDefault(); setShowDeleteDialog(true); }}
                     className="gap-2 focus:bg-destructive/20 text-destructive"

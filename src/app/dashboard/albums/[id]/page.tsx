@@ -6,7 +6,7 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw, Edit2 } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
@@ -76,6 +76,18 @@ export default function AlbumDetailPage() {
   }, [db, artistId, id, user]);
 
   const { data: albumMedia, isLoading: isMediaLoading } = useCollection(mediaQuery);
+
+  const handleEditAlbumName = () => {
+    if (!albumData || !db || !artistId || !id) return;
+    const newName = prompt("Edit album name:", albumData.name);
+    if (newName && newName.trim()) {
+      const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
+      updateDocumentNonBlocking(albumRef, {
+        name: newName.trim(),
+        updatedAt: new Date().toISOString()
+      });
+    }
+  };
 
   const analyzeIndividual = async (idx: number, preview: string, fileName: string) => {
     setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, status: 'analyzing' } : p));
@@ -232,11 +244,16 @@ export default function AlbumDetailPage() {
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <div>
+            <div className="group cursor-pointer" onClick={handleEditAlbumName}>
               <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold uppercase tracking-widest">
                 <span>Album Gallery</span>
               </div>
-              <h1 className="text-2xl md:text-4xl font-headline font-bold text-white tracking-tight truncate max-w-[200px] sm:max-w-md">{albumData.name}</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl md:text-4xl font-headline font-bold text-white tracking-tight truncate max-w-[200px] sm:max-w-md">
+                  {albumData.name}
+                </h1>
+                <Edit2 className="w-4 h-4 text-white/20 group-hover:text-primary transition-colors" />
+              </div>
             </div>
           </div>
           <div className="sm:ml-auto">
