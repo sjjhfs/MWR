@@ -49,6 +49,7 @@ const prompt = ai.definePrompt({
 
 Rules:
 - The name must be 1–3 words only
+- Use terms like "Mesh" instead of "See Through"
 - Do NOT use generic names like: New Collection, Photo Set, Folder, Image, Model Photo, or random numbers
 - Do NOT write a sentence
 - Do NOT explain anything
