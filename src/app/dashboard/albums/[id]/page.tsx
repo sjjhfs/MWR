@@ -3,6 +3,7 @@
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
+import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
@@ -55,6 +56,7 @@ export default function AlbumDetailPage() {
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [batchSuggestion, setBatchSuggestion] = useState<string>('');
   const [isAnalyzingBatch, setIsAnalyzingBatch] = useState(false);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [albumData, setAlbumData] = useState<any>(null);
@@ -128,7 +130,6 @@ export default function AlbumDetailPage() {
       newItems.push(newItem);
       setPendingUploads(prev => [...prev, newItem]);
 
-      // Individual suggestion (Legacy/Fallback)
       if (file.type.startsWith('image/')) {
         suggestImageFilename({ imageDataUri: base64Data }).then(({ suggestedFilename }) => {
           setPendingUploads(prev => prev.map(p => 
@@ -146,7 +147,6 @@ export default function AlbumDetailPage() {
       }
     }
 
-    // Batch Union Analysis
     if (files.length > 1) {
       setIsAnalyzingBatch(true);
       const mediaForBatch = newItems.map(item => ({
@@ -286,7 +286,6 @@ export default function AlbumDetailPage() {
                 </Button>
               </div>
 
-              {/* Batch Suggestion Section */}
               {pendingUploads.length > 1 && (
                 <div className="px-4 md:px-6 py-4 bg-primary/5 border-b border-white/5 flex flex-col sm:flex-row items-center gap-4">
                   <div className="flex-1 flex items-center gap-3">
@@ -376,16 +375,26 @@ export default function AlbumDetailPage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6">
-            {albumMedia.map((item) => (
+            {albumMedia.map((item, index) => (
               <MediaCard 
                 key={item.id} 
                 media={item} 
                 artistId={artistId!}
                 isCover={albumData.coverMediaId === item.id}
+                index={index}
+                onView={setViewerIndex}
               />
             ))}
           </div>
         )}
+
+        <MediaViewer 
+          isOpen={viewerIndex !== null}
+          onClose={() => setViewerIndex(null)}
+          mediaList={albumMedia || []}
+          currentIndex={viewerIndex || 0}
+          onIndexChange={setViewerIndex}
+        />
       </div>
     </DashboardLayout>
   );
