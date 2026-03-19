@@ -105,7 +105,6 @@ export default function AlbumDetailPage() {
     setIsUploading(true);
     setBatchSuggestion('');
     
-    // Process all files in parallel for reading and compression
     const processedFiles = await Promise.all(files.map(async (file) => {
       const reader = new FileReader();
       const promise = new Promise<string>((resolve) => {
@@ -115,7 +114,6 @@ export default function AlbumDetailPage() {
 
       let base64Data = await promise;
       if (file.type.startsWith('image/')) {
-        // More aggressive compression for initial upload queue to speed up UI
         base64Data = await compressImage(base64Data, 800, 0.6);
       }
 
@@ -130,18 +128,20 @@ export default function AlbumDetailPage() {
 
     setPendingUploads(processedFiles);
 
-    // Start individual AI filename suggestions in parallel
+    // Individual file analysis
     processedFiles.forEach((item, idx) => {
       if (item.file.type.startsWith('image/')) {
-        suggestImageFilename({ imageDataUri: item.preview }).then(({ suggestedFilename }) => {
-          setPendingUploads(prev => prev.map((p, i) => 
-            i === idx ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
-          ));
-        }).catch(() => {
-          setPendingUploads(prev => prev.map((p, i) => 
-            i === idx ? { ...p, status: 'ready' } : p
-          ));
-        });
+        suggestImageFilename({ imageDataUri: item.preview })
+          .then(({ suggestedFilename }) => {
+            setPendingUploads(prev => prev.map((p, i) => 
+              i === idx ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
+            ));
+          })
+          .catch(() => {
+            setPendingUploads(prev => prev.map((p, i) => 
+              i === idx ? { ...p, suggestedName: item.file.name, manualName: item.file.name, status: 'ready' } : p
+            ));
+          });
       } else {
         setPendingUploads(prev => prev.map((p, i) => 
           i === idx ? { ...p, status: 'ready' } : p
@@ -149,20 +149,27 @@ export default function AlbumDetailPage() {
       }
     });
 
-    // Start batch "Union" AI analysis if multiple files
+    // Batch analysis fallback
     if (files.length > 1) {
       setIsAnalyzingBatch(true);
-      // Sample only the first 4 items for batch theme analysis to keep it fast
       const mediaForBatch = processedFiles.slice(0, 4).map(item => ({
         url: item.preview,
         contentType: item.file.type
       }));
 
-      suggestAlbumName({ media: mediaForBatch }).then(({ albumName }) => {
-        setBatchSuggestion(albumName);
-      }).finally(() => {
-        setIsAnalyzingBatch(false);
-      });
+      suggestAlbumName({ media: mediaForBatch })
+        .then(({ albumName }) => {
+          setBatchSuggestion(albumName || 'New Collective');
+        })
+        .catch(() => {
+          setBatchSuggestion('New Collective');
+        })
+        .finally(() => {
+          setIsAnalyzingBatch(false);
+        });
+    } else {
+      setBatchSuggestion('');
+      setIsAnalyzingBatch(false);
     }
   };
 
@@ -302,7 +309,7 @@ export default function AlbumDetailPage() {
                           <span className="text-sm text-white/40 italic">Finding common theme...</span>
                         </div>
                       ) : (
-                        <h4 className="text-white font-bold truncate">"{batchSuggestion || 'Analyzing...'}"</h4>
+                        <h4 className="text-white font-bold truncate">"{batchSuggestion || 'Ready'}"</h4>
                       )}
                     </div>
                   </div>

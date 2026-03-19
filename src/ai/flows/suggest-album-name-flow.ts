@@ -53,37 +53,42 @@ const suggestAlbumNameFlow = ai.defineFlow(
     outputSchema: SuggestAlbumNameOutputSchema,
   },
   async (input) => {
-    // Construct the multi-modal prompt parts dynamically.
-    const promptParts: Part[] = [
-      { 
-        text: `You are an expert at identifying unifying themes across collections of media. 
-               Analyze the provided group of images and videos as a single "Union". 
-               Identify the most prominent common theme, location, or activity.
-               
-               Provide a single, concise name (2-4 words) that represents this Union.
-               Example: "Beach Sunset Session", "Urban Streetwear Editorial", "Midnight Studio Rehearsal".
-               
-               Respond with ONLY the name. No punctuation or extra text.`
+    try {
+      // Construct the multi-modal prompt parts dynamically.
+      const promptParts: Part[] = [
+        { 
+          text: `You are an expert at identifying unifying themes across collections of media. 
+                 Analyze the provided group of images and videos as a single "Union". 
+                 Identify the most prominent common theme, location, or activity.
+                 
+                 Provide a single, concise name (2-4 words) that represents this Union.
+                 Example: "Beach Sunset Session", "Urban Streetwear Editorial", "Midnight Studio Rehearsal".
+                 
+                 Respond with ONLY the name. No punctuation or extra text.`
+        }
+      ];
+
+      for (const mediaItem of input.media) {
+        promptParts.push({
+          media: { url: mediaItem.url, contentType: mediaItem.contentType },
+        });
       }
-    ];
 
-    for (const mediaItem of input.media) {
-      promptParts.push({
-        media: { url: mediaItem.url, contentType: mediaItem.contentType },
+      const {output} = await ai.generate({
+        model: googleAI.model('gemini-2.5-flash-image'),
+        prompt: promptParts,
+        config: {
+          safetySettings: [
+            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+          ],
+        },
       });
+
+      const albumName = output?.text?.trim() || 'New Collective';
+      return { albumName };
+    } catch (error) {
+      console.error('Genkit suggestAlbumNameFlow error:', error);
+      return { albumName: 'New Collective' };
     }
-
-    const {output} = await ai.generate({
-      model: googleAI.model('gemini-2.5-flash-image'),
-      prompt: promptParts,
-      config: {
-        safetySettings: [
-          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-        ],
-      },
-    });
-
-    const albumName = output?.text?.trim() || 'Untitled Union';
-    return { albumName };
   }
 );
