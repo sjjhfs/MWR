@@ -1,17 +1,18 @@
-
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2 } from 'lucide-react';
+import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
+import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
 import { Input } from '@/components/ui/input';
-import { useDoc, useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser } from '@/firebase';
 import { doc, collection, getDoc } from 'firebase/firestore';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { Badge } from '@/components/ui/badge';
 
 interface PendingUpload {
   file: File;
@@ -52,6 +53,8 @@ export default function AlbumDetailPage() {
   const { user } = useUser();
   const [isUploading, setIsUploading] = useState(false);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
+  const [batchSuggestion, setBatchSuggestion] = useState<string>('');
+  const [isAnalyzingBatch, setIsAnalyzingBatch] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [albumData, setAlbumData] = useState<any>(null);
@@ -98,6 +101,9 @@ export default function AlbumDetailPage() {
     if (files.length === 0) return;
     
     setIsUploading(true);
+    setBatchSuggestion('');
+    
+    const newItems: PendingUpload[] = [];
     
     for (const file of files) {
       const reader = new FileReader();
@@ -119,25 +125,50 @@ export default function AlbumDetailPage() {
         status: 'analyzing'
       };
 
+      newItems.push(newItem);
       setPendingUploads(prev => [...prev, newItem]);
 
+      // Individual suggestion (Legacy/Fallback)
       if (file.type.startsWith('image/')) {
-        try {
-          const { suggestedFilename } = await suggestImageFilename({ imageDataUri: base64Data });
+        suggestImageFilename({ imageDataUri: base64Data }).then(({ suggestedFilename }) => {
           setPendingUploads(prev => prev.map(p => 
             p.file === file ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
           ));
-        } catch (err) {
+        }).catch(() => {
           setPendingUploads(prev => prev.map(p => 
             p.file === file ? { ...p, status: 'ready' } : p
           ));
-        }
+        });
       } else {
         setPendingUploads(prev => prev.map(p => 
           p.file === file ? { ...p, status: 'ready' } : p
         ));
       }
     }
+
+    // Batch Union Analysis
+    if (files.length > 1) {
+      setIsAnalyzingBatch(true);
+      const mediaForBatch = newItems.map(item => ({
+        url: item.preview,
+        contentType: item.file.type
+      }));
+
+      suggestAlbumName({ media: mediaForBatch }).then(({ albumName }) => {
+        setBatchSuggestion(albumName);
+      }).finally(() => {
+        setIsAnalyzingBatch(false);
+      });
+    }
+  };
+
+  const applyBatchTheme = () => {
+    if (!batchSuggestion) return;
+    const baseName = batchSuggestion.toLowerCase().replace(/\s/g, '_');
+    setPendingUploads(prev => prev.map((item, idx) => ({
+      ...item,
+      manualName: `${baseName}_${idx + 1}.jpg`
+    })));
   };
 
   const handleSaveUploads = () => {
@@ -246,14 +277,43 @@ export default function AlbumDetailPage() {
                     <Sparkles className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-lg md:text-xl font-bold text-white">AI Review Queue</h3>
-                    <p className="text-[10px] md:text-xs text-muted-foreground">Approve AI suggested filenames.</p>
+                    <h3 className="text-lg md:text-xl font-bold text-white">AI Upload Queue</h3>
+                    <p className="text-[10px] md:text-xs text-muted-foreground">Confirming theme and filenames.</p>
                   </div>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>
                   <X className="w-5 h-5 text-white" />
                 </Button>
               </div>
+
+              {/* Batch Suggestion Section */}
+              {pendingUploads.length > 1 && (
+                <div className="px-4 md:px-6 py-4 bg-primary/5 border-b border-white/5 flex flex-col sm:flex-row items-center gap-4">
+                  <div className="flex-1 flex items-center gap-3">
+                    <Wand2 className="w-5 h-5 text-primary shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1">Union Theme Suggestion</p>
+                      {isAnalyzingBatch ? (
+                        <div className="flex items-center gap-2">
+                          <Loader2 className="w-3 h-3 animate-spin text-white/40" />
+                          <span className="text-sm text-white/40 italic">Finding common theme...</span>
+                        </div>
+                      ) : (
+                        <h4 className="text-white font-bold truncate">"{batchSuggestion || 'Analyzing...'}"</h4>
+                      )}
+                    </div>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    disabled={!batchSuggestion || isAnalyzingBatch}
+                    onClick={applyBatchTheme}
+                    className="border-primary/20 hover:bg-primary/10 text-primary font-bold gap-2 text-xs"
+                  >
+                    Apply Theme to All
+                  </Button>
+                </div>
+              )}
 
               <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
                 {pendingUploads.map((item, idx) => (
@@ -268,8 +328,8 @@ export default function AlbumDetailPage() {
                     </div>
                     <div className="flex-1 space-y-1 md:space-y-2">
                       <div className="flex justify-between items-center">
-                        <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">File Name</span>
-                        {item.status === 'ready' && <span className="text-[10px] text-primary flex items-center gap-1 font-bold"><Sparkles className="w-3 h-3" /> AI Suggestion</span>}
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">Asset Filename</span>
+                        {item.status === 'ready' && <Badge variant="secondary" className="text-[10px] h-5 gap-1 font-bold bg-white/10 text-primary hover:bg-white/10 border-none"><Sparkles className="w-3 h-3" /> AI Suggested</Badge>}
                       </div>
                       <Input 
                         value={item.manualName}
