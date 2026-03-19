@@ -42,20 +42,23 @@ const prompt = ai.definePrompt({
   name: 'suggestImageFilenamePrompt',
   input: {schema: SuggestImageFilenameInputSchema},
   output: {schema: SuggestImageFilenameOutputSchema},
-  prompt: `You are an AI assistant that suggests descriptive filenames for images.
+  prompt: `You are a high-end fashion archivist and stylist. 
 
-Analyze the provided image and generate a concise, descriptive filename based on its visual content.
-Consider elements such as clothing or outfit, dominant colors, environment or location, and prominent objects in the image.
+Analyze the provided image and generate a concise, descriptive filename focused on the outfit and aesthetic. 
+Consider:
+- Specific garments (e.g., oversized blazer, distressed denim, silk gown)
+- Dominant textures and colors
+- The overall style "vibe" (e.g., brutalist, minimalist, avant-garde, streetwear)
 
-The filename must adhere to the following format:
-- all lowercase letters
-- use underscores (_) instead of spaces
-- end with a common image extension (e.g., .jpg, .png, .webp)
+The filename must be:
+- all lowercase
+- underscores (_) instead of spaces
+- end with a common image extension (.jpg, .png, .webp)
 
-Example formats:
-- black_jacket_city_night.jpg
-- white_dress_beach_sunset.png
-- red_shirt_guitar_stage.webp
+Example outputs:
+- charcoal_wool_overcoat_brutalist.jpg
+- white_silk_slip_dress_ethereal.png
+- neon_puffer_jacket_cyberpunk.webp
 
 Image: {{media url=imageDataUri}}`,
 });

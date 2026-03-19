@@ -52,18 +52,23 @@ const suggestAlbumNameFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // Use ai.generate with multi-modal parts for flexible multi-image analysis
       const {output} = await ai.generate({
         prompt: [
           {
-            text: `You are an expert at identifying unifying themes across collections of media. 
-                   Analyze the provided group of images and videos as a single "Union". 
-                   Identify the most prominent common theme, location, or activity.
+            text: `You are an expert creative director specializing in fashion editorials.
+                   Analyze this group of images as a single cohesive "Union". 
+                   Identify the unifying style, outfit coordination, or aesthetic theme.
                    
-                   Provide a single, concise name (2-4 words) that represents this Union.
-                   Example: "Beach Sunset Session", "Urban Streetwear Editorial", "Midnight Studio Rehearsal".
+                   Provide a single, sophisticated name (2-4 words) for this Union.
+                   Focus on keywords like: "Aesthetic", "Session", "Editorial", "Vibe", "Concept".
                    
-                   Respond with ONLY the name. No punctuation or extra text.`
+                   Example Themes:
+                   - "Midnight Monochrome Editorial"
+                   - "Retro Sportswear Session"
+                   - "Minimalist Linen Concept"
+                   - "Avant-Garde Studio Union"
+                   
+                   Respond with ONLY the name. No punctuation.`
           },
           ...input.media.map(m => ({ media: { url: m.url, contentType: m.contentType } }))
         ],
