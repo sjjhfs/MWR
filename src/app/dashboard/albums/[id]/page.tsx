@@ -5,7 +5,7 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2 } from 'lucide-react';
+import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
@@ -98,6 +98,38 @@ export default function AlbumDetailPage() {
 
   const { data: albumMedia, isLoading: isMediaLoading } = useCollection(mediaQuery);
 
+  const analyzeIndividual = async (idx: number, preview: string, fileName: string) => {
+    setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, status: 'analyzing' } : p));
+    
+    try {
+      const res = await suggestImageFilename({ imageDataUri: preview });
+      setPendingUploads(prev => prev.map((p, i) => 
+        i === idx ? { ...p, suggestedName: res.suggestedFilename, manualName: res.suggestedFilename, status: 'ready' } : p
+      ));
+    } catch (e) {
+      setPendingUploads(prev => prev.map((p, i) => 
+        i === idx ? { ...p, suggestedName: fileName, manualName: fileName, status: 'ready' } : p
+      ));
+    }
+  };
+
+  const analyzeBatch = async (items: PendingUpload[]) => {
+    setIsAnalyzingBatch(true);
+    const mediaForBatch = items.slice(0, 4).map(item => ({
+      url: item.preview,
+      contentType: item.file.type
+    }));
+
+    try {
+      const res = await suggestAlbumName({ media: mediaForBatch });
+      setBatchSuggestion(res.albumName || 'Aesthetic Union');
+    } catch (e) {
+      setBatchSuggestion('Aesthetic Union');
+    } finally {
+      setIsAnalyzingBatch(false);
+    }
+  };
+
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
@@ -128,59 +160,16 @@ export default function AlbumDetailPage() {
 
     setPendingUploads(processedFiles);
 
-    // Individual file analysis with slightly increased timeouts
     processedFiles.forEach((item, idx) => {
       if (item.file.type.startsWith('image/')) {
-        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000));
-        
-        Promise.race([
-          suggestImageFilename({ imageDataUri: item.preview }),
-          timeoutPromise
-        ])
-          .then((res: any) => {
-            const suggestedFilename = res.suggestedFilename;
-            setPendingUploads(prev => prev.map((p, i) => 
-              i === idx ? { ...p, suggestedName: suggestedFilename, manualName: suggestedFilename, status: 'ready' } : p
-            ));
-          })
-          .catch(() => {
-            setPendingUploads(prev => prev.map((p, i) => 
-              i === idx ? { ...p, suggestedName: item.file.name, manualName: item.file.name, status: 'ready' } : p
-            ));
-          });
+        analyzeIndividual(idx, item.preview, item.file.name);
       } else {
-        setPendingUploads(prev => prev.map((p, i) => 
-          i === idx ? { ...p, status: 'ready' } : p
-        ));
+        setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, status: 'ready' } : p));
       }
     });
 
-    // Batch analysis with increased timeout for better multi-image processing
     if (files.length > 1) {
-      setIsAnalyzingBatch(true);
-      const mediaForBatch = processedFiles.slice(0, 4).map(item => ({
-        url: item.preview,
-        contentType: item.file.type
-      }));
-
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 20000));
-
-      Promise.race([
-        suggestAlbumName({ media: mediaForBatch }),
-        timeoutPromise
-      ])
-        .then((res: any) => {
-          setBatchSuggestion(res.albumName || 'New Collective');
-        })
-        .catch(() => {
-          setBatchSuggestion('New Collective');
-        })
-        .finally(() => {
-          setIsAnalyzingBatch(false);
-        });
-    } else {
-      setBatchSuggestion('');
-      setIsAnalyzingBatch(false);
+      analyzeBatch(processedFiles);
     }
   };
 
@@ -312,8 +301,18 @@ export default function AlbumDetailPage() {
                 <div className="px-4 md:px-6 py-4 bg-primary/5 border-b border-white/5 flex flex-col sm:flex-row items-center gap-4">
                   <div className="flex-1 flex items-center gap-3">
                     <Wand2 className="w-5 h-5 text-primary shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1">Union Theme Suggestion</p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between mb-1">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Union Theme Suggestion</p>
+                        {!isAnalyzingBatch && (
+                          <button 
+                            onClick={() => analyzeBatch(pendingUploads)}
+                            className="text-[10px] text-white/40 hover:text-primary flex items-center gap-1 transition-colors"
+                          >
+                            <RotateCcw className="w-3 h-3" /> Regenerate
+                          </button>
+                        )}
+                      </div>
                       {isAnalyzingBatch ? (
                         <div className="flex items-center gap-2">
                           <Loader2 className="w-3 h-3 animate-spin text-white/40" />
@@ -350,7 +349,17 @@ export default function AlbumDetailPage() {
                     <div className="flex-1 space-y-1 md:space-y-2">
                       <div className="flex justify-between items-center">
                         <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">Asset Filename</span>
-                        {item.status === 'ready' && <Badge variant="secondary" className="text-[10px] h-5 gap-1 font-bold bg-white/10 text-primary hover:bg-white/10 border-none"><Sparkles className="w-3 h-3" /> AI Suggested</Badge>}
+                        <div className="flex items-center gap-3">
+                          {item.status === 'ready' && (
+                            <button 
+                              onClick={() => analyzeIndividual(idx, item.preview, item.file.name)}
+                              className="text-[10px] text-white/40 hover:text-primary flex items-center gap-1 transition-colors"
+                            >
+                              <RotateCcw className="w-3 h-3" /> Regenerate
+                            </button>
+                          )}
+                          {item.status === 'ready' && <Badge variant="secondary" className="text-[10px] h-5 gap-1 font-bold bg-white/10 text-primary hover:bg-white/10 border-none"><Sparkles className="w-3 h-3" /> AI Suggested</Badge>}
+                        </div>
                       </div>
                       <Input 
                         value={item.manualName}

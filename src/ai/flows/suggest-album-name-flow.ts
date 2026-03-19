@@ -30,16 +30,11 @@ const SuggestAlbumNameOutputSchema = z.object({
   albumName: z
     .string()
     .describe(
-      'A suggested unifying theme or "Union" name that describes the entire collection of media.'
+      'A suggested unifying aesthetic Union name, 1-3 words.'
     ),
 });
 export type SuggestAlbumNameOutput = z.infer<typeof SuggestAlbumNameOutputSchema>;
 
-/**
- * Suggests a unifying "Union" name by analyzing a group of media files.
- * @param input - The input containing an array of media files.
- * @returns A promise that resolves to an object containing the suggested collective name.
- */
 export async function suggestAlbumName(input: SuggestAlbumNameInput): Promise<SuggestAlbumNameOutput> {
   return suggestAlbumNameFlow(input);
 }
@@ -55,20 +50,17 @@ const suggestAlbumNameFlow = ai.defineFlow(
       const {output} = await ai.generate({
         prompt: [
           {
-            text: `You are an expert creative director specializing in fashion editorials.
-                   Analyze this group of images as a single cohesive "Union". 
-                   Identify the unifying style, outfit coordination, or aesthetic theme.
-                   
-                   Provide a single, sophisticated name (2-4 words) for this Union.
-                   Focus on keywords like: "Aesthetic", "Session", "Editorial", "Vibe", "Concept".
-                   
-                   Example Themes:
-                   - "Midnight Monochrome Editorial"
-                   - "Retro Sportswear Session"
-                   - "Minimalist Linen Concept"
-                   - "Avant-Garde Studio Union"
-                   
-                   Respond with ONLY the name. No punctuation.`
+            text: `Look at the images and generate one short aesthetic Union name based on:
+1. Common Outfit type (mesh, bodysuit, lingerie, leather, etc.)
+2. Dominant color (black, red, pink, emerald, pastel, etc.)
+3. Overall vibe (cute, soft, fantasy, bold, elegant, aesthetic, etc.)
+
+Rules:
+- The name must be 1–3 words only
+- Do NOT use generic names like: New Collection, Photo Set, Folder, Image, Model Photo, or random numbers
+- Do NOT write a sentence
+- Do NOT explain anything
+- Only output the name`
           },
           ...input.media.map(m => ({ media: { url: m.url, contentType: m.contentType } }))
         ],
@@ -79,11 +71,11 @@ const suggestAlbumNameFlow = ai.defineFlow(
         },
       });
 
-      const albumName = output?.text?.trim() || 'New Collective';
-      return { albumName };
+      const albumName = output?.text?.trim() || 'Aesthetic Union';
+      return { albumName: albumName.replace(/[^a-zA-Z0-9\s]/g, '') };
     } catch (error) {
       console.error('Genkit suggestAlbumNameFlow error:', error);
-      return { albumName: 'New Collective' };
+      return { albumName: 'Aesthetic Union' };
     }
   }
 );

@@ -25,7 +25,7 @@ const SuggestImageFilenameOutputSchema = z.object({
   suggestedFilename: z
     .string()
     .describe(
-      'A suggested filename for the image, in lowercase with underscores instead of spaces, ending with a common image extension like .jpg, .png, or .webp. Example: black_jacket_city_night.jpg'
+      'A suggested name for the image, 1-3 words focused on outfit, color, and vibe.'
     ),
 });
 export type SuggestImageFilenameOutput = z.infer<
@@ -42,23 +42,17 @@ const prompt = ai.definePrompt({
   name: 'suggestImageFilenamePrompt',
   input: {schema: SuggestImageFilenameInputSchema},
   output: {schema: SuggestImageFilenameOutputSchema},
-  prompt: `You are a high-end fashion archivist and stylist. 
+  prompt: `Look at the image and generate one short aesthetic name based on:
+1. Outfit type (mesh, bodysuit, lingerie, fantasy costume, leather outfit, etc.)
+2. Main color (black, red, pink, emerald, pastel, etc.)
+3. Overall vibe (cute, soft, fantasy, bold, elegant, aesthetic, etc.)
 
-Analyze the provided image and generate a concise, descriptive filename focused on the outfit and aesthetic. 
-Consider:
-- Specific garments (e.g., oversized blazer, distressed denim, silk gown)
-- Dominant textures and colors
-- The overall style "vibe" (e.g., brutalist, minimalist, avant-garde, streetwear)
-
-The filename must be:
-- all lowercase
-- underscores (_) instead of spaces
-- end with a common image extension (.jpg, .png, .webp)
-
-Example outputs:
-- charcoal_wool_overcoat_brutalist.jpg
-- white_silk_slip_dress_ethereal.png
-- neon_puffer_jacket_cyberpunk.webp
+Rules:
+- The name must be 1–3 words only
+- Do NOT use generic names like: New Collection, Photo Set, Folder, Image, Model Photo, or random numbers
+- Do NOT write a sentence
+- Do NOT explain anything
+- Only output the name
 
 Image: {{media url=imageDataUri}}`,
 });
@@ -71,6 +65,15 @@ const suggestImageFilenameFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    const rawName = output?.suggestedFilename || 'Aesthetic Asset';
+    
+    // Clean up and format as a filename-friendly string
+    const formatted = rawName
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s]/g, '')
+      .replace(/\s+/g, '_');
+      
+    return { suggestedFilename: `${formatted}.jpg` };
   }
 );
