@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter } from 'next/navigation';
@@ -10,15 +9,41 @@ import { useState, useRef, useEffect } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { Input } from '@/components/ui/input';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, errorEmitter, FirestorePermissionError, useUser } from '@/firebase';
-import { doc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, collection, query, where, getDocs, collectionGroup } from 'firebase/firestore';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface PendingUpload {
   file: File;
-  preview: string; // Persistent Base64 Data URL
+  preview: string; // Compressed Base64 Data URL
   suggestedName: string;
   manualName: string;
   status: 'pending' | 'analyzing' | 'ready';
+}
+
+/**
+ * Utility to compress images on the client side to stay under Firestore document limits.
+ */
+async function compressImage(dataUrl: string, maxWidth = 1200, quality = 0.7): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = dataUrl;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+
+      if (width > maxWidth) {
+        height = (maxWidth / width) * height;
+        width = maxWidth;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+  });
 }
 
 export default function AlbumDetailPage() {
@@ -38,23 +63,22 @@ export default function AlbumDetailPage() {
     const fetchAlbumContext = async () => {
       if (!db || !id || !user) return;
       try {
-        const albumsQuery = query(collection(db, 'artists'));
-        const artistsSnap = await getDocs(albumsQuery);
-        let found = false;
-        for (const artistDoc of artistsSnap.docs) {
-          const albumSnap = await getDocs(query(collection(db, 'artists', artistDoc.id, 'albums'), where('id', '==', id)));
-          if (!albumSnap.empty) {
-            setArtistId(artistDoc.id);
-            setAlbumData(albumSnap.docs[0].data());
-            found = true;
-            break;
-          }
+        // Use a collection group query to find the album globally by its ID
+        const albumQuery = query(collectionGroup(db, 'albums'), where('id', '==', id));
+        const albumSnap = await getDocs(albumQuery);
+        
+        if (!albumSnap.empty) {
+          const doc = albumSnap.docs[0];
+          setAlbumData(doc.data());
+          // Extract artistId from the document path: artists/{artistId}/albums/{albumId}
+          const pathSegments = doc.ref.path.split('/');
+          setArtistId(pathSegments[1]);
         }
       } catch (e: any) {
         if (e.code === 'permission-denied') {
           const contextualError = new FirestorePermissionError({
             operation: 'list',
-            path: 'artists',
+            path: 'albums',
           });
           errorEmitter.emit('permission-error', contextualError);
         }
@@ -86,7 +110,12 @@ export default function AlbumDetailPage() {
         reader.readAsDataURL(file);
       });
 
-      const base64Data = await promise;
+      let base64Data = await promise;
+
+      // Compress if it's an image
+      if (file.type.startsWith('image/')) {
+        base64Data = await compressImage(base64Data);
+      }
 
       const newItem: PendingUpload = {
         file,
@@ -129,7 +158,7 @@ export default function AlbumDetailPage() {
         originalFilename: item.file.name,
         filename: item.manualName,
         mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
-        url: item.preview, // Persistent Base64 string
+        url: item.preview, 
         thumbnailUrl: item.preview,
         fileSize: item.file.size,
         createdAt: new Date().toISOString(),
