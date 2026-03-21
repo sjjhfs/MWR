@@ -1,6 +1,6 @@
 'use client';
     
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   DocumentReference,
   onSnapshot,
@@ -35,6 +35,7 @@ export function useDoc<T = any>(
   const [data, setData] = useState<StateDataType>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+  const unsubscribeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!memoizedDocRef) {
@@ -59,6 +60,20 @@ export function useDoc<T = any>(
         setIsLoading(false);
       },
       (serverError: FirestoreError) => {
+        // Handle Quota Exceeded (resource-exhausted) errors.
+        if (serverError.code === 'resource-exhausted') {
+          console.warn('Firestore Quota Exceeded. Suspending document listener.');
+          setError(serverError);
+          setIsLoading(false);
+          
+          // CRITICAL: Unsubscribe to stop the "maximum backoff delay" loop
+          if (unsubscribeRef.current) {
+            unsubscribeRef.current();
+            unsubscribeRef.current = null;
+          }
+          return;
+        }
+
         if (serverError.code === 'permission-denied') {
           const contextualError = new FirestorePermissionError({
             operation: 'get',
@@ -75,7 +90,13 @@ export function useDoc<T = any>(
       }
     );
 
-    return () => unsubscribe();
+    unsubscribeRef.current = unsubscribe;
+
+    return () => {
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+      }
+    };
   }, [memoizedDocRef]);
 
   return { data, isLoading, error };
