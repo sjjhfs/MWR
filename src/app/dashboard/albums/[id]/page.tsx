@@ -6,7 +6,7 @@ import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw, Edit2 } from 'lucide-react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ import { doc, collection } from 'firebase/firestore';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
 import { RenameAlbumDialog } from '@/components/vault/RenameAlbumDialog';
+import { cn } from '@/lib/utils';
 
 interface PendingUpload {
   file: File;
@@ -56,6 +57,7 @@ export default function AlbumDetailPage() {
   const artistId = searchParams.get('artistId');
 
   const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [batchSuggestion, setBatchSuggestion] = useState<string>('');
   const [isAnalyzingBatch, setIsAnalyzingBatch] = useState(false);
@@ -78,7 +80,7 @@ export default function AlbumDetailPage() {
 
   const { data: albumMedia, isLoading: isMediaLoading } = useCollection(mediaQuery);
 
-  const analyzeIndividual = async (idx: number, preview: string, fileName: string) => {
+  const analyzeIndividual = useCallback(async (idx: number, preview: string, fileName: string) => {
     setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, status: 'analyzing' } : p));
     
     try {
@@ -91,9 +93,9 @@ export default function AlbumDetailPage() {
         i === idx ? { ...p, suggestedName: fileName, manualName: fileName, status: 'ready' } : p
       ));
     }
-  };
+  }, []);
 
-  const analyzeBatch = async (items: PendingUpload[]) => {
+  const analyzeBatch = useCallback(async (items: PendingUpload[]) => {
     setIsAnalyzingBatch(true);
     const mediaForBatch = items.slice(0, 4).map(item => ({
       url: item.preview,
@@ -108,10 +110,9 @@ export default function AlbumDetailPage() {
     } finally {
       setIsAnalyzingBatch(false);
     }
-  };
+  }, []);
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  const processFiles = useCallback(async (files: File[]) => {
     if (files.length === 0) return;
     
     setIsUploading(true);
@@ -151,6 +152,28 @@ export default function AlbumDetailPage() {
     if (files.length > 1) {
       analyzeBatch(processedFiles);
     }
+  }, [analyzeIndividual, analyzeBatch]);
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    processFiles(files);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = Array.from(e.dataTransfer.files);
+    processFiles(files);
   };
 
   const applyBatchTheme = () => {
@@ -223,7 +246,22 @@ export default function AlbumDetailPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 md:space-y-8">
+      <div 
+        className="relative min-h-[calc(100vh-12rem)] space-y-6 md:space-y-8"
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {/* Drag and Drop Overlay */}
+        {isDragging && (
+          <div className="fixed inset-0 z-[60] bg-primary/10 backdrop-blur-sm border-4 border-dashed border-primary m-4 rounded-3xl flex items-center justify-center pointer-events-none transition-all">
+            <div className="bg-black/80 p-8 rounded-full shadow-2xl flex flex-col items-center gap-4">
+              <Upload className="w-12 h-12 text-primary animate-bounce" />
+              <p className="text-xl font-bold text-white uppercase tracking-widest">Drop to Upload</p>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="flex items-center gap-3">
             <Button 
@@ -380,14 +418,17 @@ export default function AlbumDetailPage() {
           </div>
         ) : !albumMedia || albumMedia.length === 0 ? (
           <div 
-            className="min-h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-6 md:p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"
+            className={cn(
+              "min-h-[40vh] flex flex-col items-center justify-center border-2 border-dashed rounded-3xl p-6 md:p-12 text-center group cursor-pointer transition-all",
+              isDragging ? "border-primary bg-primary/5" : "border-white/10 hover:border-primary/30"
+            )}
             onClick={() => fileInputRef.current?.click()}
           >
             <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/5 flex items-center justify-center mb-4 md:mb-6 group-hover:scale-110 transition-transform">
               <FileUp className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
             </div>
             <h3 className="text-lg md:text-xl font-bold mb-2 text-white">Empty Album</h3>
-            <p className="text-sm text-muted-foreground max-w-sm">Tap to upload images and videos to this gallery.</p>
+            <p className="text-sm text-muted-foreground max-w-sm">Tap or drop files here to upload images and videos.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6">
