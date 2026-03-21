@@ -2,16 +2,18 @@
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Progress } from '@/components/ui/progress';
-import { HardDrive, Video, Image as ImageIcon, AlertCircle, RefreshCcw } from 'lucide-react';
+import { HardDrive, Video, Image as ImageIcon, AlertCircle, RefreshCcw, Loader2 } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { useState } from 'react';
 
 export default function StoragePage() {
   const db = useFirestore();
   const { user } = useUser();
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
@@ -21,6 +23,11 @@ export default function StoragePage() {
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
 
   const isQuotaExceeded = (error as any)?.code === 'resource-exhausted';
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    window.location.reload();
+  };
 
   // Calculate stats based on whatever data we have (even if sync is paused)
   const totalBytes = allMedia?.reduce((acc, m) => acc + (m.fileSize || 0), 0) || 0;
@@ -44,11 +51,12 @@ export default function StoragePage() {
           <Button 
             variant="outline" 
             size="sm" 
-            className="border-white/10 text-xs gap-2"
-            onClick={() => window.location.reload()}
+            disabled={isRefreshing}
+            className="border-white/10 text-xs gap-2 hover:bg-white/5"
+            onClick={handleRefresh}
           >
-            <RefreshCcw className="w-3 h-3" />
-            Refresh Stats
+            {isRefreshing ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCcw className="w-3 h-3" />}
+            {isRefreshing ? 'Refreshing...' : 'Refresh Stats'}
           </Button>
         </div>
 
@@ -58,8 +66,7 @@ export default function StoragePage() {
             <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
             <AlertDescription className="text-white/70">
               The daily free tier limit for Firestore has been reached. 
-              The vault will operate in limited mode until the quota resets (usually at midnight PST).
-              You can still view cached media, but new statistics may not be live.
+              The vault is currently in <b>Limited Mode</b>. Existing metadata is cached, but new statistics will not update until your daily quota resets (usually at midnight PST).
             </AlertDescription>
           </Alert>
         )}
@@ -101,7 +108,7 @@ export default function StoragePage() {
             <div className="flex justify-between items-end">
               <h4 className="text-xl font-bold text-white">Storage Allocation</h4>
               <p className="text-muted-foreground font-medium">
-                {isLoading ? 'Calculating...' : isQuotaExceeded ? 'Daily Limit Reached' : `${usageGB} GB of ${maxGB} GB used`}
+                {isLoading ? 'Calculating...' : isQuotaExceeded ? 'Quota Limited' : `${usageGB} GB of ${maxGB} GB used`}
               </p>
             </div>
             <Progress value={usagePercent} className="h-4 bg-white/5" />
@@ -110,14 +117,16 @@ export default function StoragePage() {
           <div className="grid grid-cols-2 gap-8 pt-4 border-t border-white/5">
             <div>
               <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Status</p>
-              <p className={cn("font-bold flex items-center gap-2", isQuotaExceeded ? "text-destructive" : "text-green-400")}>
-                <span className={cn("w-2 h-2 rounded-full animate-pulse", isQuotaExceeded ? "bg-destructive" : "bg-green-400")} />
-                {isQuotaExceeded ? 'Quota Limited' : 'Vault Healthy'}
+              <p className={cn("font-bold flex items-center gap-2", isQuotaExceeded ? "text-amber-500" : "text-green-400")}>
+                <span className={cn("w-2 h-2 rounded-full", isQuotaExceeded ? "bg-amber-500" : "bg-green-400 animate-pulse")} />
+                {isQuotaExceeded ? 'Limited Mode' : 'Vault Healthy'}
               </p>
             </div>
             <div>
-              <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Last Sync</p>
-              <p className="text-white/80 font-medium">{isLoading ? 'Syncing...' : isQuotaExceeded ? 'Limit Reached' : 'Live'}</p>
+              <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Sync Engine</p>
+              <p className="text-white/80 font-medium">
+                {isLoading ? 'Connecting...' : isQuotaExceeded ? 'Paused (Quota)' : 'Real-time Live'}
+              </p>
             </div>
           </div>
         </div>

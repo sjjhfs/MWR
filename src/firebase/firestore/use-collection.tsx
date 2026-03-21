@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Query,
   onSnapshot,
@@ -50,6 +50,7 @@ export function useCollection<T = any>(
   const [data, setData] = useState<StateDataType>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+  const unsubscribeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!memoizedTargetRefOrQuery) {
@@ -75,12 +76,16 @@ export function useCollection<T = any>(
       },
       (serverError: FirestoreError) => {
         // Handle Quota Exceeded (resource-exhausted) errors.
-        // This is common in free-tier Spark plans during development.
         if (serverError.code === 'resource-exhausted') {
+          console.warn('Vault Storage Quota Exceeded. Entering Limited Mode.');
           setError(serverError);
           setIsLoading(false);
-          // Crucial: We do NOT clear the data here. This allows the UI to 
-          // continue showing the last successful batch of data while in "Limited Mode".
+          
+          // CRITICAL: Unsubscribe to stop the "maximum backoff delay" loop
+          if (unsubscribeRef.current) {
+            unsubscribeRef.current();
+            unsubscribeRef.current = null;
+          }
           return;
         }
 
@@ -108,7 +113,13 @@ export function useCollection<T = any>(
       }
     );
 
-    return () => unsubscribe();
+    unsubscribeRef.current = unsubscribe;
+
+    return () => {
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+      }
+    };
   }, [memoizedTargetRefOrQuery]);
 
   if(memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
