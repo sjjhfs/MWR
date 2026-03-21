@@ -48,6 +48,8 @@ export function useDoc<T = any>(
     setIsLoading(true);
     setError(null);
 
+    let isQuotaHandled = false;
+
     const unsubscribe = onSnapshot(
       memoizedDocRef,
       (snapshot: DocumentSnapshot<DocumentData>) => {
@@ -62,14 +64,19 @@ export function useDoc<T = any>(
       (serverError: FirestoreError) => {
         // Handle Quota Exceeded (resource-exhausted) errors.
         if (serverError.code === 'resource-exhausted') {
-          console.warn('Firestore Quota Exceeded. Suspending document listener.');
-          setError(serverError);
-          setIsLoading(false);
-          
-          // CRITICAL: Unsubscribe to stop the "maximum backoff delay" loop
-          if (unsubscribeRef.current) {
-            unsubscribeRef.current();
-            unsubscribeRef.current = null;
+          if (!isQuotaHandled) {
+            isQuotaHandled = true;
+            console.warn('Firestore Quota Exceeded. Suspending document listener.');
+            setError(serverError);
+            setIsLoading(false);
+            
+            // CRITICAL: Unsubscribe to stop the "maximum backoff delay" loop
+            if (unsubscribeRef.current) {
+              unsubscribeRef.current();
+              unsubscribeRef.current = null;
+            } else {
+              unsubscribe();
+            }
           }
           return;
         }
@@ -95,6 +102,7 @@ export function useDoc<T = any>(
     return () => {
       if (unsubscribeRef.current) {
         unsubscribeRef.current();
+        unsubscribeRef.current = null;
       }
     };
   }, [memoizedDocRef]);

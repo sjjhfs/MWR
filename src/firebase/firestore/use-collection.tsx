@@ -63,6 +63,9 @@ export function useCollection<T = any>(
     setIsLoading(true);
     setError(null);
 
+    // Track if we've already handled a quota error for this listener instance
+    let isQuotaHandled = false;
+
     const unsubscribe = onSnapshot(
       memoizedTargetRefOrQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
@@ -77,14 +80,22 @@ export function useCollection<T = any>(
       (serverError: FirestoreError) => {
         // Handle Quota Exceeded (resource-exhausted) errors.
         if (serverError.code === 'resource-exhausted') {
-          console.warn('Vault Storage Quota Exceeded. Entering Limited Mode.');
-          setError(serverError);
-          setIsLoading(false);
-          
-          // CRITICAL: Unsubscribe to stop the "maximum backoff delay" loop
-          if (unsubscribeRef.current) {
-            unsubscribeRef.current();
-            unsubscribeRef.current = null;
+          if (!isQuotaHandled) {
+            isQuotaHandled = true;
+            console.warn('Vault Storage Quota Exceeded. Suspending background sync.');
+            setError(serverError);
+            setIsLoading(false);
+            
+            // CRITICAL: Stop the listener immediately to prevent "maximum backoff delay" loop
+            if (unsubscribeRef.current) {
+              unsubscribeRef.current();
+              unsubscribeRef.current = null;
+            } else {
+              // If unsubscribeRef isn't assigned yet (immediate error), 
+              // the returned unsubscribe function should still be called.
+              // We use the variable directly from the outer scope if possible.
+              unsubscribe();
+            }
           }
           return;
         }
@@ -118,6 +129,7 @@ export function useCollection<T = any>(
     return () => {
       if (unsubscribeRef.current) {
         unsubscribeRef.current();
+        unsubscribeRef.current = null;
       }
     };
   }, [memoizedTargetRefOrQuery]);
