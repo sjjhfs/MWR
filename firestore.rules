@@ -6,55 +6,18 @@ service cloud.firestore {
      * MWR VAULT SECURITY RULES
      *
      * Core Philosophy: 
-     * This ruleset implements a "Global Vault" model designed for rapid prototyping and real-time collaboration. 
-     * The security posture is binary: access is granted to any authenticated user.
+     * This ruleset implements a "Global Vault" model as defined in backend.json.
+     * The security posture is binary: full read/write access is granted to any authenticated user.
      */
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isExisting() {
-      return resource != null;
-    }
-
-    // --- Collection Group Rules ---
-
-    /**
-     * @description Allows collectionGroup queries for 'media' and 'albums'.
-     * This is required for global searching and storage metrics.
-     */
-    match /{path=**}/media/{mediaId} {
-      allow list: if isSignedIn();
-      allow get: if isSignedIn();
-    }
-
-    match /{path=**}/albums/{albumId} {
-      allow list: if isSignedIn();
-      allow get: if isSignedIn();
-    }
-
-    // --- Collection Rules ---
-
-    match /artists/{artistId} {
-      allow get, list: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.id == artistId;
-      allow update: if isSignedIn() && isExisting() && request.resource.data.id == resource.data.id;
-      allow delete: if isSignedIn() && isExisting();
-
-      match /albums/{albumId} {
-        allow get, list: if isSignedIn();
-        allow create: if isSignedIn() && request.resource.data.artistId == artistId;
-        allow update: if isSignedIn() && isExisting() && request.resource.data.artistId == resource.data.artistId;
-        allow delete: if isSignedIn() && isExisting();
-
-        match /media/{mediaId} {
-          allow get, list: if isSignedIn();
-          allow create: if isSignedIn() && request.resource.data.albumId == albumId;
-          allow update: if isSignedIn() && isExisting() && request.resource.data.albumId == resource.data.albumId;
-          allow delete: if isSignedIn() && isExisting();
-        }
-      }
+    // Apply the "Global Vault" binary access model to all documents.
+    // This allows collectionGroup queries and nested list operations seamlessly.
+    match /{document=**} {
+      allow read, write: if isSignedIn();
     }
   }
 }
