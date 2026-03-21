@@ -74,9 +74,13 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (serverError: FirestoreError) => {
+        // Handle Quota Exceeded errors gracefully
+        if (serverError.code === 'resource-exhausted') {
+          console.warn('Firestore Quota Exceeded (resource-exhausted). This usually means the free tier limit has been reached.');
+          setError(serverError);
+        }
         // Only wrap and emit if it's a permission error.
-        // Otherwise, surface the original error (e.g., missing index).
-        if (serverError.code === 'permission-denied') {
+        else if (serverError.code === 'permission-denied') {
           const path: string =
             memoizedTargetRefOrQuery.type === 'collection'
               ? (memoizedTargetRefOrQuery as CollectionReference).path

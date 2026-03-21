@@ -1,45 +1,16 @@
-
-"use client";
+'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, HardDrive, Settings, Lock } from 'lucide-react';
-import { Progress } from '@/components/ui/progress';
+import { Home, HardDrive, Settings, Lock, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collectionGroup } from 'firebase/firestore';
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  useSidebar,
-} from '@/components/ui/sidebar';
+import { useSidebar, Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 
 export function AppSidebar() {
   const pathname = usePathname();
   const { logout } = useVaultAuth();
-  const db = useFirestore();
-  const { user } = useUser();
   const { setOpenMobile } = useSidebar();
-
-  const mediaQuery = useMemoFirebase(() => {
-    if (!db || !user) return null;
-    return collectionGroup(db, 'media');
-  }, [db, user]);
-
-  const { data: allMedia } = useCollection(mediaQuery);
-
-  const totalBytes = allMedia?.reduce((acc, m) => acc + (m.fileSize || 0), 0) || 0;
-  const maxBytes = 10 * 1024 * 1024 * 1024; // 10 GB
-
-  const usageGB = (totalBytes / (1024 ** 3)).toFixed(1);
-  const maxGB = (maxBytes / (1024 ** 3)).toFixed(0);
-  const usagePercent = (totalBytes / maxBytes) * 100;
 
   const navItems = [
     { name: 'Home', href: '/dashboard', icon: Home },
@@ -83,12 +54,21 @@ export function AppSidebar() {
 
       <SidebarFooter className="p-6 border-t border-border">
         <div className="space-y-6">
-          <div className="space-y-3">
-            <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
-              <span className="text-white/40">Storage Used</span>
-              <span className="text-white/80">{usageGB} GB / {maxGB} GB</span>
+          <div className="bg-white/5 rounded-xl p-4 border border-white/5">
+            <div className="flex items-center gap-2 mb-2">
+              <HardDrive className="w-3 h-3 text-primary" />
+              <span className="text-[10px] font-bold uppercase tracking-widest text-white/60">Cloud Archive</span>
             </div>
-            <Progress value={usagePercent} className="h-2 bg-white/5" />
+            <p className="text-[10px] text-white/40 leading-relaxed mb-3">
+              Manage your storage capacity and view assets.
+            </p>
+            <Link 
+              href="/dashboard/storage" 
+              className="text-[10px] font-bold text-primary hover:underline uppercase tracking-widest"
+              onClick={() => setOpenMobile(false)}
+            >
+              View Usage Details
+            </Link>
           </div>
 
           <button
@@ -104,7 +84,7 @@ export function AppSidebar() {
           
           <div className="text-center pt-2">
             <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold opacity-30">
-              MWR Vault v1.0
+              MWR Vault v1.1
             </p>
           </div>
         </div>
