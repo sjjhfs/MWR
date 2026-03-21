@@ -10,11 +10,13 @@ import { signOut } from 'firebase/auth';
 const VAULT_PIN = '24689731';
 const AUTH_KEY = 'mwr_vault_authenticated';
 const LOGIN_TIME_KEY = 'mwr_vault_login_time';
-const SESSION_TIMEOUT = 5 * 60 * 1000; // 5 minutes in milliseconds
+
+// Module-level variable to track if this is the first evaluation of the script (i.e., a fresh reload)
+// This persists through client-side navigation but resets on a browser refresh.
+let isInitialReload = true;
 
 export function useVaultAuth() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-  const router = useRouter();
   const auth = useAuth();
 
   const logout = useCallback(() => {
@@ -28,45 +30,37 @@ export function useVaultAuth() {
     window.location.href = '/';
   }, [auth]);
 
-  const checkSession = useCallback(() => {
+  const checkAuth = useCallback(() => {
     const localAuth = localStorage.getItem(AUTH_KEY);
-    const loginTime = localStorage.getItem(LOGIN_TIME_KEY);
+    const isAuthed = localAuth === 'true';
     
-    if (localAuth === 'true' && loginTime) {
-      const elapsed = Date.now() - parseInt(loginTime, 10);
-      if (elapsed >= SESSION_TIMEOUT) {
-        logout();
-        return false;
-      }
-      return true;
-    }
-    
-    // If we're not authenticated in storage but state says we are, fix it
-    if (localAuth !== 'true' && isAuthenticated === true) {
-      setIsAuthenticated(false);
-    }
-    
-    return localAuth === 'true';
-  }, [logout, isAuthenticated]);
-
-  useEffect(() => {
-    // Initial authentication check
-    const isAuthed = checkSession();
     setIsAuthenticated(isAuthed);
-
+    
     // If we should be authed with Firebase but aren't yet
     if (isAuthed && auth && !auth.currentUser) {
       initiateAnonymousSignIn(auth);
     }
 
-    // Periodic check for session timeout (every 10 seconds)
-    const interval = setInterval(() => {
-      checkSession();
-    }, 10000);
+    return isAuthed;
+  }, [auth]);
+
+  useEffect(() => {
+    // If this is the very first time this hook's module is loaded (fresh page reload),
+    // we clear the storage to force a lock, satisfying the "lock on reload" requirement.
+    if (isInitialReload) {
+      localStorage.removeItem(AUTH_KEY);
+      localStorage.removeItem(LOGIN_TIME_KEY);
+      isInitialReload = false;
+      setIsAuthenticated(false);
+      return;
+    }
+
+    // Otherwise, check the existing authentication state from the current SPA session
+    checkAuth();
 
     // Listen for storage changes in other tabs
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === AUTH_KEY || e.key === LOGIN_TIME_KEY) {
+      if (e.key === AUTH_KEY) {
         if (!localStorage.getItem(AUTH_KEY)) {
           // If another tab logged out, reload this one
           window.location.reload();
@@ -80,10 +74,9 @@ export function useVaultAuth() {
     window.addEventListener('storage', handleStorageChange);
     
     return () => {
-      clearInterval(interval);
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, [auth, checkSession]);
+  }, [auth, checkAuth]);
 
   const login = (pin: string) => {
     if (pin === VAULT_PIN) {
