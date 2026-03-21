@@ -74,15 +74,18 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (serverError: FirestoreError) => {
-        // Handle Quota Exceeded errors gracefully to prevent backoff loops
+        // Handle Quota Exceeded (resource-exhausted) errors.
+        // This is common in free-tier Spark plans during development.
         if (serverError.code === 'resource-exhausted') {
-          // Suppress the error from bubbling up too aggressively
           setError(serverError);
           setIsLoading(false);
-          // Note: We don't clear data so the user sees the last successful read
+          // Crucial: We do NOT clear the data here. This allows the UI to 
+          // continue showing the last successful batch of data while in "Limited Mode".
+          return;
         }
+
         // Only wrap and emit if it's a permission error.
-        else if (serverError.code === 'permission-denied') {
+        if (serverError.code === 'permission-denied') {
           const path: string =
             memoizedTargetRefOrQuery.type === 'collection'
               ? (memoizedTargetRefOrQuery as CollectionReference).path

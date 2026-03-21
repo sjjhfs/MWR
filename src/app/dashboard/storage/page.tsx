@@ -22,6 +22,7 @@ export default function StoragePage() {
 
   const isQuotaExceeded = (error as any)?.code === 'resource-exhausted';
 
+  // Calculate stats based on whatever data we have (even if sync is paused)
   const totalBytes = allMedia?.reduce((acc, m) => acc + (m.fileSize || 0), 0) || 0;
   const maxBytes = 10 * 1024 * 1024 * 1024; // 10 GB
 
