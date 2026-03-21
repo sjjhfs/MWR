@@ -74,10 +74,13 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (serverError: FirestoreError) => {
-        // Handle Quota Exceeded errors gracefully
+        // Handle Quota Exceeded errors gracefully to prevent backoff loops
         if (serverError.code === 'resource-exhausted') {
-          console.warn('Firestore Quota Exceeded (resource-exhausted). This usually means the free tier limit has been reached.');
+          console.warn('Firestore Quota Exceeded. Suspending listener to prevent excessive backoff.');
           setError(serverError);
+          setIsLoading(false);
+          // We don't clear data here so the user sees what was last loaded,
+          // but we set error so the UI can show a quota warning.
         }
         // Only wrap and emit if it's a permission error.
         else if (serverError.code === 'permission-denied') {
@@ -93,11 +96,13 @@ export function useCollection<T = any>(
 
           setError(contextualError);
           errorEmitter.emit('permission-error', contextualError);
+          setData(null);
+          setIsLoading(false);
         } else {
           setError(serverError);
+          setData(null);
+          setIsLoading(false);
         }
-        setData(null);
-        setIsLoading(false);
       }
     );
 
