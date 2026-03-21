@@ -76,11 +76,10 @@ export function useCollection<T = any>(
       (serverError: FirestoreError) => {
         // Handle Quota Exceeded errors gracefully to prevent backoff loops
         if (serverError.code === 'resource-exhausted') {
-          console.warn('Firestore Quota Exceeded. Suspending listener to prevent excessive backoff.');
+          // Suppress the error from bubbling up too aggressively
           setError(serverError);
           setIsLoading(false);
-          // We don't clear data here so the user sees what was last loaded,
-          // but we set error so the UI can show a quota warning.
+          // Note: We don't clear data so the user sees the last successful read
         }
         // Only wrap and emit if it's a permission error.
         else if (serverError.code === 'permission-denied') {

@@ -7,6 +7,7 @@ import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebas
 import { collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { cn } from '@/lib/utils';
 
 export default function StoragePage() {
   const db = useFirestore();
@@ -53,10 +54,11 @@ export default function StoragePage() {
         {isQuotaExceeded && (
           <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-3xl p-6">
             <AlertCircle className="h-5 w-5" />
-            <AlertTitle className="text-lg font-bold mb-1">Firestore Quota Exceeded</AlertTitle>
+            <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
             <AlertDescription className="text-white/70">
-              The daily free tier limit for data reads has been reached. 
-              The vault will operate in limited mode until the quota resets (usually within 24 hours).
+              The daily free tier limit for Firestore has been reached. 
+              The vault will operate in limited mode until the quota resets (usually at midnight PST).
+              You can still view cached media, but new statistics may not be live.
             </AlertDescription>
           </Alert>
         )}
@@ -98,7 +100,7 @@ export default function StoragePage() {
             <div className="flex justify-between items-end">
               <h4 className="text-xl font-bold text-white">Storage Allocation</h4>
               <p className="text-muted-foreground font-medium">
-                {isLoading ? 'Calculating...' : isQuotaExceeded ? 'Quota Exceeded' : `${usageGB} GB of ${maxGB} GB used`}
+                {isLoading ? 'Calculating...' : isQuotaExceeded ? 'Daily Limit Reached' : `${usageGB} GB of ${maxGB} GB used`}
               </p>
             </div>
             <Progress value={usagePercent} className="h-4 bg-white/5" />
@@ -114,7 +116,7 @@ export default function StoragePage() {
             </div>
             <div>
               <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Last Sync</p>
-              <p className="text-white/80 font-medium">{isLoading ? 'Syncing...' : isQuotaExceeded ? 'Unavailable' : 'Live'}</p>
+              <p className="text-white/80 font-medium">{isLoading ? 'Syncing...' : isQuotaExceeded ? 'Limit Reached' : 'Live'}</p>
             </div>
           </div>
         </div>
