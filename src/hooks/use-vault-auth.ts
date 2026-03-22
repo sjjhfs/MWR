@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -8,8 +9,12 @@ import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 const AUTH_KEY = 'mwr_vault_authenticated';
 const ADMIN_KEY = 'mwr_vault_admin_mode';
-// Using raw string format to ensure backslashes and special characters match exactly
-const ADMIN_PIN = "[}|{}[\\\\]abcd13254";
+
+/**
+ * Administrative PIN: [}|{}[\]abcd13254
+ * The backslash is escaped in the JS string literal below.
+ */
+const ADMIN_PIN = "[}|{}[\\\]abcd13254";
 
 // Module-level variable to track if this is the first load of the JS environment
 let isInitialReload = true;
