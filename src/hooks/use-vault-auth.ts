@@ -11,10 +11,14 @@ const AUTH_KEY = 'mwr_vault_authenticated';
 const ADMIN_KEY = 'mwr_vault_admin_mode';
 
 /**
- * Administrative PIN: [}|{}[\]abcd13254
- * The backslash is escaped in the JS string literal below.
+ * Administrative PIN
  */
 const ADMIN_PIN = "[}|{}[\\\]abcd13254";
+
+/**
+ * Permanent Vault Access PIN (Bypasses temporary pass check)
+ */
+const PERMANENT_VAULT_PIN = "24689731";
 
 // Module-level variable to track if this is the first load of the JS environment
 let isInitialReload = true;
@@ -76,6 +80,14 @@ export function useVaultAuth() {
 
   const loginWithPin = async (pin: string) => {
     if (!db || !auth) return false;
+
+    // Check for permanent bypass pin first
+    if (pin === PERMANENT_VAULT_PIN) {
+      localStorage.setItem(AUTH_KEY, 'true');
+      setIsAuthenticated(true);
+      initiateAnonymousSignIn(auth);
+      return true;
+    }
 
     try {
       const passesRef = collection(db, 'temporary_passes');
