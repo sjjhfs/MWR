@@ -2,17 +2,16 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Shield, ArrowLeft, Loader2 } from 'lucide-react';
+import { Lock, Shield, ArrowLeft, Loader2, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 
 export default function AdminLoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [pin, setPin] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(false);
-  const { loginAsAdmin } = useVaultAuth();
+  const { loginAdminWithPin } = useVaultAuth();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -20,12 +19,13 @@ export default function AdminLoginPage() {
     setIsLoading(true);
     setError(false);
 
-    const success = await loginAsAdmin(email, password);
+    const success = await loginAdminWithPin(pin);
     if (success) {
       router.push('/admin/dashboard');
     } else {
       setError(true);
       setIsLoading(false);
+      setPin('');
     }
   };
 
@@ -37,38 +37,31 @@ export default function AdminLoginPage() {
             <Shield className="w-8 h-8 text-primary" />
           </div>
           <h1 className="text-3xl font-headline font-bold text-white mb-2">Admin Gateway</h1>
-          <p className="text-muted-foreground text-sm">Secure access for vault administrators</p>
+          <p className="text-muted-foreground text-sm">Enter the secure administrative key</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-mwr-card p-8 rounded-3xl border border-white/5 space-y-6 shadow-2xl">
           <div className="space-y-4">
             <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2 block">Admin Email</label>
-              <Input 
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@mwrvault.com"
-                className="bg-white/5 border-white/10 h-12"
-                required
-              />
-            </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2 block">Password</label>
-              <Input 
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="bg-white/5 border-white/10 h-12"
-                required
-              />
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2 block">Admin PIN</label>
+              <div className="relative">
+                <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
+                <Input 
+                  type="password"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value)}
+                  placeholder="Enter 8-digit key"
+                  className="bg-white/5 border-white/10 h-12 pl-10 text-lg tracking-[0.2em] font-mono"
+                  required
+                  autoFocus
+                />
+              </div>
             </div>
           </div>
 
           {error && (
             <p className="text-destructive text-xs font-medium text-center bg-destructive/10 p-3 rounded-xl border border-destructive/20 animate-shake">
-              Invalid credentials or unauthorized access.
+              Access Denied: Invalid Administrative PIN.
             </p>
           )}
 
@@ -77,7 +70,7 @@ export default function AdminLoginPage() {
             disabled={isLoading}
             className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg rounded-xl"
           >
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Authenticate"}
+            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Verify Identity"}
           </Button>
 
           <Button 

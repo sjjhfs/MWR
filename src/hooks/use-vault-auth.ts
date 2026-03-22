@@ -3,11 +3,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth, useFirestore } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
-import { signOut, signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc, collection, query, where, getDocs, limit } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 const AUTH_KEY = 'mwr_vault_authenticated';
 const ADMIN_KEY = 'mwr_vault_admin_mode';
+const ADMIN_PIN = '24689731';
 
 let isInitialReload = true;
 
@@ -72,7 +73,6 @@ export function useVaultAuth() {
     if (!db || !auth) return false;
 
     try {
-      // Query for an active pass with this PIN
       const passesRef = collection(db, 'temporary_passes');
       const q = query(
         passesRef, 
@@ -87,7 +87,6 @@ export function useVaultAuth() {
         const passDoc = querySnapshot.docs[0];
         const passData = passDoc.data();
         
-        // Check expiration
         const expiresAt = new Date(passData.expiresAt);
         if (expiresAt < new Date()) {
           return false;
@@ -104,31 +103,24 @@ export function useVaultAuth() {
     return false;
   };
 
-  const loginAsAdmin = async (email: string, pass: string) => {
-    if (!auth || !db) return false;
-    try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, pass);
-      const user = userCredential.user;
-
-      // Verify admin role in Firestore
-      const adminRef = doc(db, 'roles_admin', user.uid);
-      const adminDoc = await getDoc(adminRef);
-
-      if (adminDoc.exists()) {
-        localStorage.setItem(AUTH_KEY, 'true');
-        localStorage.setItem(ADMIN_KEY, 'true');
-        setIsAuthenticated(true);
-        setIsAdmin(true);
-        return true;
-      } else {
-        await signOut(auth);
-        return false;
+  const loginAdminWithPin = async (pin: string) => {
+    if (!auth) return false;
+    
+    if (pin === ADMIN_PIN) {
+      localStorage.setItem(AUTH_KEY, 'true');
+      localStorage.setItem(ADMIN_KEY, 'true');
+      setIsAuthenticated(true);
+      setIsAdmin(true);
+      
+      // Ensure we have a Firebase session for database rules
+      if (!auth.currentUser) {
+        initiateAnonymousSignIn(auth);
       }
-    } catch (error) {
-      console.error("Admin Login Error:", error);
-      return false;
+      return true;
     }
+    
+    return false;
   };
 
-  return { isAuthenticated, isAdmin, loginWithPin, loginAsAdmin, logout };
+  return { isAuthenticated, isAdmin, loginWithPin, loginAdminWithPin, logout };
 }
