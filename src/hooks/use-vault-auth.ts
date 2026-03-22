@@ -8,7 +8,7 @@ import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 const AUTH_KEY = 'mwr_vault_authenticated';
 const ADMIN_KEY = 'mwr_vault_admin_mode';
-const ADMIN_PIN = '24689731';
+const ADMIN_PIN = '[}|{}[\]abcd13254';
 
 // Module-level variable to track if this is the first load of the JS environment
 let isInitialReload = true;
