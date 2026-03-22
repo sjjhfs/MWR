@@ -37,23 +37,31 @@ const enhanceImageFlow = ai.defineFlow(
     outputSchema: EnhanceImageOutputSchema,
   },
   async (input) => {
-    const { media } = await ai.generate({
-      model: 'googleai/gemini-2.5-flash-image',
-      prompt: [
-        { media: { url: input.imageDataUri } },
-        { text: 'Enhance this image. Improve resolution, lighting, clarity and detail while keeping the subject exactly the same. Output the final high-quality image.' },
-      ],
-      config: {
-        responseModalities: ['TEXT', 'IMAGE'],
-      },
-    });
+    try {
+      const { media } = await ai.generate({
+        model: 'googleai/gemini-2.5-flash-image',
+        prompt: [
+          { media: { url: input.imageDataUri } },
+          { text: 'Enhance this image. Improve resolution, lighting, clarity and detail while keeping the subject exactly the same. Output the final high-quality image.' },
+        ],
+        config: {
+          responseModalities: ['TEXT', 'IMAGE'],
+        },
+      });
 
-    if (!media) {
-      throw new Error('No media returned from AI');
+      if (!media) {
+        throw new Error('No media returned from AI');
+      }
+
+      return {
+        enhancedImageDataUri: media.url,
+      };
+    } catch (error: any) {
+      // Catch and re-throw quota errors with a specific message for the UI to handle
+      if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
+        throw new Error('AI_QUOTA_EXCEEDED');
+      }
+      throw error;
     }
-
-    return {
-      enhancedImageDataUri: media.url,
-    };
   }
 );
