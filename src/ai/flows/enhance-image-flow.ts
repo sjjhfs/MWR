@@ -22,7 +22,12 @@ export type EnhanceImageInput = z.infer<typeof EnhanceImageInputSchema>;
 const EnhanceImageOutputSchema = z.object({
   enhancedImageDataUri: z
     .string()
+    .optional()
     .describe('The enhanced image as a base64 data URI.'),
+  error: z
+    .string()
+    .optional()
+    .describe('Error code or message if the enhancement failed.'),
 });
 export type EnhanceImageOutput = z.infer<typeof EnhanceImageOutputSchema>;
 
@@ -57,11 +62,11 @@ const enhanceImageFlow = ai.defineFlow(
         enhancedImageDataUri: media.url,
       };
     } catch (error: any) {
-      // Catch and re-throw quota errors with a specific message for the UI to handle
+      // Return structured error instead of throwing to prevent Next.js error screen
       if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
-        throw new Error('AI_QUOTA_EXCEEDED');
+        return { error: 'AI_QUOTA_EXCEEDED' };
       }
-      throw error;
+      return { error: error.message || 'UNKNOWN_ERROR' };
     }
   }
 );
