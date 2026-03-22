@@ -1,4 +1,3 @@
-
 "use client";
 
 import { ChevronLeft, ChevronRight, X, Maximize2, AlertCircle, Maximize, Minimize, Sparkles, Loader2 } from 'lucide-react';
@@ -64,12 +63,16 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
         title: "Image Enhanced",
         description: "AI has successfully processed the high-quality version.",
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Enhancement failed:", error);
+      const isQuotaError = error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED');
+      
       toast({
         variant: "destructive",
-        title: "Enhancement Failed",
-        description: "Could not process the image at this time.",
+        title: isQuotaError ? "AI Quota Reached" : "Enhancement Failed",
+        description: isQuotaError 
+          ? "The AI model is currently busy or out of quota. Please wait a moment and try again." 
+          : "Could not process the image at this time.",
       });
     } finally {
       setIsEnhancing(false);
