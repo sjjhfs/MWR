@@ -115,7 +115,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 bg-black/95 border-white/10 overflow-hidden flex flex-col">
-        <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0">
+        <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
             {media.filename}
             {enhancedUrl && <Badge className="ml-2 bg-primary text-[10px] uppercase">Enhanced</Badge>}
@@ -139,8 +139,8 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           </div>
         </DialogHeader>
 
-        <div ref={containerRef} className="flex-1 relative flex items-center justify-center p-4 min-h-[60vh] overflow-hidden bg-black">
-          {/* Navigation Buttons */}
+        <div ref={containerRef} className="flex-1 relative flex items-center justify-center p-[5px] overflow-hidden bg-black">
+          {/* Floating Navigation Buttons */}
           <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none z-10">
             <Button
               variant="ghost"
@@ -168,6 +168,19 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
             </Button>
           </div>
 
+          {/* Floating Exit Button for Fullscreen Mode */}
+          {isFullscreen && (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={toggleFullscreen} 
+              className="absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/80 text-white rounded-full h-12 w-12 border border-white/10 pointer-events-auto"
+              title="Exit Fullscreen (F)"
+            >
+              <Minimize className="w-8 h-8" />
+            </Button>
+          )}
+
           {isTemporary ? (
             <div className="flex flex-col items-center justify-center p-12 text-center">
               <AlertCircle className="w-16 h-16 text-destructive mb-4" />
@@ -180,15 +193,15 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               src={media.url} 
               controls 
               autoPlay 
-              className="max-w-full max-h-full rounded-lg shadow-2xl"
+              className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
             />
           ) : (
-            <div className="relative max-w-full max-h-full flex items-center justify-center">
+            <div className="relative w-full h-full flex items-center justify-center">
               <img 
                 key={displayUrl}
                 src={displayUrl} 
                 alt={media.filename} 
-                className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-2xl transition-all duration-500 ease-in-out"
+                className="max-w-full max-h-full object-contain rounded-lg shadow-2xl transition-all duration-500 ease-in-out"
                 onError={(e) => {
                   e.currentTarget.src = "https://picsum.photos/seed/broken/1200/800";
                 }}
@@ -203,7 +216,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           )}
         </div>
 
-        <div className="p-4 border-t border-white/10 bg-white/5 flex justify-between items-center">
+        <div className="p-4 border-t border-white/10 bg-white/5 flex justify-between items-center shrink-0">
           <div className="text-[10px] md:text-xs text-white/50 space-x-2 md:space-x-4 flex items-center">
             <span className="uppercase tracking-widest font-bold hidden sm:inline">Metadata</span>
             <span>{new Date(media.createdAt).toLocaleDateString()}</span>
