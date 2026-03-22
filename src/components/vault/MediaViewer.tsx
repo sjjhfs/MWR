@@ -139,7 +139,13 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           </div>
         </DialogHeader>
 
-        <div ref={containerRef} className="flex-1 relative flex items-center justify-center p-[5px] overflow-hidden bg-black">
+        <div 
+          ref={containerRef} 
+          className={cn(
+            "flex-1 relative flex items-center justify-center overflow-hidden bg-black transition-all",
+            !isFullscreen && "p-[5px]"
+          )}
+        >
           {/* Floating Navigation Buttons */}
           <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none z-10">
             <Button
@@ -193,7 +199,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               src={media.url} 
               controls 
               autoPlay 
-              className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+              className="w-full h-full object-contain rounded-lg shadow-2xl"
             />
           ) : (
             <div className="relative w-full h-full flex items-center justify-center">
@@ -201,7 +207,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
                 key={displayUrl}
                 src={displayUrl} 
                 alt={media.filename} 
-                className="max-w-full max-h-full object-contain rounded-lg shadow-2xl transition-all duration-500 ease-in-out"
+                className="w-full h-full object-contain rounded-lg shadow-2xl transition-all duration-500 ease-in-out"
                 onError={(e) => {
                   e.currentTarget.src = "https://picsum.photos/seed/broken/1200/800";
                 }}
