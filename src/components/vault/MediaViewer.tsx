@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Sparkles, Loader2, AlertCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Sparkles, Eraser, Loader2, AlertCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useEffect, useCallback, useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { enhanceImage } from '@/ai/flows/enhance-image-flow';
+import { removeWatermark } from '@/ai/flows/remove-watermark-flow';
 import { useToast } from '@/hooks/use-toast';
 
 interface MediaViewerProps {
@@ -20,7 +21,9 @@ interface MediaViewerProps {
 export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexChange }: MediaViewerProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
-  const [enhancedUrl, setEnhancedUrl] = useState<string | null>(null);
+  const [isRemovingWatermark, setIsRemovingWatermark] = useState(false);
+  const [processedUrl, setProcessedUrl] = useState<string | null>(null);
+  const [processType, setProcessType] = useState<'enhanced' | 'cleaned' | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   
@@ -29,14 +32,16 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
   const handleNext = useCallback(() => {
     if (currentIndex < mediaList.length - 1) {
       onIndexChange(currentIndex + 1);
-      setEnhancedUrl(null);
+      setProcessedUrl(null);
+      setProcessType(null);
     }
   }, [currentIndex, mediaList.length, onIndexChange]);
 
   const handlePrevious = useCallback(() => {
     if (currentIndex > 0) {
       onIndexChange(currentIndex - 1);
-      setEnhancedUrl(null);
+      setProcessedUrl(null);
+      setProcessType(null);
     }
   }, [currentIndex, onIndexChange]);
 
@@ -53,7 +58,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
   }, []);
 
   const handleEnhance = async () => {
-    if (!media || isEnhancing) return;
+    if (!media || isEnhancing || isRemovingWatermark) return;
     
     setIsEnhancing(true);
     try {
@@ -72,7 +77,8 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
       }
 
       if (result.enhancedImageDataUri) {
-        setEnhancedUrl(result.enhancedImageDataUri);
+        setProcessedUrl(result.enhancedImageDataUri);
+        setProcessType('enhanced');
         toast({
           title: "Image Enhanced",
           description: "AI has successfully generated a high-quality version.",
@@ -86,6 +92,44 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
       });
     } finally {
       setIsEnhancing(false);
+    }
+  };
+
+  const handleRemoveWatermark = async () => {
+    if (!media || isEnhancing || isRemovingWatermark) return;
+    
+    setIsRemovingWatermark(true);
+    try {
+      const result = await removeWatermark({ imageDataUri: media.url });
+      
+      if (result.error) {
+        const isQuotaError = result.error === 'AI_QUOTA_EXCEEDED';
+        toast({
+          variant: "destructive",
+          title: isQuotaError ? "AI Quota Reached" : "Removal Failed",
+          description: isQuotaError 
+            ? "The AI model is currently at its daily limit. Please try again tomorrow." 
+            : "Could not remove watermarks at this time.",
+        });
+        return;
+      }
+
+      if (result.processedImageDataUri) {
+        setProcessedUrl(result.processedImageDataUri);
+        setProcessType('cleaned');
+        toast({
+          title: "Watermarks Removed",
+          description: "AI has successfully cleaned the image.",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "System Error",
+        description: "An unexpected error occurred during processing.",
+      });
+    } finally {
+      setIsRemovingWatermark(false);
     }
   };
 
@@ -106,16 +150,19 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
       if (e.key === 'Escape' && !isFullscreen) onClose();
       if (e.key === 'f' || e.key === 'F') toggleFullscreen();
       if (e.key === 'e' || e.key === 'E') handleEnhance();
+      if (e.key === 'r' || e.key === 'R') handleRemoveWatermark();
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isFullscreen, handleNext, handlePrevious, onClose, toggleFullscreen, handleEnhance]);
+  }, [isOpen, isFullscreen, handleNext, handlePrevious, onClose, toggleFullscreen, handleEnhance, handleRemoveWatermark]);
 
   useEffect(() => {
     if (!isOpen) {
-      setEnhancedUrl(null);
+      setProcessedUrl(null);
+      setProcessType(null);
       setIsEnhancing(false);
+      setIsRemovingWatermark(false);
     }
   }, [isOpen]);
 
@@ -123,7 +170,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
   const isVideo = media.mediaType === 'video';
   const isTemporary = media.url?.startsWith('blob:');
-  const displayUrl = enhancedUrl || media.url;
+  const displayUrl = processedUrl || media.url;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -131,7 +178,8 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
         <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-black z-50">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
             {media.filename}
-            {enhancedUrl && <Badge className="ml-2 bg-primary text-[10px] uppercase">Enhanced</Badge>}
+            {processType === 'enhanced' && <Badge className="ml-2 bg-primary text-[10px] uppercase">Enhanced</Badge>}
+            {processType === 'cleaned' && <Badge className="ml-2 bg-secondary text-[10px] uppercase">Cleaned</Badge>}
           </DialogTitle>
           <div className="flex items-center gap-2 md:gap-4 text-xs text-white/40 font-medium">
             <span className="hidden sm:inline">{currentIndex + 1} / {mediaList.length}</span>
@@ -216,10 +264,12 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
                     e.currentTarget.src = "https://picsum.photos/seed/broken/1200/800";
                   }}
                 />
-                {isEnhancing && (
+                {(isEnhancing || isRemovingWatermark) && (
                   <div className="absolute inset-0 bg-black/60 backdrop-blur-sm rounded-md flex flex-col items-center justify-center gap-4 z-30">
                     <Loader2 className="w-12 h-12 text-primary animate-spin" />
-                    <p className="text-sm font-bold text-white uppercase tracking-widest animate-pulse">AI Enhancing Assets...</p>
+                    <p className="text-sm font-bold text-white uppercase tracking-widest animate-pulse">
+                      {isEnhancing ? 'AI Enhancing Assets...' : 'AI Removing Watermarks...'}
+                    </p>
                   </div>
                 )}
               </>
@@ -235,16 +285,28 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           </div>
           
           <div className="flex items-center gap-2 md:gap-4">
-            {!isVideo && !isTemporary && !enhancedUrl && (
-              <Button 
-                onClick={handleEnhance}
-                disabled={isEnhancing}
-                size="sm"
-                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 text-[10px] uppercase h-8 px-4"
-              >
-                {isEnhancing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                Enhance with AI
-              </Button>
+            {!isVideo && !isTemporary && !processedUrl && (
+              <>
+                <Button 
+                  onClick={handleRemoveWatermark}
+                  disabled={isEnhancing || isRemovingWatermark}
+                  size="sm"
+                  variant="secondary"
+                  className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-bold gap-2 text-[10px] uppercase h-8 px-4"
+                >
+                  {isRemovingWatermark ? <Loader2 className="w-3 h-3 animate-spin" /> : <Eraser className="w-3 h-3" />}
+                  Remove Watermark
+                </Button>
+                <Button 
+                  onClick={handleEnhance}
+                  disabled={isEnhancing || isRemovingWatermark}
+                  size="sm"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 text-[10px] uppercase h-8 px-4"
+                >
+                  {isEnhancing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                  Enhance with AI
+                </Button>
+              </>
             )}
             <Button 
               variant="ghost" 
