@@ -199,7 +199,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               src={media.url} 
               controls 
               autoPlay 
-              className="w-full h-full object-contain rounded-lg shadow-2xl"
+              className="h-full w-auto max-w-full object-contain rounded-lg shadow-2xl"
             />
           ) : (
             <div className="relative w-full h-full flex items-center justify-center">
@@ -207,7 +207,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
                 key={displayUrl}
                 src={displayUrl} 
                 alt={media.filename} 
-                className="w-full h-full object-contain rounded-lg shadow-2xl transition-all duration-500 ease-in-out"
+                className="h-full w-auto max-w-full object-contain rounded-lg shadow-2xl transition-all duration-500 ease-in-out"
                 onError={(e) => {
                   e.currentTarget.src = "https://picsum.photos/seed/broken/1200/800";
                 }}
