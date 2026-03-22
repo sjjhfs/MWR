@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Query,
   onSnapshot,
@@ -40,6 +40,16 @@ export interface InternalQuery extends Query<DocumentData> {
 /**
  * React hook to subscribe to a Firestore collection or query in real-time.
  * Handles nullable references/queries.
+ * 
+ *
+ * IMPORTANT! YOU MUST MEMOIZE the inputted memoizedTargetRefOrQuery or BAD THINGS WILL HAPPEN
+ * use useMemo to memoize it per React guidence.  Also make sure that it's dependencies are stable
+ * references
+ *  
+ * @template T Optional type for document data. Defaults to any.
+ * @param {CollectionReference<DocumentData> | Query<DocumentData> | null | undefined} targetRefOrQuery -
+ * The Firestore CollectionReference or Query. Waits if null/undefined.
+ * @returns {UseCollectionResult<T>} Object with data, isLoading, error.
  */
 export function useCollection<T = any>(
     memoizedTargetRefOrQuery: ((CollectionReference<DocumentData> | Query<DocumentData>) & {__memo?: boolean})  | null | undefined,
@@ -50,7 +60,6 @@ export function useCollection<T = any>(
   const [data, setData] = useState<StateDataType>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
-  const unsubscribeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!memoizedTargetRefOrQuery) {
@@ -63,9 +72,7 @@ export function useCollection<T = any>(
     setIsLoading(true);
     setError(null);
 
-    // Track if we've already handled a quota error for this listener instance
-    let isQuotaHandled = false;
-
+    // Directly use memoizedTargetRefOrQuery as it's assumed to be the final query
     const unsubscribe = onSnapshot(
       memoizedTargetRefOrQuery,
       (snapshot: QuerySnapshot<DocumentData>) => {
@@ -77,63 +84,29 @@ export function useCollection<T = any>(
         setError(null);
         setIsLoading(false);
       },
-      (serverError: FirestoreError) => {
-        // Handle Quota Exceeded (resource-exhausted) errors.
-        if (serverError.code === 'resource-exhausted') {
-          if (!isQuotaHandled) {
-            isQuotaHandled = true;
-            console.warn('Vault Storage Quota Exceeded. Suspending background sync.');
-            setError(serverError);
-            setIsLoading(false);
-            
-            // CRITICAL: Stop the listener immediately to prevent "maximum backoff delay" loop
-            if (unsubscribeRef.current) {
-              unsubscribeRef.current();
-              unsubscribeRef.current = null;
-            } else {
-              // If unsubscribeRef isn't assigned yet (immediate error), 
-              // the returned unsubscribe function should still be called.
-              // We use the variable directly from the outer scope if possible.
-              unsubscribe();
-            }
-          }
-          return;
-        }
+      (error: FirestoreError) => {
+        // This logic extracts the path from either a ref or a query
+        const path: string =
+          memoizedTargetRefOrQuery.type === 'collection'
+            ? (memoizedTargetRefOrQuery as CollectionReference).path
+            : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString()
 
-        // Only wrap and emit if it's a permission error.
-        if (serverError.code === 'permission-denied') {
-          const path: string =
-            memoizedTargetRefOrQuery.type === 'collection'
-              ? (memoizedTargetRefOrQuery as CollectionReference).path
-              : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString();
+        const contextualError = new FirestorePermissionError({
+          operation: 'list',
+          path,
+        })
 
-          const contextualError = new FirestorePermissionError({
-            operation: 'list',
-            path: path || 'collectionGroup',
-          });
+        setError(contextualError)
+        setData(null)
+        setIsLoading(false)
 
-          setError(contextualError);
-          errorEmitter.emit('permission-error', contextualError);
-          setData(null);
-          setIsLoading(false);
-        } else {
-          setError(serverError);
-          setData(null);
-          setIsLoading(false);
-        }
+        // trigger global error propagation
+        errorEmitter.emit('permission-error', contextualError);
       }
     );
 
-    unsubscribeRef.current = unsubscribe;
-
-    return () => {
-      if (unsubscribeRef.current) {
-        unsubscribeRef.current();
-        unsubscribeRef.current = null;
-      }
-    };
-  }, [memoizedTargetRefOrQuery]);
-
+    return () => unsubscribe();
+  }, [memoizedTargetRefOrQuery]); // Re-run if the target query/reference changes.
   if(memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
     throw new Error(memoizedTargetRefOrQuery + ' was not properly memoized using useMemoFirebase');
   }

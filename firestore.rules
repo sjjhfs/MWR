@@ -1,23 +1,147 @@
+/**
+ * FIREBASE SECURITY RULES: MWR VAULT (PROTOTYPING MODE)
+ *
+ * CORE PHILOSOPHY:
+ * This ruleset implements a two-tiered authorization model designed for high security and 
+ * administrative control. Access is governed by either administrative status (defined by 
+ * document existence in a specific collection) or temporary vault access (granted via 
+ * custom Firebase Authentication claims).
+ *
+ * DATA STRUCTURE:
+ * - /roles_admin/{adminId}: Marker documents that designate specific UIDs as administrators.
+ * - /artists/{artistId}: Root collection for content metadata.
+ * - /artists/{artistId}/albums/{albumId}: Subcollection for album organization.
+ * - /artists/{artistId}/albums/{albumId}/media/{mediaId}: Subcollection for specific media files.
+ * - /temporary_passes/{passId}: Administrative collection for managing access codes.
+ * - /vault_settings/global: Global configuration parameters.
+ *
+ * KEY SECURITY DECISIONS:
+ * 1. DBAC (Document-Based Access Control) for Admins: Administrative privileges are granted 
+ *    based on the existence of a user's UID within the `/roles_admin` collection.
+ * 2. Claim-Based Vault Access: Non-administrative users gain entry to content (Artists/Albums/Media) 
+ *    only after a Cloud Function validates a temporary pass and assigns a `vaultAccess: true` 
+ *    custom claim to their token.
+ * 3. Structural Segregation: Administrative metadata (passes, roles, settings) is strictly 
+ *    separated from content metadata to prevent privilege escalation or accidental data exposure.
+ * 4. Relational Integrity: In this prototyping phase, rules strictly enforce that document 
+ *    IDs match their path parameters and that parent/child IDs are correctly linked during creation.
+ *
+ * DENORMALIZATION FOR AUTHORIZATION:
+ * - Content collections (Artist, Album, Media) allow access to anyone with the `vaultAccess` claim. 
+ *   This avoids costly cross-collection lookups to check pass validity for every read operation.
+ */
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    /**
-     * MWR VAULT SECURITY RULES
-     *
-     * Core Philosophy: 
-     * This ruleset implements a "Global Vault" model as defined in backend.json.
-     * The security posture is binary: full read/write access is granted to any authenticated user.
-     */
+    // --- GLOBAL HELPER FUNCTIONS ---
 
+    /** Checks if the user is authenticated with Firebase Auth. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Apply the "Global Vault" binary access model to all documents.
-    // This allows collectionGroup queries and nested list operations seamlessly.
-    match /{document=**} {
-      allow read, write: if isSignedIn();
+    /** Checks if the current user's UID exists in the admin roles collection. */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /** Checks if the user has been granted vault access via a custom token claim or is an admin. */
+    function hasVaultAccess() {
+      return isSignedIn() && (request.auth.token.vaultAccess == true || isAdmin());
+    }
+
+    /** Combines an admin check with an existence check for destructive/modifying operations. */
+    function isExistingAdmin() {
+      return isAdmin() && resource != null;
+    }
+
+    /** Verifies content access and that the document exists for update/delete. */
+    function canModifyContent() {
+      return hasVaultAccess() && resource != null;
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for the admin roles marker collection. Controls who has administrative power.
+     * @path /roles_admin/{adminId}
+     * @allow Authenticated admins can manage other admin records (get, list, create, update, delete).
+     * @deny Any non-admin user attempting to read or modify admin roles.
+     * @principle DBAC (Document-Based Access Control) for high-level roles.
+     */
+    match /roles_admin/{adminId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.id == adminId;
+      allow update, delete: if isExistingAdmin();
+    }
+
+    /**
+     * @description Rules for Artists. Access is restricted to vault-authorized users or admins.
+     * @path /artists/{artistId}
+     * @allow Users with 'vaultAccess: true' claim (list); Admins creating a new artist (create).
+     * @deny Anonymous users without a valid custom token.
+     * @principle Claim-based authorization for content access.
+     */
+    match /artists/{artistId} {
+      allow get, list: if hasVaultAccess();
+      allow create: if hasVaultAccess() && request.resource.data.id == artistId;
+      allow update, delete: if canModifyContent() && request.resource.data.id == resource.data.id;
+
+      /**
+       * @description Rules for Albums. Subcollection of Artists.
+       * @path /artists/{artistId}/albums/{albumId}
+       * @allow Vault users listing albums within an artist (list).
+       * @deny Users attempting to link an album to a different artist than the path specifies.
+       * @principle Relational integrity validation between path and document data.
+       */
+      match /albums/{albumId} {
+        allow get, list: if hasVaultAccess();
+        allow create: if hasVaultAccess() && request.resource.data.id == albumId && request.resource.data.artistId == artistId;
+        allow update, delete: if canModifyContent() && request.resource.data.id == resource.data.id && request.resource.data.artistId == resource.data.artistId;
+
+        /**
+         * @description Rules for Media items. Subcollection of Albums.
+         * @path /artists/{artistId}/albums/{albumId}/media/{mediaId}
+         * @allow Vault users viewing media (get); Admins uploading new media metadata (create).
+         * @deny Updates that attempt to change the 'albumId' association.
+         * @principle Immutability of relational fields for data consistency.
+         */
+        match /media/{mediaId} {
+          allow get, list: if hasVaultAccess();
+          allow create: if hasVaultAccess() && request.resource.data.id == mediaId && request.resource.data.albumId == albumId;
+          allow update, delete: if canModifyContent() && request.resource.data.id == resource.data.id && request.resource.data.albumId == resource.data.albumId;
+        }
+      }
+    }
+
+    /**
+     * @description Rules for Temporary Access Passes. Highly sensitive PIN/Code data.
+     * @path /temporary_passes/{passId}
+     * @allow Admins creating or auditing passes (create, list).
+     * @deny Standard users attempting to list or read passes (which would reveal PINs).
+     * @principle Administrative lockdown of sensitive credential data.
+     */
+    match /temporary_passes/{passId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.id == passId;
+      allow update, delete: if isExistingAdmin() && request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * @description Rules for global Vault Settings.
+     * @path /vault_settings/global
+     * @allow Admins updating storage limits or viewing usage (get, update).
+     * @deny Any non-admin access to application configuration.
+     * @principle Restricts system-wide configuration to verified administrators.
+     */
+    match /vault_settings/global {
+      allow get: if isAdmin();
+      allow list: if false; // Only one global document exists; list is unnecessary and denied.
+      allow create: if isAdmin() && request.resource.data.id == 'global';
+      allow update: if isExistingAdmin() && request.resource.data.id == 'global';
+      allow delete: if false; // System settings should not be deleted via client.
     }
   }
 }

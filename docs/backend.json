@@ -4,7 +4,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Artist",
       "type": "object",
-      "description": "Represents an artist, serving as a top-level organizer for albums and their associated media.",
+      "description": "Represents an artist, which serves as a top-level container for albums and media within the MWR Vault.",
       "properties": {
         "id": {
           "type": "string",
@@ -14,34 +14,28 @@
           "type": "string",
           "description": "The name of the artist."
         },
-        "artistCoverImageUrl": {
+        "coverImageUrl": {
           "type": "string",
-          "description": "The URL of the image used to visually represent the artist on the dashboard. This can be derived from an album's cover or be a standalone image.",
+          "description": "URL to the image used as the artist's cover. This is often derived from one of their album covers.",
           "format": "uri"
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the artist entity was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the artist entity was last updated.",
+          "description": "Timestamp when the artist record was created.",
           "format": "date-time"
         }
       },
       "required": [
         "id",
         "name",
-        "createdAt",
-        "updatedAt"
+        "createdAt"
       ]
     },
     "Album": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Album",
       "type": "object",
-      "description": "Represents an album, organized under a specific artist, containing a collection of media files.",
+      "description": "Represents an album, which is a collection of media files organized under a specific artist in the MWR Vault.",
       "properties": {
         "id": {
           "type": "string",
@@ -49,24 +43,20 @@
         },
         "artistId": {
           "type": "string",
-          "description": "Reference to the Artist to whom this album belongs. (Relationship: Artist 1:N Album)"
+          "description": "Reference to the Artist this album belongs to. (Relationship: Artist 1:N Album)"
         },
         "name": {
           "type": "string",
           "description": "The name of the album."
         },
-        "coverMediaId": {
+        "coverImageUrl": {
           "type": "string",
-          "description": "Reference to the Media item that is currently set as the album's cover thumbnail. (Relationship: Album 1:1 Media)"
+          "description": "URL to the image used as the album's cover. This is set from one of the media items within the album.",
+          "format": "uri"
         },
         "createdAt": {
           "type": "string",
-          "description": "Timestamp indicating when the album entity was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the album entity was last updated.",
+          "description": "Timestamp when the album record was created.",
           "format": "date-time"
         }
       },
@@ -74,15 +64,14 @@
         "id",
         "artistId",
         "name",
-        "createdAt",
-        "updatedAt"
+        "createdAt"
       ]
     },
     "Media": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Media",
       "type": "object",
-      "description": "Represents an individual image or video file, including its metadata and cloud storage references.",
+      "description": "Represents an individual image or video file stored within an album in the MWR Vault.",
       "properties": {
         "id": {
           "type": "string",
@@ -90,56 +79,141 @@
         },
         "albumId": {
           "type": "string",
-          "description": "Reference to the Album this media file belongs to. (Relationship: Album 1:N Media)"
+          "description": "Reference to the Album this media belongs to. (Relationship: Album 1:N Media)"
         },
-        "originalFilename": {
+        "originalFileName": {
           "type": "string",
-          "description": "The original filename of the media file as it was uploaded."
+          "description": "The original filename as uploaded by the user."
         },
-        "filename": {
+        "currentFileName": {
           "type": "string",
-          "description": "The current descriptive filename for the media, which might be AI-suggested or user-edited."
+          "description": "The final filename chosen by the user, potentially after AI suggestion or manual editing. This is the display name."
         },
-        "mediaType": {
+        "suggestedFileName": {
           "type": "string",
-          "description": "The type of media, e.g., 'image' or 'video'."
+          "description": "The AI-suggested filename based on content analysis. This is a temporary suggestion."
         },
-        "url": {
+        "fileUrl": {
           "type": "string",
-          "description": "The URL to the full-resolution media file stored in the cloud.",
+          "description": "URL to the full-resolution media file in cloud storage.",
           "format": "uri"
         },
         "thumbnailUrl": {
           "type": "string",
-          "description": "The URL to a lower-resolution thumbnail preview image for efficient display in grids.",
+          "description": "URL to the generated thumbnail image for quick previews.",
           "format": "uri"
         },
-        "fileSize": {
+        "fileType": {
+          "type": "string",
+          "description": "The MIME type of the media file (e.g., 'image/jpeg', 'video/mp4')."
+        },
+        "fileSizeKb": {
           "type": "number",
-          "description": "The size of the media file in bytes, used for storage usage calculation."
+          "description": "The size of the media file in kilobytes."
         },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the media file was uploaded and the entity was created.",
-          "format": "date-time"
+        "isImage": {
+          "type": "boolean",
+          "description": "Indicates if the media file is an image (true) or a video (false)."
         },
-        "updatedAt": {
+        "uploadDate": {
           "type": "string",
-          "description": "Timestamp indicating when the media entity was last updated (e.g., filename change).",
+          "description": "Timestamp when the media file was uploaded.",
           "format": "date-time"
         }
       },
       "required": [
         "id",
         "albumId",
-        "originalFilename",
-        "filename",
-        "mediaType",
-        "url",
+        "originalFileName",
+        "currentFileName",
+        "fileUrl",
         "thumbnailUrl",
-        "fileSize",
+        "fileType",
+        "fileSizeKb",
+        "isImage",
+        "uploadDate"
+      ]
+    },
+    "TemporaryPass": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TemporaryPass",
+      "type": "object",
+      "description": "Represents a temporary access code that grants entry to the MWR Vault for a limited duration, created by an administrator.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TemporaryPass entity."
+        },
+        "passCode": {
+          "type": "string",
+          "description": "The actual temporary access code (PIN) that users will enter to access the vault."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the temporary pass was created.",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "description": "Timestamp when the temporary pass will expire and become invalid.",
+          "format": "date-time"
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "The duration in minutes for which the pass is valid from its creation."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes or a description for internal administrative tracking (e.g., purpose, recipient)."
+        },
+        "lastUsedAt": {
+          "type": "string",
+          "description": "Timestamp of the last successful use of this temporary pass.",
+          "format": "date-time"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the pass is currently active and not expired based on the current time and 'expiresAt'."
+        }
+      },
+      "required": [
+        "id",
+        "passCode",
         "createdAt",
-        "updatedAt"
+        "expiresAt",
+        "durationMinutes",
+        "isActive"
+      ]
+    },
+    "VaultSettings": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "VaultSettings",
+      "type": "object",
+      "description": "Stores global application-wide settings and configurations for the MWR Vault, typically managed by an administrator.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the VaultSettings entity. There should typically be only one record with a fixed ID (e.g., 'global_settings')."
+        },
+        "storageLimitGb": {
+          "type": "number",
+          "description": "The total cloud storage limit for the vault in gigabytes."
+        },
+        "currentStorageUsedGb": {
+          "type": "number",
+          "description": "The current amount of cloud storage used by all media files in the vault, in gigabytes. This value is updated dynamically."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "description": "Timestamp when the vault settings were last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "storageLimitGb",
+        "currentStorageUsedGb",
+        "lastUpdated"
       ]
     }
   },
@@ -158,13 +232,7 @@
           "schema": {
             "$ref": "#/backend/entities/Artist"
           },
-          "description": "Top-level collection for Artist entities. Each document represents an artist. Includes denormalized 'artistCoverImageUrl' for quick display. All authenticated users have full read/write access.",
-          "params": [
-            {
-              "name": "artistId",
-              "description": "Unique identifier for the Artist document."
-            }
-          ]
+          "description": "Root collection for all artists in the MWR Vault. Documents are directly accessible by authenticated administrators or users with a valid 'vaultAccess' custom claim. The 'artistId' serves as the document ID."
         }
       },
       {
@@ -174,17 +242,7 @@
           "schema": {
             "$ref": "#/backend/entities/Album"
           },
-          "description": "Subcollection for Album entities, nested under a specific Artist. Each document represents an album, including a reference to its parent artist via `artistId`. All authenticated users have full read/write access.",
-          "params": [
-            {
-              "name": "artistId",
-              "description": "Unique identifier of the parent Artist document."
-            },
-            {
-              "name": "albumId",
-              "description": "Unique identifier for the Album document."
-            }
-          ]
+          "description": "Subcollection storing albums belonging to a specific artist. Documents are directly accessible by authenticated administrators or users with a valid 'vaultAccess' custom claim. Includes denormalized 'artistId' for clarity and easier querying, though 'artistId' is also present in the path."
         }
       },
       {
@@ -194,24 +252,40 @@
           "schema": {
             "$ref": "#/backend/entities/Media"
           },
-          "description": "Subcollection for Media entities, nested under a specific Album. Each document represents an individual media file, including a reference to its parent album via `albumId`. All authenticated users have full read/write access.",
-          "params": [
-            {
-              "name": "artistId",
-              "description": "Unique identifier of the grandparent Artist document."
-            },
-            {
-              "name": "albumId",
-              "description": "Unique identifier of the parent Album document."
-            },
-            {
-              "name": "mediaId",
-              "description": "Unique identifier for the Media document."
-            }
-          ]
+          "description": "Subcollection storing individual media files (images/videos) belonging to a specific album. Documents are directly accessible by authenticated administrators or users with a valid 'vaultAccess' custom claim. Includes denormalized 'artistId' and 'albumId' for clarity and simpler rules/queries."
+        }
+      },
+      {
+        "path": "/temporary_passes/{passId}",
+        "definition": {
+          "entityName": "TemporaryPass",
+          "schema": {
+            "$ref": "#/backend/entities/TemporaryPass"
+          },
+          "description": "Collection for temporary access passes used to grant limited vault access. Only accessible for read/write by authenticated administrators. Cloud Functions will read these documents to validate pass codes and mint custom authentication tokens."
+        }
+      },
+      {
+        "path": "/vault_settings/global",
+        "definition": {
+          "entityName": "VaultSettings",
+          "schema": {
+            "$ref": "#/backend/entities/VaultSettings"
+          },
+          "description": "Single document containing global application settings and configurations for the MWR Vault (e.g., storage limits, current usage). Accessible only by authenticated administrators."
+        }
+      },
+      {
+        "path": "/roles_admin/{adminId}",
+        "definition": {
+          "entityName": "AdminRole",
+          "schema": {
+            "$ref": "#/backend/entities/AdminRole"
+          },
+          "description": "A marker collection where each document ID (`adminId`) corresponds to the Firebase Authentication UID of an administrator. The existence of a document here grants full administrative privileges. This path assumes a logical 'AdminRole' entity exists for schema referencing, though its explicit schema was not provided in the input context."
         }
       }
     ],
-    "reasoning": "The Firestore structure for MWR Vault prioritizes a simple, hierarchical design, reflecting the Artist -> Album -> Media relationship, while addressing the unique 'global vault' authorization model. \n\n**Authorization Independence (CRITICAL):** Given that MWR Vault operates without individual user accounts and relies solely on a global PIN for full access, the traditional need for denormalized authorization fields (like `ownerId` or `members`) in subcollections for different user permissions is not applicable. The security model is binary: either a client has successfully authenticated (presumably via an anonymous Firebase Auth user after PIN verification) and gains full read/write access to the entire vault, or they don't. Thus, `request.auth.uid` will, if present, signify vault access. The `artistId` in the `Album` documents and `albumId` in `Media` documents are primarily for referential integrity, efficient querying, and data organization, rather than for granular authorization checks.\n\n**Structural Segregation (Homogeneous Security Posture):** All documents (Artists, Albums, Media) share the same security posture – full access for any authenticated vault user. This eliminates the need for segregated collections (e.g., public vs. private) and simplifies security rules significantly.\n\n**Access Modeling:** The chosen structure `artists/{artistId}/albums/{albumId}/media/{mediaId}` adheres to the 'Continue Hierarchy for Nested Data' principle. This path-based ownership, while typically used for individual user data, is leveraged here for logical organization within the global vault. It naturally supports the application's hierarchical data model and makes querying for specific artists' albums or albums' media highly efficient.\n\n**QAPs (Rules are not Filters):** This structure inherently supports secure `list` operations (Query as you Predict). For example, listing all artists (`/artists`) will retrieve all artist documents. Listing albums for a specific artist (`/artists/{artistId}/albums`) will retrieve all albums under that artist. Since all authenticated users have the same full access, there's no concern about `list` operations returning unauthorized documents. The rules will simply check for the presence of `request.auth.uid` to grant full read/write access across all collections and subcollections.\n\n**Data Clarity and Predictability:** Wildcards like `{artistId}`, `{albumId}`, and `{mediaId}` are descriptive. Fields like `artistId` and `albumId` are consistently used within child documents to maintain strong referential integrity, aiding both application logic and data modeling."
+    "reasoning": "The Firestore structure is designed to be secure, scalable, and debuggable, strictly adhering to the core design principles and mandates. The core challenge of 'no user accounts' for media access combined with a new 'admin login' for managing temporary passes is addressed by a two-tiered authorization model:\n\n1.  **Administrative Access:** Dedicated administrators sign in via Firebase Authentication. Their unique UIDs are stored in the `/roles_admin/{adminId}` collection. The mere existence of an admin's UID in this collection grants them full read/write access to all application data: artists, albums, media, vault settings, and temporary passes. This leverages the **DBAC** principle using 'existence over content' and ensures explicit, debuggable rules based on `request.auth.uid` matching a document ID.\n\n2.  **Vault Access (Non-Admin):** For users who are not administrators but need access to the media vault (Artist, Album, Media content), a 'temporary pass' system is introduced. Users enter a `passCode` on the client. This `passCode` is validated by a Cloud Function against documents in the `/temporary_passes/{passId}` collection. If the pass is valid (not expired, active), the Cloud Function mints a custom Firebase Authentication token for the user, embedding a custom claim, `vaultAccess: true`. The client then signs in anonymously with this custom token. Firestore rules for `/artists`, `/albums`, and `/media` then check for `request.auth.token.vaultAccess == true`. This is the cornerstone of **Authorization Independence** for content access. It eliminates the need for `get()` calls in security rules to check pass validity for every content operation, making all operations atomic, performant, and rules simple.\n\n**Authorization Independence (CRITICAL) & Denormalization:**\n*   For `Artist`, `Album`, and `Media` content, Authorization Independence is achieved through the Firebase Custom Token with the `vaultAccess: true` claim. Once a user has this claim (or is an admin), they are authorized. This avoids expensive and non-atomic `get()` operations in rules that would try to check `TemporaryPass` validity for every content read/write. The authorization context (`vaultAccess: true`) is effectively 'denormalized' into the authenticated user's token, making access checks extremely efficient.\n*   For `TemporaryPass` and `VaultSettings` management, authorization is independent as it relies solely on `request.auth.uid` being present in the `/roles_admin` collection, a simple existence check that does not require cross-document `get()` calls for authorization.\n\n**QAPs (Rules are not Filters):**\n*   **Structural Segregation (Mandate B):** This design employs strict structural segregation. Collections like `/artists`, `/temporary_passes`, `/vault_settings`, and `/roles_admin` each represent distinct security postures. For example, `/roles_admin` contains only admin UIDs, `temporary_passes` contains only access codes, and `/artists` only contains artists. This ensures that rules can be written to grant or deny access to *all* documents within a collection, rather than needing to filter documents based on their content (e.g., 'show only public posts' is avoided by having `/public_posts` and `/private_drafts`).\n*   **Claim-Based & Path-Based Access:** For content (`Artist`, `Album`, `Media`), the `vaultAccess: true` claim (or admin status) grants blanket R/W access to the entire vault. This means `list` operations retrieve all matching documents without needing client-side filtering, fulfilling QAPs. Similarly, access to `/roles_admin` and `/temporary_passes` is determined by direct `request.auth.uid` matching (for `roles_admin`) or a specific rule for `temporary_passes` (admin-only R/W, Cloud Function read), ensuring no data is leaked through incomplete `list` operations to unauthorized users."
   }
 }
