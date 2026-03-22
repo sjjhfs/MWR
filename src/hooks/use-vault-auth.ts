@@ -1,42 +1,41 @@
-
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
-import { signOut } from 'firebase/auth';
+import { signOut, signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc, collection, query, where, getDocs, limit } from 'firebase/firestore';
 
-const VAULT_PIN = '24689731';
 const AUTH_KEY = 'mwr_vault_authenticated';
-const LOGIN_TIME_KEY = 'mwr_vault_login_time';
+const ADMIN_KEY = 'mwr_vault_admin_mode';
 
-// Module-level variable to track if this is the first evaluation of the script (i.e., a fresh reload)
-// This persists through client-side navigation but resets on a browser refresh.
 let isInitialReload = true;
 
 export function useVaultAuth() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const auth = useAuth();
+  const db = useFirestore();
 
   const logout = useCallback(() => {
     localStorage.removeItem(AUTH_KEY);
-    localStorage.removeItem(LOGIN_TIME_KEY);
+    localStorage.removeItem(ADMIN_KEY);
     setIsAuthenticated(false);
+    setIsAdmin(false);
     if (auth) {
       signOut(auth);
     }
-    // Hard reload to clear all React state and force back to lock screen
     window.location.href = '/';
   }, [auth]);
 
-  const checkAuth = useCallback(() => {
+  const checkAuth = useCallback(async () => {
     const localAuth = localStorage.getItem(AUTH_KEY);
+    const localAdmin = localStorage.getItem(ADMIN_KEY) === 'true';
     const isAuthed = localAuth === 'true';
     
     setIsAuthenticated(isAuthed);
+    setIsAdmin(localAdmin);
     
-    // If we should be authed with Firebase but aren't yet
     if (isAuthed && auth && !auth.currentUser) {
       initiateAnonymousSignIn(auth);
     }
@@ -45,52 +44,91 @@ export function useVaultAuth() {
   }, [auth]);
 
   useEffect(() => {
-    // If this is the very first time this hook's module is loaded (fresh page reload),
-    // we clear the storage to force a lock, satisfying the "lock on reload" requirement.
     if (isInitialReload) {
       localStorage.removeItem(AUTH_KEY);
-      localStorage.removeItem(LOGIN_TIME_KEY);
+      localStorage.removeItem(ADMIN_KEY);
       isInitialReload = false;
       setIsAuthenticated(false);
       return;
     }
 
-    // Otherwise, check the existing authentication state from the current SPA session
     checkAuth();
 
-    // Listen for storage changes in other tabs
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === AUTH_KEY) {
         if (!localStorage.getItem(AUTH_KEY)) {
-          // If another tab logged out, reload this one
           window.location.reload();
         } else {
-          // If another tab logged in, update state
           setIsAuthenticated(true);
         }
       }
     };
 
     window.addEventListener('storage', handleStorageChange);
-    
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-    };
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, [auth, checkAuth]);
 
-  const login = (pin: string) => {
-    if (pin === VAULT_PIN) {
-      const now = Date.now().toString();
-      localStorage.setItem(AUTH_KEY, 'true');
-      localStorage.setItem(LOGIN_TIME_KEY, now);
-      setIsAuthenticated(true);
-      if (auth) {
+  const loginWithPin = async (pin: string) => {
+    if (!db || !auth) return false;
+
+    try {
+      // Query for an active pass with this PIN
+      const passesRef = collection(db, 'temporary_passes');
+      const q = query(
+        passesRef, 
+        where('passCode', '==', pin), 
+        where('isActive', '==', true),
+        limit(1)
+      );
+      
+      const querySnapshot = await getDocs(q);
+      
+      if (!querySnapshot.empty) {
+        const passDoc = querySnapshot.docs[0];
+        const passData = passDoc.data();
+        
+        // Check expiration
+        const expiresAt = new Date(passData.expiresAt);
+        if (expiresAt < new Date()) {
+          return false;
+        }
+
+        localStorage.setItem(AUTH_KEY, 'true');
+        setIsAuthenticated(true);
         initiateAnonymousSignIn(auth);
+        return true;
       }
-      return true;
+    } catch (error) {
+      console.error("Vault Auth Error:", error);
     }
     return false;
   };
 
-  return { isAuthenticated, login, logout };
+  const loginAsAdmin = async (email: string, pass: string) => {
+    if (!auth || !db) return false;
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, pass);
+      const user = userCredential.user;
+
+      // Verify admin role in Firestore
+      const adminRef = doc(db, 'roles_admin', user.uid);
+      const adminDoc = await getDoc(adminRef);
+
+      if (adminDoc.exists()) {
+        localStorage.setItem(AUTH_KEY, 'true');
+        localStorage.setItem(ADMIN_KEY, 'true');
+        setIsAuthenticated(true);
+        setIsAdmin(true);
+        return true;
+      } else {
+        await signOut(auth);
+        return false;
+      }
+    } catch (error) {
+      console.error("Admin Login Error:", error);
+      return false;
+    }
+  };
+
+  return { isAuthenticated, isAdmin, loginWithPin, loginAsAdmin, logout };
 }

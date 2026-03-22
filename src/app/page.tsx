@@ -1,32 +1,33 @@
-
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Delete, XCircle } from 'lucide-react';
+import { Lock, Delete, XCircle, ShieldCheck, Loader2 } from 'lucide-react';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
+import { Button } from '@/components/ui/button';
 
 export default function LockScreen() {
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
-  const { login, isAuthenticated } = useVaultAuth();
+  const [isLoading, setIsLoading] = useState(false);
+  const { loginWithPin, isAuthenticated } = useVaultAuth();
   const router = useRouter();
 
-  const handleAuth = useCallback((value: string) => {
-    if (value.length === 8) {
-      const success = login(value);
+  const handleAuth = useCallback(async (value: string) => {
+    if (value.length >= 4) {
+      setIsLoading(true);
+      const success = await loginWithPin(value);
       if (success) {
         router.push('/dashboard');
       } else {
         setError(true);
         setPin('');
+        setIsLoading(false);
         setTimeout(() => setError(false), 500);
       }
     }
-  }, [login, router]);
+  }, [loginWithPin, router]);
 
-  // Use useEffect to handle side effects when PIN reaches full length
-  // This avoids the "Cannot update a component while rendering a different component" error
   useEffect(() => {
     if (pin.length === 8) {
       handleAuth(pin);
@@ -34,12 +35,12 @@ export default function LockScreen() {
   }, [pin, handleAuth]);
 
   const onKeyPress = useCallback((key: string) => {
-    if (error) return;
+    if (error || isLoading) return;
     setPin((prev) => {
       if (prev.length >= 8) return prev;
       return prev + key;
     });
-  }, [error]);
+  }, [error, isLoading]);
 
   const onDelete = useCallback(() => {
     setPin(prev => prev.slice(0, -1));
@@ -49,22 +50,23 @@ export default function LockScreen() {
     setPin('');
   }, []);
 
-  // Support physical keyboard input
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (error) return;
+      if (error || isLoading) return;
       if (e.key >= '0' && e.key <= '9') {
         onKeyPress(e.key);
       } else if (e.key === 'Backspace') {
         onDelete();
       } else if (e.key === 'Escape') {
         onClear();
+      } else if (e.key === 'Enter') {
+        handleAuth(pin);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [error, onKeyPress, onDelete, onClear]);
+  }, [error, isLoading, onKeyPress, onDelete, onClear, handleAuth, pin]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -81,24 +83,22 @@ export default function LockScreen() {
 
   return (
     <main className="min-h-screen bg-mwr-dark flex items-center justify-center relative overflow-hidden">
-      {/* Animated Gradient Glow */}
       <div className="absolute inset-0 bg-mwr-dark">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] gradient-glow opacity-30 animate-pulse" />
       </div>
 
       <div className={`relative z-10 w-full max-sm p-8 text-center transition-transform ${error ? 'animate-shake' : ''}`}>
         <div className="mb-8 inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 border border-primary/20 shadow-[0_0_30px_rgba(81,161,242,0.2)]">
-          <Lock className="w-6 h-6 text-primary" />
+          {isLoading ? <Loader2 className="w-6 h-6 text-primary animate-spin" /> : <Lock className="w-6 h-6 text-primary" />}
         </div>
 
         <h1 className="text-4xl font-headline font-bold tracking-tighter text-white mb-2">
           MWR VAULT
         </h1>
         <p className="text-muted-foreground mb-10 text-sm font-medium tracking-wide">
-          Enter 8-digit PIN
+          Enter temporary Access PIN
         </p>
 
-        {/* PIN Display Dots */}
         <div className="flex justify-center gap-4 mb-12">
           {[...Array(8)].map((_, i) => (
             <div 
@@ -114,19 +114,19 @@ export default function LockScreen() {
           ))}
         </div>
 
-        {/* Numeric Keypad */}
-        <div className="grid grid-cols-3 gap-4 max-w-[280px] mx-auto">
+        <div className="grid grid-cols-3 gap-4 max-w-[280px] mx-auto mb-12">
           {keypadButtons.map((btn) => {
             const isNumber = !isNaN(Number(btn));
             return (
               <button
                 key={btn}
+                disabled={isLoading}
                 onClick={() => {
                   if (btn === 'C') onClear();
                   else if (btn === 'DEL') onDelete();
                   else onKeyPress(btn);
                 }}
-                className={`h-16 w-full rounded-2xl flex items-center justify-center text-2xl font-bold transition-all active:scale-95 ${
+                className={`h-16 w-full rounded-2xl flex items-center justify-center text-2xl font-bold transition-all active:scale-95 disabled:opacity-50 ${
                   isNumber 
                     ? 'bg-white/5 border border-white/5 text-white hover:bg-white/10 hover:border-white/10' 
                     : btn === 'C'
@@ -140,7 +140,16 @@ export default function LockScreen() {
           })}
         </div>
 
-        <footer className="mt-16">
+        <footer className="mt-8 flex flex-col items-center gap-6">
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => router.push('/admin/login')}
+            className="text-white/40 hover:text-primary gap-2 text-[10px] uppercase tracking-widest font-bold"
+          >
+            <ShieldCheck className="w-3 h-3" />
+            Admin Gateway
+          </Button>
           <p className="text-[10px] text-white/20 font-medium tracking-widest uppercase">
             Encrypted Session Active
           </p>
