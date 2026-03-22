@@ -28,6 +28,8 @@ export default function AdminDashboardPage() {
   const { data: passes, isLoading } = useCollection(passesQuery);
 
   useEffect(() => {
+    // Only redirect if explicitly not an admin. 
+    // isAdmin starts as null, so we wait for the check to finish.
     if (isAdmin === false) {
       router.push('/admin/login');
     }
@@ -64,6 +66,21 @@ export default function AdminDashboardPage() {
     deleteDocumentNonBlocking(passRef);
   };
 
+  // Show a loading screen while authentication is being verified
+  if (isAdmin === null) {
+    return (
+      <div className="min-h-screen bg-mwr-dark flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest animate-pulse">
+            Verifying Admin Session
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Final safety check
   if (!isAdmin) return null;
 
   return (

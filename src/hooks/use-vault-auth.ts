@@ -10,11 +10,12 @@ const AUTH_KEY = 'mwr_vault_authenticated';
 const ADMIN_KEY = 'mwr_vault_admin_mode';
 const ADMIN_PIN = '24689731';
 
+// Module-level variable to track if this is the first load of the JS environment
 let isInitialReload = true;
 
 export function useVaultAuth() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const auth = useAuth();
   const db = useFirestore();
 
@@ -45,23 +46,21 @@ export function useVaultAuth() {
   }, [auth]);
 
   useEffect(() => {
+    // Implementing "Lock on Reload"
     if (isInitialReload) {
       localStorage.removeItem(AUTH_KEY);
       localStorage.removeItem(ADMIN_KEY);
       isInitialReload = false;
       setIsAuthenticated(false);
+      setIsAdmin(false);
       return;
     }
 
     checkAuth();
 
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === AUTH_KEY) {
-        if (!localStorage.getItem(AUTH_KEY)) {
-          window.location.reload();
-        } else {
-          setIsAuthenticated(true);
-        }
+      if (e.key === AUTH_KEY || e.key === ADMIN_KEY) {
+        checkAuth();
       }
     };
 
