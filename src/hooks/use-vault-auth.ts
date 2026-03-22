@@ -8,7 +8,8 @@ import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 const AUTH_KEY = 'mwr_vault_authenticated';
 const ADMIN_KEY = 'mwr_vault_admin_mode';
-const ADMIN_PIN = '[}|{}[\]abcd13254';
+// Using raw string format to ensure backslashes and special characters match exactly
+const ADMIN_PIN = "[}|{}[\\\\]abcd13254";
 
 // Module-level variable to track if this is the first load of the JS environment
 let isInitialReload = true;
@@ -105,6 +106,7 @@ export function useVaultAuth() {
   const loginAdminWithPin = async (pin: string) => {
     if (!auth) return false;
     
+    // Exact match for the administrative PIN
     if (pin === ADMIN_PIN) {
       localStorage.setItem(AUTH_KEY, 'true');
       localStorage.setItem(ADMIN_KEY, 'true');
