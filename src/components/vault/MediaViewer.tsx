@@ -115,8 +115,8 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 bg-black/95 border-white/10 overflow-hidden flex flex-col">
-        <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0">
+      <DialogContent className="max-w-[95vw] h-[90vh] p-0 bg-black/95 border-white/10 overflow-hidden flex flex-col">
+        <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-black">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
             {media.filename}
             {enhancedUrl && <Badge className="ml-2 bg-primary text-[10px] uppercase">Enhanced</Badge>}
@@ -144,7 +144,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           ref={containerRef} 
           className={cn(
             "flex-1 relative flex items-center justify-center overflow-hidden bg-black transition-all",
-            !isFullscreen && "p-[5px]"
+            !isFullscreen && "p-2"
           )}
         >
           {/* Floating Navigation Buttons */}
@@ -155,7 +155,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               disabled={currentIndex === 0}
               onClick={handlePrevious}
               className={cn(
-                "w-12 h-12 rounded-full bg-black/20 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
+                "w-12 h-12 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
                 currentIndex === 0 ? "opacity-0" : "hover:bg-primary hover:border-primary"
               )}
             >
@@ -167,7 +167,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               disabled={currentIndex === mediaList.length - 1}
               onClick={handleNext}
               className={cn(
-                "w-12 h-12 rounded-full bg-black/20 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
+                "w-12 h-12 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
                 currentIndex === mediaList.length - 1 ? "opacity-0" : "hover:bg-primary hover:border-primary"
               )}
             >
@@ -200,7 +200,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               src={media.url} 
               controls 
               autoPlay 
-              className="h-full w-auto object-contain rounded-lg shadow-2xl"
+              className="max-h-full max-w-full object-contain rounded-lg shadow-2xl"
             />
           ) : (
             <div className="relative w-full h-full flex items-center justify-center">
@@ -208,7 +208,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
                 key={displayUrl}
                 src={displayUrl} 
                 alt={media.filename} 
-                className="h-full w-auto object-contain rounded-lg shadow-2xl transition-all duration-500 ease-in-out"
+                className="max-h-full max-w-full object-contain rounded-lg shadow-2xl transition-all duration-500 ease-in-out"
                 onError={(e) => {
                   e.currentTarget.src = "https://picsum.photos/seed/broken/1200/800";
                 }}
@@ -223,7 +223,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           )}
         </div>
 
-        <div className="p-4 border-t border-white/10 bg-white/5 flex justify-between items-center shrink-0">
+        <div className="p-4 border-t border-white/10 bg-black flex justify-between items-center shrink-0">
           <div className="text-[10px] md:text-xs text-white/50 space-x-2 md:space-x-4 flex items-center">
             <span className="uppercase tracking-widest font-bold hidden sm:inline">Metadata</span>
             <span>{new Date(media.createdAt).toLocaleDateString()}</span>
