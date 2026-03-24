@@ -43,7 +43,7 @@ const removeWatermarkFlow = ai.defineFlow(
         model: 'googleai/gemini-2.5-flash-image',
         prompt: [
           { media: { url: input.imageDataUri } },
-          { text: 'Analyze this image and remove all watermarks, logos, or text overlays. Inpaint the resulting areas to match the background and surrounding textures perfectly. Output only the final high-quality cleaned image.' },
+          { text: 'You are an expert image editor. Analyze this image and remove all watermarks, logos, signatures, timestamps, or text overlays. Use high-quality generative inpainting to reconstruct the background behind these marks, ensuring the texture, lighting, and colors match the surrounding areas perfectly. The final output must be a clean, high-resolution image without any visible artifacts or remaining text. Output only the final image.' },
         ],
         config: {
           responseModalities: ['TEXT', 'IMAGE'],
