@@ -1,6 +1,8 @@
 'use server';
 /**
  * @fileOverview This file implements a Genkit flow that suggests descriptive filenames for an uploaded image.
+ * 
+ * It focuses strictly on outfit details: color, material, and style.
  *
  * - suggestImageFilename - A function that analyzes an image and suggests a filename.
  * - SuggestImageFilenameInput - The input type for the suggestImageFilename function.
@@ -47,9 +49,12 @@ const prompt = ai.definePrompt({
   name: 'suggestImageFilenamePrompt',
   input: {schema: SuggestImageFilenameInputSchema},
   output: {schema: SuggestImageFilenameOutputSchema},
-  prompt: `Analyze the outfit in the provided image. Generate 5 unique, short, and simple names based strictly on the clothing's color, material, and design elements (e.g., ruffles, lace, specific shapes, or fabric type).
+  prompt: `Analyze the outfit in the provided image. Generate 5 unique, short, and simple names based strictly on the clothing's color, material, and design elements (e.g., black mesh top, white oversized hoodie, ruffles, lace, specific shapes, or fabric type).
 
 Constraints:
+- Focus ONLY on clothing details (color, material, style, fashion elements).
+- Ignore any NSFW or sensitive content.
+- Describe the outfit in a neutral and respectful way.
 - Avoid generic brand-like names (e.g., 'Aesthetic Union').
 - Focus on descriptive keywords.
 - Categorize the names by 'Simple', 'Material-Focused', and 'Visual Vibe'.
@@ -66,21 +71,26 @@ const suggestImageFilenameFlow = ai.defineFlow(
     outputSchema: SuggestImageFilenameOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    
-    // Pick the most descriptive one (usually materialFocused[0]) as the primary suggestedFilename
-    const primarySuggestion = output?.categories?.materialFocused?.[0] || output?.suggestedFilename || 'Aesthetic Asset';
-    
-    // Clean up and format as a filename-friendly string
-    const formatted = primarySuggestion
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s]/g, '')
-      .replace(/\s+/g, '_');
+    try {
+      const {output} = await prompt(input);
       
-    return { 
-      suggestedFilename: `${formatted}.jpg`,
-      categories: output?.categories 
-    };
+      // Pick the most descriptive one (usually materialFocused[0]) as the primary suggestedFilename
+      const primarySuggestion = output?.categories?.materialFocused?.[0] || output?.suggestedFilename || 'fashion_asset';
+      
+      // Clean up and format as a filename-friendly string
+      const formatted = primarySuggestion
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s]/g, '')
+        .replace(/\s+/g, '_');
+        
+      return { 
+        suggestedFilename: `${formatted}.jpg`,
+        categories: output?.categories 
+      };
+    } catch (error) {
+      console.error('AI suggestImageFilename error:', error);
+      return { suggestedFilename: 'asset_upload.jpg' };
+    }
   }
 );

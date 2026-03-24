@@ -6,7 +6,7 @@ import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw, Edit2 } from 'lucide-react';
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
 import { Input } from '@/components/ui/input';
@@ -65,7 +65,6 @@ export default function AlbumDetailPage() {
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Optimized: Using useDoc for real-time album context
   const albumRef = useMemoFirebase(() => {
     if (!db || !artistId || !id) return null;
     return doc(db, 'artists', artistId, 'albums', id as string);
@@ -97,16 +96,26 @@ export default function AlbumDetailPage() {
 
   const analyzeBatch = useCallback(async (items: PendingUpload[]) => {
     setIsAnalyzingBatch(true);
-    const mediaForBatch = items.slice(0, 4).map(item => ({
-      url: item.preview,
-      contentType: item.file.type
-    }));
+    // Use up to 4 images for batch analysis to determine "Union Name"
+    const mediaForBatch = items
+      .filter(item => item.file.type.startsWith('image/'))
+      .slice(0, 4)
+      .map(item => ({
+        url: item.preview,
+        contentType: item.file.type
+      }));
+
+    if (mediaForBatch.length === 0) {
+      setBatchSuggestion('Mixed Collection');
+      setIsAnalyzingBatch(false);
+      return;
+    }
 
     try {
       const res = await suggestAlbumName({ media: mediaForBatch });
-      setBatchSuggestion(res.albumName || 'Aesthetic Union');
+      setBatchSuggestion(res.albumName || 'Fashion Collection');
     } catch (e) {
-      setBatchSuggestion('Aesthetic Union');
+      setBatchSuggestion('Fashion Collection');
     } finally {
       setIsAnalyzingBatch(false);
     }
@@ -252,7 +261,6 @@ export default function AlbumDetailPage() {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        {/* Drag and Drop Overlay */}
         {isDragging && (
           <div className="fixed inset-0 z-[60] bg-primary/10 backdrop-blur-sm border-4 border-dashed border-primary m-4 rounded-3xl flex items-center justify-center pointer-events-none transition-all">
             <div className="bg-black/80 p-8 rounded-full shadow-2xl flex flex-col items-center gap-4">
@@ -273,7 +281,7 @@ export default function AlbumDetailPage() {
             </Button>
             <div className="group cursor-pointer" onClick={() => setShowRenameDialog(true)}>
               <div className="flex items-center gap-2 text-muted-foreground text-xs font-bold uppercase tracking-widest">
-                <span>Album Gallery</span>
+                <span>Vault Collection</span>
               </div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl md:text-4xl font-headline font-bold text-white tracking-tight truncate max-w-[200px] sm:max-w-md">
@@ -289,7 +297,7 @@ export default function AlbumDetailPage() {
               className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
             >
               <Upload className="w-4 h-4" />
-              Upload Media
+              Upload Outfit Assets
             </Button>
             <input 
               type="file" 
@@ -311,8 +319,8 @@ export default function AlbumDetailPage() {
                     <Sparkles className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-lg md:text-xl font-bold text-white">AI Upload Queue</h3>
-                    <p className="text-[10px] md:text-xs text-muted-foreground">Confirming filenames and themes.</p>
+                    <h3 className="text-lg md:text-xl font-bold text-white">Fashion AI Analysis</h3>
+                    <p className="text-[10px] md:text-xs text-muted-foreground">Generating outfit-based filenames and union themes.</p>
                   </div>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>
@@ -326,23 +334,23 @@ export default function AlbumDetailPage() {
                     <Wand2 className="w-5 h-5 text-primary shrink-0" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between mb-1">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Union Theme Suggestion</p>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Union Name Suggestion</p>
                         {!isAnalyzingBatch && (
                           <button 
                             onClick={() => analyzeBatch(pendingUploads)}
                             className="text-[10px] text-white/40 hover:text-primary flex items-center gap-1 transition-colors"
                           >
-                            <RotateCcw className="w-3 h-3" /> Regenerate
+                            <RotateCcw className="w-3 h-3" /> Regenerate Union
                           </button>
                         )}
                       </div>
                       {isAnalyzingBatch ? (
                         <div className="flex items-center gap-2">
                           <Loader2 className="w-3 h-3 animate-spin text-white/40" />
-                          <span className="text-sm text-white/40 italic">Finding common theme...</span>
+                          <span className="text-sm text-white/40 italic">Synthesizing collection theme...</span>
                         </div>
                       ) : (
-                        <h4 className="text-white font-bold truncate">"{batchSuggestion || 'Ready'}"</h4>
+                        <h4 className="text-white font-bold truncate">"{batchSuggestion || 'Analyzing...'}"</h4>
                       )}
                     </div>
                   </div>
@@ -353,7 +361,7 @@ export default function AlbumDetailPage() {
                     onClick={applyBatchTheme}
                     className="border-primary/20 hover:bg-primary/10 text-primary font-bold gap-2 text-xs"
                   >
-                    Apply Theme to All
+                    Apply Union Name to All
                   </Button>
                 </div>
               )}
@@ -371,17 +379,17 @@ export default function AlbumDetailPage() {
                     </div>
                     <div className="flex-1 space-y-1 md:space-y-2">
                       <div className="flex justify-between items-center">
-                        <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">Asset Filename</span>
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">Outfit Filename</span>
                         <div className="flex items-center gap-3">
                           {item.status === 'ready' && (
                             <button 
                               onClick={() => analyzeIndividual(idx, item.preview, item.file.name)}
                               className="text-[10px] text-white/40 hover:text-primary flex items-center gap-1 transition-colors"
                             >
-                              <RotateCcw className="w-3 h-3" /> Regenerate
+                              <RotateCcw className="w-3 h-3" /> Re-analyze
                             </button>
                           )}
-                          {item.status === 'ready' && <Badge variant="secondary" className="text-[10px] h-5 gap-1 font-bold bg-white/10 text-primary hover:bg-white/10 border-none"><Sparkles className="w-3 h-3" /> AI Suggested</Badge>}
+                          {item.status === 'ready' && <Badge variant="secondary" className="text-[10px] h-5 gap-1 font-bold bg-white/10 text-primary hover:bg-white/10 border-none"><Sparkles className="w-3 h-3" /> Outfit-Based</Badge>}
                         </div>
                       </div>
                       <Input 
@@ -391,6 +399,7 @@ export default function AlbumDetailPage() {
                           setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
                         }}
                         className="bg-black/20 border-white/10 text-white h-9 text-sm"
+                        placeholder="fashion_title.jpg"
                       />
                     </div>
                   </div>
@@ -405,7 +414,7 @@ export default function AlbumDetailPage() {
                   className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[150px] order-1 sm:order-2 font-bold"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  Finalize Upload
+                  Finalize Collection
                 </Button>
               </div>
             </div>
@@ -427,8 +436,8 @@ export default function AlbumDetailPage() {
             <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/5 flex items-center justify-center mb-4 md:mb-6 group-hover:scale-110 transition-transform">
               <FileUp className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
             </div>
-            <h3 className="text-lg md:text-xl font-bold mb-2 text-white">Empty Album</h3>
-            <p className="text-sm text-muted-foreground max-w-sm">Tap or drop files here to upload images and videos.</p>
+            <h3 className="text-lg md:text-xl font-bold mb-2 text-white">Empty Vault Album</h3>
+            <p className="text-sm text-muted-foreground max-w-sm">Tap or drop outfit assets here to begin AI analysis.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6">

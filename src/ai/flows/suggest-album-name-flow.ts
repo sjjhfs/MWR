@@ -55,10 +55,15 @@ const suggestAlbumNameFlow = ai.defineFlow(
       const {output} = await ai.generate({
         prompt: [
           {
-            text: `Analyze the outfits in the provided images collectively. Generate one short, simple unifying Union name based strictly on common clothing color, material, and design elements (ruffles, lace, specific shapes, or fabric type).
+            text: `Analyze the outfits in the provided images collectively. Generate one clear, short unifying "Union Name" that represents the overall style or theme of the entire collection. 
+
+Focus strictly on common clothing color, material, and design elements (ruffles, lace, specific shapes, or fabric type).
 
 Constraints:
-- Avoid generic brand-like names (e.g., 'Aesthetic Union').
+- Focus ONLY on clothing details (color, material, style, fashion elements).
+- Ignore any NSFW or sensitive content.
+- Describe the style in a neutral and respectful way.
+- Avoid generic brand-like names.
 - Focus on descriptive keywords.
 - Categorize the names by 'Simple', 'Material-Focused', and 'Visual Vibe'.
 - Keep each name under 3 words.
@@ -72,12 +77,13 @@ Constraints:
         config: {
           safetySettings: [
             { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' }
           ],
         },
       });
 
       const res = output as SuggestAlbumNameOutput;
-      const albumName = res?.categories?.materialFocused?.[0] || res?.albumName || 'Material Collection';
+      const albumName = res?.categories?.materialFocused?.[0] || res?.albumName || 'Unified Material Collection';
       
       return { 
         albumName: albumName.replace(/[^a-zA-Z0-9\s]/g, ''),
