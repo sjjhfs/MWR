@@ -3,7 +3,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Edit2, Trash2, Folder, Loader2 } from 'lucide-react';
+import { MoreVertical, Edit2, Trash2, Folder } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -33,6 +33,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
   const db = useFirestore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   
+  // Progressive Loading: Only fetch albums for this specific artist
   const albumsQuery = useMemoFirebase(() => {
     if (!db || !artist.id) return null;
     return collection(db, 'artists', artist.id, 'albums');
@@ -69,6 +70,8 @@ export function ArtistCard({ artist }: ArtistCardProps) {
               alt={artist.name}
               fill
               className="object-cover transition-transform duration-500 group-hover:scale-110"
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+              priority={false}
               data-ai-hint="artist portrait"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60" />

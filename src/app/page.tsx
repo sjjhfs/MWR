@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -6,23 +7,32 @@ import { Lock, Delete, XCircle, ShieldCheck, Loader2 } from 'lucide-react';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { Button } from '@/components/ui/button';
 
-export default function LockScreen() {
+export default function EntrySystem() {
+  const [isSystemLoading, setIsSystemLoading] = useState(true);
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
   const { loginWithPin, isAuthenticated } = useVaultAuth();
   const router = useRouter();
 
+  // Initial System Loading Splash
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsSystemLoading(false);
+    }, 2000); // 2 second high-quality splash
+    return () => clearTimeout(timer);
+  }, []);
+
   const handleAuth = useCallback(async (value: string) => {
-    if (value.length >= 4) {
-      setIsLoading(true);
+    if (value.length >= 8) {
+      setIsVerifying(true);
       const success = await loginWithPin(value);
       if (success) {
         router.push('/dashboard');
       } else {
         setError(true);
         setPin('');
-        setIsLoading(false);
+        setIsVerifying(false);
         setTimeout(() => setError(false), 500);
       }
     }
@@ -35,12 +45,12 @@ export default function LockScreen() {
   }, [pin, handleAuth]);
 
   const onKeyPress = useCallback((key: string) => {
-    if (error || isLoading) return;
+    if (error || isVerifying || isSystemLoading) return;
     setPin((prev) => {
       if (prev.length >= 8) return prev;
       return prev + key;
     });
-  }, [error, isLoading]);
+  }, [error, isVerifying, isSystemLoading]);
 
   const onDelete = useCallback(() => {
     setPin(prev => prev.slice(0, -1));
@@ -52,34 +62,47 @@ export default function LockScreen() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (error || isLoading) return;
+      if (error || isVerifying || isSystemLoading) return;
       if (e.key >= '0' && e.key <= '9') {
         onKeyPress(e.key);
       } else if (e.key === 'Backspace') {
         onDelete();
       } else if (e.key === 'Escape') {
         onClear();
-      } else if (e.key === 'Enter') {
-        handleAuth(pin);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [error, isLoading, onKeyPress, onDelete, onClear, handleAuth, pin]);
+  }, [error, isVerifying, isSystemLoading, onKeyPress, onDelete, onClear]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isSystemLoading) {
       router.push('/dashboard');
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isSystemLoading, router]);
 
-  const keypadButtons = [
-    '1', '2', '3',
-    '4', '5', '6',
-    '7', '8', '9',
-    'C', '0', 'DEL'
-  ];
+  if (isSystemLoading) {
+    return (
+      <main className="min-h-screen bg-mwr-dark flex flex-col items-center justify-center text-center p-8">
+        <div className="w-24 h-24 mb-8 relative">
+          <div className="absolute inset-0 border-4 border-primary/20 rounded-full" />
+          <div className="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <ShieldCheck className="w-10 h-10 text-primary animate-pulse" />
+          </div>
+        </div>
+        <h2 className="text-xl font-headline font-bold text-white tracking-[0.3em] uppercase animate-pulse">
+          Loading MWR Vault...
+        </h2>
+        <p className="mt-4 text-[10px] text-white/30 uppercase tracking-widest font-medium">
+          Establishing Secure Session
+        </p>
+      </main>
+    );
+  }
+
+  const keypadButtons = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'DEL'];
 
   return (
     <main className="min-h-screen bg-mwr-dark flex items-center justify-center relative overflow-hidden">
@@ -87,16 +110,16 @@ export default function LockScreen() {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] gradient-glow opacity-30 animate-pulse" />
       </div>
 
-      <div className={`relative z-10 w-full max-sm p-8 text-center transition-transform ${error ? 'animate-shake' : ''}`}>
+      <div className={`relative z-10 w-full max-sm p-8 text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
         <div className="mb-8 inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 border border-primary/20 shadow-[0_0_30px_rgba(81,161,242,0.2)]">
-          {isLoading ? <Loader2 className="w-6 h-6 text-primary animate-spin" /> : <Lock className="w-6 h-6 text-primary" />}
+          {isVerifying ? <Loader2 className="w-6 h-6 text-primary animate-spin" /> : <Lock className="w-6 h-6 text-primary" />}
         </div>
 
         <h1 className="text-4xl font-headline font-bold tracking-tighter text-white mb-2">
           MWR VAULT
         </h1>
         <p className="text-muted-foreground mb-10 text-sm font-medium tracking-wide">
-          Enter temporary Access PIN
+          Enter 8-digit Access PIN
         </p>
 
         <div className="flex justify-center gap-4 mb-12">
@@ -120,7 +143,7 @@ export default function LockScreen() {
             return (
               <button
                 key={btn}
-                disabled={isLoading}
+                disabled={isVerifying}
                 onClick={() => {
                   if (btn === 'C') onClear();
                   else if (btn === 'DEL') onDelete();

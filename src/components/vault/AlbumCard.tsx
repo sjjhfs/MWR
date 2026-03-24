@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from 'next/image';
@@ -34,6 +35,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
+  // Progressive Loading: Only fetch media count for this specific album
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !album.artistId || !album.id) return null;
     return collection(db, 'artists', album.artistId, 'albums', album.id, 'media');
@@ -42,7 +44,6 @@ export function AlbumCard({ album }: AlbumCardProps) {
   const { data: media } = useCollection(mediaQuery);
   
   const albumMediaCount = media ? media.length : 0;
-  // Fallback cover if coverMediaId is not set or media not loaded
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/600/600`;
 
   const handleDelete = () => {
@@ -61,7 +62,9 @@ export function AlbumCard({ album }: AlbumCardProps) {
               src={coverImage}
               alt={album.name}
               fill
+              loading="lazy"
               className="object-cover transition-transform duration-500 group-hover:scale-105"
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
               data-ai-hint="album cover"
             />
             <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors" />
@@ -80,7 +83,6 @@ export function AlbumCard({ album }: AlbumCardProps) {
           </div>
         </Link>
         
-        {/* Dropdown menu positioned absolutely to avoid interfering with the card Link */}
         <div className="absolute bottom-3 right-3">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
