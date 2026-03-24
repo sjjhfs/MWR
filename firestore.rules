@@ -1,35 +1,33 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
     // --- COLLECTION GROUP RULES ---
-    // Specifically allow queries on the 'media' collection group across the entire database.
-    // We use {allPaths=**} instead of {path=**} because 'path' is a reserved keyword in Rules.
-    match /{allPaths=**}/media/{mediaDocId} {
-      allow read, write: if request.auth != null;
+    // Universal permission for 'media' collection group to support Storage Dashboard
+    match /{path=**}/media/{mediaId} {
+      allow read, list: if request.auth != null;
+      allow write: if request.auth != null;
     }
 
     // --- PATH-BASED RULES ---
 
     // Top-level artists collection
     match /artists/{artistId} {
-      allow read, write: if request.auth != null;
+      allow read, list, write: if request.auth != null;
 
       // Nested albums subcollection
       match /albums/{albumId} {
-        allow read, write: if request.auth != null;
+        allow read, list, write: if request.auth != null;
 
         // Specific path access for media documents
-        match /media/{mediaId} {
-          allow read, write: if request.auth != null;
+        match /media/{mediaDocId} {
+          allow read, list, write: if request.auth != null;
         }
       }
     }
 
     // Temporary passes for PIN verification
     match /temporary_passes/{passId} {
-      // Public read to allow PIN verification on lock screen
       allow get, list: if true; 
       allow write: if request.auth != null;
     }

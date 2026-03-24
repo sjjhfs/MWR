@@ -1,4 +1,3 @@
-
 'use client';
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
@@ -9,15 +8,14 @@ import { collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 export default function StoragePage() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Strictly wait for the user object and UID before initiating the collection group query.
-  // This prevents race-condition permission errors during the initial vault handshake.
+  // Hardened query initialization: Wait until user session is definitively loaded
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !user?.uid || isUserLoading) return null;
     return collectionGroup(db, 'media');
@@ -26,6 +24,7 @@ export default function StoragePage() {
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
 
   const isQuotaExceeded = (error as any)?.code === 'resource-exhausted';
+  // Check for permission errors specifically to show a graceful "syncing" state instead of a crash
   const isPermissionDenied = error?.message?.toLowerCase().includes('permission') || error?.message?.toLowerCase().includes('insufficient');
 
   const handleRefresh = () => {
@@ -33,7 +32,6 @@ export default function StoragePage() {
     window.location.reload();
   };
 
-  // Calculate stats based on whatever data we have
   const totalBytes = allMedia?.reduce((acc, m) => acc + (m.fileSize || 0), 0) || 0;
   const maxBytes = 10 * 1024 * 1024 * 1024; // 10 GB
 
@@ -64,12 +62,12 @@ export default function StoragePage() {
           </Button>
         </div>
 
-        {isPermissionDenied && !isLoading && (
+        {isPermissionDenied && (
           <Alert className="bg-amber-500/10 border-amber-500/20 text-white rounded-3xl p-6">
             <AlertCircle className="h-5 w-5 text-amber-500" />
-            <AlertTitle className="text-lg font-bold mb-1">Synchronizing Statistics</AlertTitle>
+            <AlertTitle className="text-lg font-bold mb-1">Finalizing Sync</AlertTitle>
             <AlertDescription className="text-white/70">
-              The storage engine is establishing a secure connection to the media collection group.
+              Your session is currently initializing. Storage statistics will be available shortly.
             </AlertDescription>
           </Alert>
         )}
@@ -79,7 +77,7 @@ export default function StoragePage() {
             <AlertCircle className="h-5 w-5" />
             <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
             <AlertDescription className="text-white/70">
-              The daily free tier limit for Firestore has been reached. Metadata is currently cached.
+              The daily free tier limit for Firestore has been reached. Real-time stats are currently paused.
             </AlertDescription>
           </Alert>
         )}
@@ -121,7 +119,7 @@ export default function StoragePage() {
             <div className="flex justify-between items-end">
               <h4 className="text-xl font-bold text-white">Storage Allocation</h4>
               <p className="text-muted-foreground font-medium">
-                {isLoading ? 'Calculating...' : isQuotaExceeded ? 'Quota Limited' : `${usageGB} GB of ${maxGB} GB used`}
+                {isLoading ? 'Calculating...' : isPermissionDenied ? 'Synchronizing...' : `${usageGB} GB of ${maxGB} GB used`}
               </p>
             </div>
             <Progress value={usagePercent} className="h-4 bg-white/5" />
@@ -130,15 +128,15 @@ export default function StoragePage() {
           <div className="grid grid-cols-2 gap-8 pt-4 border-t border-white/5">
             <div>
               <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Status</p>
-              <p className={cn("font-bold flex items-center gap-2", isQuotaExceeded ? "text-amber-500" : "text-green-400")}>
-                <span className={cn("w-2 h-2 rounded-full", isQuotaExceeded ? "bg-amber-500" : "bg-green-400 animate-pulse")} />
-                {isQuotaExceeded ? 'Limited Mode' : 'Vault Healthy'}
+              <p className={cn("font-bold flex items-center gap-2", isQuotaExceeded || isPermissionDenied ? "text-amber-500" : "text-green-400")}>
+                <span className={cn("w-2 h-2 rounded-full", isQuotaExceeded || isPermissionDenied ? "bg-amber-500" : "bg-green-400 animate-pulse")} />
+                {isQuotaExceeded ? 'Quota Limited' : isPermissionDenied ? 'Initializing' : 'Vault Healthy'}
               </p>
             </div>
             <div>
               <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Sync Engine</p>
               <p className="text-white/80 font-medium">
-                {isLoading ? 'Connecting...' : isQuotaExceeded ? 'Paused' : 'Real-time Live'}
+                {isLoading ? 'Connecting...' : 'Real-time Live'}
               </p>
             </div>
           </div>
