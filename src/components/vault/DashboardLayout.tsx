@@ -1,3 +1,4 @@
+
 "use client";
 
 import { AppSidebar } from './Sidebar';
@@ -43,9 +44,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [search, pathname, router, searchParams]);
 
   // Determine if we are still waiting for the Firebase Auth handshake
-  // We wait if:
-  // 1. isAuthenticated (from local storage) is still determining (null)
-  // 2. OR isAuthenticated is true but the Firebase user object isn't ready yet
   const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && (isUserLoading || !user));
 
   if (isSyncingAuth) {
@@ -69,9 +67,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen bg-mwr-dark items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <ShieldAlert className="w-8 h-8 text-destructive animate-bounce" />
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">
-            Security Check: Redirecting...
-          </p>
         </div>
       </div>
     );

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -18,7 +19,7 @@ export default function EntrySystem() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsSystemLoading(false);
-    }, 2500); // 2.5 second high-quality splash to ensure services are warm
+    }, 2500); 
     return () => clearTimeout(timer);
   }, []);
 
@@ -84,7 +85,7 @@ export default function EntrySystem() {
   if (isSystemLoading) {
     return (
       <main className="min-h-screen bg-mwr-dark flex flex-col items-center justify-center text-center p-8">
-        <div className="w-24 h-24 mb-8 relative">
+        <div className="w-24 h-24 relative">
           <div className="absolute inset-0 border-4 border-primary/20 rounded-full" />
           <div className="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin" />
           <div className="absolute inset-0 flex items-center justify-center">

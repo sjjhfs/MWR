@@ -9,30 +9,28 @@ service cloud.firestore {
     }
 
     // --- COLLECTION GROUP RULES ---
-    
-    // Recursive wildcard match for collection group queries.
-    // This allows the storage dashboard to query all 'media' documents across the vault.
-    match /{path=**}/media/{mediaId} {
-      allow read, list: if isSignedIn();
-      allow write: if isSignedIn();
+    // These must be defined at the top level to support collectionGroup() queries.
+    match /{path=**}/media/{documentId} {
+      allow read, list, get: if isSignedIn();
+      allow write, create, update, delete: if isSignedIn();
     }
 
     // --- PATH-BASED RULES ---
 
     // Top-level artists collection
     match /artists/{artistId} {
-      allow read, list: if isSignedIn();
-      allow write: if isSignedIn();
+      allow read, list, get: if isSignedIn();
+      allow write, create, update, delete: if isSignedIn();
 
       // Nested albums subcollection
       match /albums/{albumId} {
-        allow read, list: if isSignedIn();
-        allow write: if isSignedIn();
+        allow read, list, get: if isSignedIn();
+        allow write, create, update, delete: if isSignedIn();
 
-        // Specific path access for media documents (redundant with CG rule but good for clarity)
+        // Specific path access for media documents (covered by CG rule but good for clarity)
         match /media/{mediaId} {
-          allow read, list: if isSignedIn();
-          allow write: if isSignedIn();
+          allow read, list, get: if isSignedIn();
+          allow write, create, update, delete: if isSignedIn();
         }
       }
     }

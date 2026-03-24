@@ -16,7 +16,7 @@ export default function StoragePage() {
   const { user } = useUser();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Define the media query only when the user is authenticated to prevent permission race conditions
+  // Define the media query only when the user is strictly authenticated to prevent permission race conditions
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
     return collectionGroup(db, 'media');
@@ -25,7 +25,7 @@ export default function StoragePage() {
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
 
   const isQuotaExceeded = (error as any)?.code === 'resource-exhausted';
-  const isPermissionDenied = error?.message?.includes('permission');
+  const isPermissionDenied = error?.message?.toLowerCase().includes('permission') || error?.message?.toLowerCase().includes('insufficient');
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -63,7 +63,7 @@ export default function StoragePage() {
           </Button>
         </div>
 
-        {isPermissionDenied && (
+        {isPermissionDenied && !isLoading && (
           <Alert className="bg-amber-500/10 border-amber-500/20 text-white rounded-3xl p-6">
             <AlertCircle className="h-5 w-5 text-amber-500" />
             <AlertTitle className="text-lg font-bold mb-1">Access Synchronizing</AlertTitle>
