@@ -34,7 +34,8 @@ export interface InternalQuery extends Query<DocumentData> {
     path: {
       canonicalString(): string;
       toString(): string;
-    }
+    },
+    collectionGroup?: string;
   }
 }
 
@@ -98,7 +99,13 @@ export function useCollection<T = any>(
           } else {
             // For group queries or filtered queries, we try to get a canonical path
             const internal = memoizedTargetRefOrQuery as unknown as InternalQuery;
-            path = internal._query?.path?.canonicalString() || '[collection-group]';
+            
+            // Check if it's a collection group query for better error messages
+            if (internal._query?.collectionGroup) {
+              path = `[collection-group:${internal._query.collectionGroup}]`;
+            } else {
+              path = internal._query?.path?.canonicalString() || '[query]';
+            }
           }
 
           const contextualError = new FirestorePermissionError({

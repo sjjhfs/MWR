@@ -8,32 +8,34 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Standard admin check for prototype
+    // Standard admin check for prototype - in this MVP, all authenticated users 
+    // are treated as having administrative write access for their own vault.
     function isAdmin() {
       return isSignedIn();
     }
 
     // --- COLLECTION GROUP RULES ---
     
-    // Explicitly allow collection group queries for 'media'.
-    // This is used for global storage monitoring.
+    // CRITICAL: Collection group queries (like the one used for storage stats)
+    // require a recursive wildcard match at the root.
     match /{path=**}/media/{mediaId} {
-      allow read, list, get: if isSignedIn();
+      allow read, list: if isSignedIn();
       allow write: if isAdmin();
     }
 
     // --- PATH-BASED RULES ---
 
     match /artists/{artistId} {
-      allow read: if isSignedIn();
+      allow read, list: if isSignedIn();
       allow write: if isAdmin();
 
       match /albums/{albumId} {
-        allow read: if isSignedIn();
+        allow read, list: if isSignedIn();
         allow write: if isAdmin();
 
+        // Specific path access for media documents
         match /media/{mediaId} {
-          allow read: if isSignedIn();
+          allow read, list: if isSignedIn();
           allow write: if isAdmin();
         }
       }
