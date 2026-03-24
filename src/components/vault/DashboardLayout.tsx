@@ -22,7 +22,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   // Handle redirects when auth state changes
   useEffect(() => {
-    // We only redirect if we are CERTAIN we are not authenticated
     if (isAuthenticated === false) {
       router.replace('/');
     }

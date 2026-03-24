@@ -9,18 +9,19 @@ import { collectionGroup } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function StoragePage() {
   const db = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Use the user's UID as a strict dependency to ensure auth handshake is fully complete
+  // Strictly wait for the user object and UID before initiating the collection group query.
+  // This prevents race-condition permission errors during the initial vault handshake.
   const mediaQuery = useMemoFirebase(() => {
-    if (!db || !user?.uid) return null;
+    if (!db || !user?.uid || isUserLoading) return null;
     return collectionGroup(db, 'media');
-  }, [db, user?.uid]);
+  }, [db, user?.uid, isUserLoading]);
 
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
 
@@ -66,9 +67,9 @@ export default function StoragePage() {
         {isPermissionDenied && !isLoading && (
           <Alert className="bg-amber-500/10 border-amber-500/20 text-white rounded-3xl p-6">
             <AlertCircle className="h-5 w-5 text-amber-500" />
-            <AlertTitle className="text-lg font-bold mb-1">Access Synchronizing</AlertTitle>
+            <AlertTitle className="text-lg font-bold mb-1">Synchronizing Statistics</AlertTitle>
             <AlertDescription className="text-white/70">
-              Your storage statistics are currently synchronizing with the cloud secure engine.
+              The storage engine is establishing a secure connection to the media collection group.
             </AlertDescription>
           </Alert>
         )}
@@ -78,7 +79,7 @@ export default function StoragePage() {
             <AlertCircle className="h-5 w-5" />
             <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
             <AlertDescription className="text-white/70">
-              The daily free tier limit for Firestore has been reached. Existing metadata is cached.
+              The daily free tier limit for Firestore has been reached. Metadata is currently cached.
             </AlertDescription>
           </Alert>
         )}
@@ -137,7 +138,7 @@ export default function StoragePage() {
             <div>
               <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Sync Engine</p>
               <p className="text-white/80 font-medium">
-                {isLoading ? 'Connecting...' : isQuotaExceeded ? 'Paused (Quota)' : 'Real-time Live'}
+                {isLoading ? 'Connecting...' : isQuotaExceeded ? 'Paused' : 'Real-time Live'}
               </p>
             </div>
           </div>
