@@ -86,11 +86,8 @@ export default function EntrySystem() {
     return (
       <main className="min-h-screen bg-mwr-dark flex flex-col items-center justify-center text-center p-8">
         <div className="w-24 h-24 mb-8 relative">
-          {/* Outer rotating ring */}
           <div className="absolute inset-0 border-4 border-primary/20 rounded-full" />
           <div className="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-          
-          {/* Inner pulsating icon */}
           <div className="absolute inset-0 flex items-center justify-center">
             <ShieldCheck className="w-10 h-10 text-primary animate-pulse" />
           </div>
@@ -127,7 +124,7 @@ export default function EntrySystem() {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] gradient-glow opacity-30 animate-pulse" />
       </div>
 
-      <div className={`relative z-10 w-full max-sm p-8 text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
+      <div className={`relative z-10 w-full max-w-md p-8 text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
         <div className="mb-8 inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 border border-primary/20 shadow-[0_0_30px_rgba(81,161,242,0.2)]">
           {isVerifying ? <Loader2 className="w-6 h-6 text-primary animate-spin" /> : <Lock className="w-6 h-6 text-primary" />}
         </div>
@@ -139,11 +136,11 @@ export default function EntrySystem() {
           Enter 8-digit Access PIN
         </p>
 
-        <div className="flex justify-center gap-4 mb-12">
+        <div className="flex justify-center gap-3 mb-12">
           {[...Array(8)].map((_, i) => (
             <div 
               key={i} 
-              className={`w-4 h-4 rounded-full border-2 transition-all duration-300 ${
+              className={`w-3.5 h-3.5 rounded-full border-2 transition-all duration-300 ${
                 i < pin.length 
                   ? 'bg-primary border-primary scale-125 shadow-[0_0_15px_rgba(81,161,242,0.6)]' 
                   : error 

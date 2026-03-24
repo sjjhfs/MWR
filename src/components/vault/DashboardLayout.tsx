@@ -1,7 +1,8 @@
+
 "use client";
 
 import { AppSidebar } from './Sidebar';
-import { Search, Plus, Lock, Loader2 } from 'lucide-react';
+import { Search, Plus, Lock, Loader2, ShieldAlert } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
@@ -45,15 +46,32 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex min-h-screen bg-mwr-dark items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest animate-pulse">Synchronizing Vault Access</p>
+          <div className="relative">
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-2 h-2 bg-primary rounded-full animate-ping" />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground font-medium uppercase tracking-[0.2em] animate-pulse">
+            Synchronizing Vault Access
+          </p>
         </div>
       </div>
     );
   }
 
+  // Handle access denied / redirecting state gracefully instead of returning null (blank screen)
   if (isAuthenticated === false) {
-    return null;
+    return (
+      <div className="flex min-h-screen bg-mwr-dark items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <ShieldAlert className="w-8 h-8 text-destructive animate-bounce" />
+          <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">
+            Session Expired. Locking Vault...
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -69,7 +87,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <Input 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search..." 
+                  placeholder="Search assets..." 
                   className="pl-10 bg-white/5 border-white/10 focus:bg-white/10 transition-all h-9 md:h-10 text-sm"
                 />
               </div>

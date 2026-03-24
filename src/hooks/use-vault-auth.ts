@@ -57,6 +57,7 @@ export function useVaultAuth() {
 
   useEffect(() => {
     // Implementing "Lock on Reload"
+    // This only triggers when the entire JS environment is reset (hard refresh)
     if (isInitialReload) {
       localStorage.removeItem(AUTH_KEY);
       localStorage.removeItem(ADMIN_KEY);
