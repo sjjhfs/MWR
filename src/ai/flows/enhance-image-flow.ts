@@ -1,10 +1,6 @@
 'use server';
 /**
  * @fileOverview A Genkit flow for enhancing an image using AI.
- *
- * - enhanceImage - A function that enhances an image's quality and detail.
- * - EnhanceImageInput - The input type for the enhanceImage function.
- * - EnhanceImageOutput - The return type for the enhanceImage function.
  */
 
 import {ai} from '@/ai/genkit';
@@ -62,7 +58,6 @@ const enhanceImageFlow = ai.defineFlow(
         enhancedImageDataUri: media.url,
       };
     } catch (error: any) {
-      // Return structured error instead of throwing to prevent Next.js error screen
       if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED')) {
         return { error: 'AI_QUOTA_EXCEEDED' };
       }

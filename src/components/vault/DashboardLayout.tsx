@@ -1,4 +1,3 @@
-
 "use client";
 
 import { AppSidebar } from './Sidebar';
@@ -6,7 +5,7 @@ import { Search, Plus, Lock, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { AddArtistDialog } from './AddArtistDialog';
 import { useUser } from '@/firebase';
@@ -16,7 +15,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, logout } = useVaultAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [search, setSearch] = useState('');
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get('q') || '');
 
   useEffect(() => {
     if (isAuthenticated === false) {
@@ -24,7 +25,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     }
   }, [isAuthenticated, router]);
 
-  // Streamlined: Don't block UI if user is already resolved or if we are just waiting on the Firebase Auth observer
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      const params = new URLSearchParams(searchParams);
+      if (search) {
+        params.set('q', search);
+      } else {
+        params.delete('q');
+      }
+      router.replace(`${pathname}?${params.toString()}`);
+    }, 300);
+
+    return () => clearTimeout(handler);
+  }, [search, pathname, router, searchParams]);
+
   const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && isUserLoading && !user);
 
   if (isSyncingAuth) {

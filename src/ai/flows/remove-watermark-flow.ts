@@ -1,10 +1,6 @@
 'use server';
 /**
  * @fileOverview A Genkit flow for removing watermarks from an image using AI.
- *
- * - removeWatermark - A function that identifies and removes watermarks/logos.
- * - RemoveWatermarkInput - The input type for the removeWatermark function.
- * - RemoveWatermarkOutput - The return type for the removeWatermark function.
  */
 
 import {ai} from '@/ai/genkit';
