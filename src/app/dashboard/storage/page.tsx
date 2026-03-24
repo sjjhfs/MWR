@@ -1,3 +1,4 @@
+
 'use client';
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
@@ -15,6 +16,7 @@ export default function StoragePage() {
   const { user } = useUser();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  // Define the media query only when the user is authenticated to prevent permission race conditions
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
     return collectionGroup(db, 'media');
@@ -23,13 +25,14 @@ export default function StoragePage() {
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
 
   const isQuotaExceeded = (error as any)?.code === 'resource-exhausted';
+  const isPermissionDenied = error?.message?.includes('permission');
 
   const handleRefresh = () => {
     setIsRefreshing(true);
     window.location.reload();
   };
 
-  // Calculate stats based on whatever data we have (even if sync is paused)
+  // Calculate stats based on whatever data we have
   const totalBytes = allMedia?.reduce((acc, m) => acc + (m.fileSize || 0), 0) || 0;
   const maxBytes = 10 * 1024 * 1024 * 1024; // 10 GB
 
@@ -60,13 +63,23 @@ export default function StoragePage() {
           </Button>
         </div>
 
+        {isPermissionDenied && (
+          <Alert className="bg-amber-500/10 border-amber-500/20 text-white rounded-3xl p-6">
+            <AlertCircle className="h-5 w-5 text-amber-500" />
+            <AlertTitle className="text-lg font-bold mb-1">Access Synchronizing</AlertTitle>
+            <AlertDescription className="text-white/70">
+              Your storage statistics are currently synchronizing with the cloud. If this message persists, please re-lock and unlock your vault.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {isQuotaExceeded && (
           <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-3xl p-6">
             <AlertCircle className="h-5 w-5" />
             <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
             <AlertDescription className="text-white/70">
               The daily free tier limit for Firestore has been reached. 
-              The vault is currently in <b>Limited Mode</b>. Existing metadata is cached, but new statistics will not update until your daily quota resets (usually at midnight PST).
+              The vault is currently in <b>Limited Mode</b>. Existing metadata is cached, but new statistics will not update until your daily quota resets.
             </AlertDescription>
           </Alert>
         )}

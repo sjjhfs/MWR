@@ -17,8 +17,8 @@ service cloud.firestore {
     // --- COLLECTION GROUP RULES ---
     
     // CRITICAL: Collection group queries (like the one used for storage stats)
-    // require a recursive wildcard match at the root.
-    match /{path=**}/media/{mediaId} {
+    // require a recursive wildcard match. We use a unique name for the path variable.
+    match /{allPaths=**}/media/{mediaId} {
       allow read, list: if isSignedIn();
       allow write: if isAdmin();
     }

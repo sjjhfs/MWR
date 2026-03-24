@@ -26,12 +26,12 @@ export interface UseCollectionResult<T> {
   error: FirestoreError | Error | null; // Error object, or null.
 }
 
-/* Internal implementation of Query:
+/* Internal implementation of Query for path extraction:
   https://github.com/firebase/firebase-js-sdk/blob/c5f08a9bc5da0d2b0207802c972d53724ccef055/packages/firestore/src/lite-api/reference.ts#L143
 */
 export interface InternalQuery extends Query<DocumentData> {
-  _query: {
-    path: {
+  _query?: {
+    path?: {
       canonicalString(): string;
       toString(): string;
     },
@@ -94,18 +94,16 @@ export function useCollection<T = any>(
 
           // Handle path extraction for error reporting
           let path: string = '';
-          if (memoizedTargetRefOrQuery.type === 'collection') {
+          const internal = memoizedTargetRefOrQuery as unknown as InternalQuery;
+          
+          if (internal._query?.collectionGroup) {
+            path = `[collection-group:${internal._query.collectionGroup}]`;
+          } else if (memoizedTargetRefOrQuery.type === 'collection') {
             path = (memoizedTargetRefOrQuery as CollectionReference).path;
+          } else if (internal._query?.path) {
+            path = internal._query.path.canonicalString();
           } else {
-            // For group queries or filtered queries, we try to get a canonical path
-            const internal = memoizedTargetRefOrQuery as unknown as InternalQuery;
-            
-            // Check if it's a collection group query for better error messages
-            if (internal._query?.collectionGroup) {
-              path = `[collection-group:${internal._query.collectionGroup}]`;
-            } else {
-              path = internal._query?.path?.canonicalString() || '[query]';
-            }
+            path = '[unknown-query]';
           }
 
           const contextualError = new FirestorePermissionError({
