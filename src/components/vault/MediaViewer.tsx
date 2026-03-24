@@ -1,13 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Sparkles, Eraser, Loader2, AlertCircle, Download, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Sparkles, Loader2, AlertCircle, Download, RotateCcw } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useEffect, useCallback, useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { enhanceImage } from '@/ai/flows/enhance-image-flow';
-import { removeWatermark } from '@/ai/flows/remove-watermark-flow';
 import { useToast } from '@/hooks/use-toast';
 
 interface MediaViewerProps {
@@ -21,9 +20,8 @@ interface MediaViewerProps {
 export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexChange }: MediaViewerProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
-  const [isRemovingWatermark, setIsRemovingWatermark] = useState(false);
   const [processedUrl, setProcessedUrl] = useState<string | null>(null);
-  const [processType, setProcessType] = useState<'enhanced' | 'cleaned' | null>(null);
+  const [processType, setProcessType] = useState<'enhanced' | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   
@@ -58,7 +56,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
   }, []);
 
   const handleEnhance = async () => {
-    if (!media || isEnhancing || isRemovingWatermark) return;
+    if (!media || isEnhancing) return;
     
     setIsEnhancing(true);
     try {
@@ -95,44 +93,6 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
     }
   };
 
-  const handleRemoveWatermark = async () => {
-    if (!media || isEnhancing || isRemovingWatermark) return;
-    
-    setIsRemovingWatermark(true);
-    try {
-      const result = await removeWatermark({ imageDataUri: media.url });
-      
-      if (result.error) {
-        const isQuotaError = result.error === 'AI_QUOTA_EXCEEDED';
-        toast({
-          variant: "destructive",
-          title: isQuotaError ? "AI Quota Reached" : "Removal Failed",
-          description: isQuotaError 
-            ? "The AI model is currently at its daily limit. Please try again tomorrow." 
-            : "Could not remove watermarks at this time.",
-        });
-        return;
-      }
-
-      if (result.processedImageDataUri) {
-        setProcessedUrl(result.processedImageDataUri);
-        setProcessType('cleaned');
-        toast({
-          title: "Watermarks Removed",
-          description: "AI has successfully cleaned the image.",
-        });
-      }
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "System Error",
-        description: "An unexpected error occurred during processing.",
-      });
-    } finally {
-      setIsRemovingWatermark(false);
-    }
-  };
-
   const handleDownload = () => {
     const url = processedUrl || media.url;
     const link = document.createElement('a');
@@ -165,19 +125,17 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
       if (e.key === 'Escape' && !isFullscreen) onClose();
       if (e.key === 'f' || e.key === 'F') toggleFullscreen();
       if (e.key === 'e' || e.key === 'E') handleEnhance();
-      if (e.key === 'r' || e.key === 'R') handleRemoveWatermark();
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isFullscreen, handleNext, handlePrevious, onClose, toggleFullscreen, handleEnhance, handleRemoveWatermark]);
+  }, [isOpen, isFullscreen, handleNext, handlePrevious, onClose, toggleFullscreen, handleEnhance]);
 
   useEffect(() => {
     if (!isOpen) {
       setProcessedUrl(null);
       setProcessType(null);
       setIsEnhancing(false);
-      setIsRemovingWatermark(false);
     }
   }, [isOpen]);
 
@@ -194,7 +152,6 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
             {media.filename}
             {processType === 'enhanced' && <Badge className="ml-2 bg-primary text-[10px] uppercase font-bold tracking-widest border-none">Enhanced</Badge>}
-            {processType === 'cleaned' && <Badge className="ml-2 bg-secondary text-[10px] uppercase font-bold tracking-widest border-none">Cleaned</Badge>}
           </DialogTitle>
           <div className="flex items-center gap-2 md:gap-4 text-xs text-white/40 font-medium">
             <span className="hidden sm:inline tabular-nums">{currentIndex + 1} / {mediaList.length}</span>
@@ -279,17 +236,17 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
                     e.currentTarget.src = "https://picsum.photos/seed/broken/1200/800";
                   }}
                 />
-                {(isEnhancing || isRemovingWatermark) && (
+                {isEnhancing && (
                   <div className="absolute inset-0 bg-black/60 backdrop-blur-sm rounded-md flex flex-col items-center justify-center gap-4 z-30">
                     <div className="relative">
                       <div className="w-16 h-16 border-4 border-primary/20 rounded-full animate-pulse" />
                       <div className="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin" />
                       <div className="absolute inset-0 flex items-center justify-center">
-                        {isEnhancing ? <Sparkles className="w-6 h-6 text-primary" /> : <Eraser className="w-6 h-6 text-primary" />}
+                        <Sparkles className="w-6 h-6 text-primary" />
                       </div>
                     </div>
                     <p className="text-sm font-bold text-white uppercase tracking-[0.2em] animate-pulse">
-                      {isEnhancing ? 'AI Enhancing Asset' : 'AI Removing Watermarks'}
+                      AI Enhancing Asset
                     </p>
                   </div>
                 )}
@@ -325,31 +282,19 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
                       className="bg-green-600 hover:bg-green-500 text-white font-bold gap-2 text-[10px] uppercase h-8 px-4"
                     >
                       <Download className="w-3 h-3" />
-                      Download Cleaned
+                      Download Enhanced
                     </Button>
                   </>
                 ) : (
-                  <>
-                    <Button 
-                      onClick={handleRemoveWatermark}
-                      disabled={isEnhancing || isRemovingWatermark}
-                      size="sm"
-                      variant="secondary"
-                      className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-bold gap-2 text-[10px] uppercase h-8 px-4"
-                    >
-                      {isRemovingWatermark ? <Loader2 className="w-3 h-3 animate-spin" /> : <Eraser className="w-3 h-3" />}
-                      Remove Watermark
-                    </Button>
-                    <Button 
-                      onClick={handleEnhance}
-                      disabled={isEnhancing || isRemovingWatermark}
-                      size="sm"
-                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 text-[10px] uppercase h-8 px-4"
-                    >
-                      {isEnhancing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                      Enhance with AI
-                    </Button>
-                  </>
+                  <Button 
+                    onClick={handleEnhance}
+                    disabled={isEnhancing}
+                    size="sm"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 text-[10px] uppercase h-8 px-4"
+                  >
+                    {isEnhancing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                    Enhance with AI
+                  </Button>
                 )}
               </>
             )}
