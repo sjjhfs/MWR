@@ -8,48 +8,46 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Standard admin check for prototype - in this MVP, all authenticated users 
-    // are treated as having administrative write access for their own vault.
-    function isAdmin() {
-      return isSignedIn();
-    }
-
     // --- COLLECTION GROUP RULES ---
     
-    // CRITICAL: Collection group queries (like the one used for storage stats)
-    // require a recursive wildcard match. We use a unique name for the path variable.
-    match /{allPaths=**}/media/{mediaId} {
+    // Recursive wildcard match for collection group queries.
+    // This allows the storage dashboard to query all 'media' documents across the vault.
+    match /{path=**}/media/{mediaId} {
       allow read, list: if isSignedIn();
-      allow write: if isAdmin();
+      allow write: if isSignedIn();
     }
 
     // --- PATH-BASED RULES ---
 
+    // Top-level artists collection
     match /artists/{artistId} {
       allow read, list: if isSignedIn();
-      allow write: if isAdmin();
+      allow write: if isSignedIn();
 
+      // Nested albums subcollection
       match /albums/{albumId} {
         allow read, list: if isSignedIn();
-        allow write: if isAdmin();
+        allow write: if isSignedIn();
 
-        // Specific path access for media documents
+        // Specific path access for media documents (redundant with CG rule but good for clarity)
         match /media/{mediaId} {
           allow read, list: if isSignedIn();
-          allow write: if isAdmin();
+          allow write: if isSignedIn();
         }
       }
     }
 
+    // Temporary passes for PIN verification
     match /temporary_passes/{passId} {
-      // PIN verification requires public read access to find the pass by code
+      // Public read to allow PIN verification on lock screen
       allow get, list: if true; 
-      allow write: if isAdmin();
+      allow write: if isSignedIn();
     }
 
+    // Vault settings for personalization
     match /vault_settings/{settingId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow read, list: if isSignedIn();
+      allow write: if isSignedIn();
     }
   }
 }

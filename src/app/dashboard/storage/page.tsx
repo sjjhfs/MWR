@@ -68,7 +68,7 @@ export default function StoragePage() {
             <AlertCircle className="h-5 w-5 text-amber-500" />
             <AlertTitle className="text-lg font-bold mb-1">Access Synchronizing</AlertTitle>
             <AlertDescription className="text-white/70">
-              Your storage statistics are currently synchronizing with the cloud. If this message persists, please re-lock and unlock your vault.
+              Your storage statistics are currently synchronizing with the cloud. This is a normal part of the secure handshake.
             </AlertDescription>
           </Alert>
         )}
@@ -79,7 +79,7 @@ export default function StoragePage() {
             <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
             <AlertDescription className="text-white/70">
               The daily free tier limit for Firestore has been reached. 
-              The vault is currently in <b>Limited Mode</b>. Existing metadata is cached, but new statistics will not update until your daily quota resets.
+              Existing metadata is cached, but new statistics will not update until your daily quota resets.
             </AlertDescription>
           </Alert>
         )}
