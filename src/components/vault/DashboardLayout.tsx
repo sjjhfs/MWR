@@ -22,6 +22,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   // Handle redirects when auth state changes
   useEffect(() => {
+    // We only redirect if we are CERTAIN we are not authenticated
     if (isAuthenticated === false) {
       router.replace('/');
     }
@@ -42,9 +43,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(handler);
   }, [search, pathname, router, searchParams]);
 
-  const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && isUserLoading && !user);
+  // Determine if we are still waiting for the Firebase Auth handshake
+  // We wait if:
+  // 1. isAuthenticated (from local storage) is still determining (null)
+  // 2. OR isAuthenticated is true but the Firebase user object isn't ready yet
+  const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && (isUserLoading || !user));
 
-  // Show specific transparent glass loader for auth synchronization
   if (isSyncingAuth) {
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/10 backdrop-blur-md">
@@ -57,7 +61,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex flex-col items-center gap-2">
             <p className="text-[10px] text-white/60 font-bold uppercase tracking-[0.4em] animate-pulse">
-              Synchronizing Access
+              Synchronizing Vault Access
             </p>
             <div className="w-24 h-[1px] bg-white/5 overflow-hidden">
               <div className="h-full bg-primary/40 animate-[sync_2s_ease-in-out_infinite]" />

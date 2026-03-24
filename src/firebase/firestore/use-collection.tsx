@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -81,30 +82,35 @@ export function useCollection<T = any>(
         (err: FirestoreError) => {
           if (!isSubscribed) return;
           
-          // Stop retrying if quota is exhausted to prevent "maximum backoff delay" loops
+          // Stop retrying if quota is exhausted
           if (err.code === 'resource-exhausted') {
-            console.warn('Firestore Quota Exceeded. Real-time updates paused for this view.');
+            console.warn('Firestore Quota Exceeded. Real-time updates paused.');
             setError(err);
             setIsLoading(false);
-            unsubscribe(); // Explicitly stop the SDK retry loop
+            unsubscribe();
             return;
           }
 
-          const path: string =
-            memoizedTargetRefOrQuery.type === 'collection'
-              ? (memoizedTargetRefOrQuery as CollectionReference).path
-              : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString();
+          // Handle path extraction for error reporting
+          let path: string = '';
+          if (memoizedTargetRefOrQuery.type === 'collection') {
+            path = (memoizedTargetRefOrQuery as CollectionReference).path;
+          } else {
+            // For group queries or filtered queries, we try to get a canonical path
+            const internal = memoizedTargetRefOrQuery as unknown as InternalQuery;
+            path = internal._query?.path?.canonicalString() || '[collection-group]';
+          }
 
           const contextualError = new FirestorePermissionError({
             operation: 'list',
-            path,
+            path: path,
           });
 
           setError(contextualError);
           setData(null);
           setIsLoading(false);
 
-          // trigger global error propagation ONLY for permission issues, not quota
+          // trigger global error propagation ONLY for permission issues
           errorEmitter.emit('permission-error', contextualError);
         }
       );

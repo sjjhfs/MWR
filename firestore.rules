@@ -4,13 +4,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // --- GLOBAL HELPER FUNCTIONS ---
 
-    // Checks if the request is made by an authenticated user.
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // In this prototype, we treat any authenticated session as having admin-level 
-    // access to write data, while 'read' is granted to all signed-in users.
+    // Standard admin check for prototype
     function isAdmin() {
       return isSignedIn();
     }
@@ -18,21 +16,14 @@ service cloud.firestore {
     // --- COLLECTION GROUP RULES ---
     
     // Explicitly allow collection group queries for 'media'.
-    // This is required for the storage calculation logic in the dashboard.
+    // This is used for global storage monitoring.
     match /{path=**}/media/{mediaId} {
-      allow read: if isSignedIn();
+      allow read, list, get: if isSignedIn();
       allow write: if isAdmin();
     }
 
-    // --- COLLECTION RULES ---
+    // --- PATH-BASED RULES ---
 
-    // Admin role existence checks
-    match /roles_admin/{adminId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
-    }
-
-    // Artists, Albums, and Media (Standard Paths)
     match /artists/{artistId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
@@ -48,14 +39,12 @@ service cloud.firestore {
       }
     }
 
-    // Temporary passes used for PIN-based authentication
-    // They must be readable by anyone to allow PIN verification during login.
     match /temporary_passes/{passId} {
+      // PIN verification requires public read access to find the pass by code
       allow get, list: if true; 
       allow write: if isAdmin();
     }
 
-    // Global vault settings and storage monitoring
     match /vault_settings/{settingId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
