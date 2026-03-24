@@ -47,18 +47,29 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   // Show specific loader for auth synchronization
   if (isSyncingAuth) {
     return (
-      <div className="flex min-h-screen bg-mwr-dark items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-mwr-dark/80 backdrop-blur-md">
+        <div className="flex flex-col items-center gap-6">
           <div className="relative">
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+            <Loader2 className="w-12 h-12 text-primary animate-spin" />
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-2 h-2 bg-primary rounded-full animate-ping" />
+              <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
             </div>
           </div>
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-[0.2em] animate-pulse">
-            Synchronizing Vault Access
-          </p>
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.4em] animate-pulse">
+              Synchronizing Access
+            </p>
+            <div className="w-24 h-[1px] bg-white/5 overflow-hidden">
+              <div className="h-full bg-primary/40 animate-[sync_2s_ease-in-out_infinite]" />
+            </div>
+          </div>
         </div>
+        <style jsx>{`
+          @keyframes sync {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+          }
+        `}</style>
       </div>
     );
   }
@@ -70,7 +81,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         <div className="flex flex-col items-center gap-4">
           <ShieldAlert className="w-8 h-8 text-destructive animate-bounce" />
           <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">
-            Security Check: Redirecting to Lock Screen...
+            Security Check: Redirecting...
           </p>
         </div>
       </div>
@@ -116,7 +127,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="p-4 md:p-8 flex-1">
+          <main className="p-4 md:p-8 flex-1 relative">
             {children}
           </main>
         </SidebarInset>
