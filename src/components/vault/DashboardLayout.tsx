@@ -1,4 +1,3 @@
-
 "use client";
 
 import { AppSidebar } from './Sidebar';
@@ -59,21 +58,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
             </div>
           </div>
-          <div className="flex flex-col items-center gap-2">
-            <p className="text-[10px] text-white/60 font-bold uppercase tracking-[0.4em] animate-pulse">
-              Synchronizing Vault Access
-            </p>
-            <div className="w-24 h-[1px] bg-white/5 overflow-hidden">
-              <div className="h-full bg-primary/40 animate-[sync_2s_ease-in-out_infinite]" />
-            </div>
-          </div>
         </div>
-        <style jsx>{`
-          @keyframes sync {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-          }
-        `}</style>
       </div>
     );
   }

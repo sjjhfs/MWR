@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Loader2 } from 'lucide-react';
@@ -17,22 +16,7 @@ export default function DashboardLoading() {
             <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
           </div>
         </div>
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-[10px] text-white/60 font-bold uppercase tracking-[0.4em] animate-pulse">
-            Transitioning Vault
-          </p>
-          <div className="w-16 h-[1px] bg-white/10 overflow-hidden">
-            <div className="h-full bg-primary/40 animate-[loading_2s_ease-in-out_infinite]" />
-          </div>
-        </div>
       </div>
-
-      <style jsx>{`
-        @keyframes loading {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-      `}</style>
     </div>
   );
 }
