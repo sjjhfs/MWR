@@ -27,16 +27,6 @@ export interface UseDocResult<T> {
 /**
  * React hook to subscribe to a single Firestore document in real-time.
  * Handles nullable references.
- * 
- * IMPORTANT! YOU MUST MEMOIZE the inputted memoizedTargetRefOrQuery or BAD THINGS WILL HAPPEN
- * use useMemo to memoize it per React guidence.  Also make sure that it's dependencies are stable
- * references
- *
- *
- * @template T Optional type for document data. Defaults to any.
- * @param {DocumentReference<DocumentData> | null | undefined} docRef -
- * The Firestore DocumentReference. Waits if null/undefined.
- * @returns {UseDocResult<T>} Object with data, isLoading, error.
  */
 export function useDoc<T = any>(
   memoizedDocRef: DocumentReference<DocumentData> | null | undefined,
@@ -58,42 +48,56 @@ export function useDoc<T = any>(
     setIsLoading(true);
     setError(null);
 
-    const unsubscribe = onSnapshot(
-      memoizedDocRef,
-      (snapshot: DocumentSnapshot<DocumentData>) => {
-        if (snapshot.exists()) {
-          setData({ ...(snapshot.data() as T), id: snapshot.id });
-        } else {
-          // Document does not exist
-          setData(null);
-        }
-        setError(null);
-        setIsLoading(false);
-      },
-      (err: FirestoreError) => {
-        // Stop retrying if quota is exhausted to prevent "maximum backoff delay" loops
-        if (err.code === 'resource-exhausted') {
-          console.warn('Firestore Quota Exceeded. Real-time updates paused.');
-          setError(err);
+    let isSubscribed = true;
+    let unsubscribe: () => void = () => {};
+
+    try {
+      unsubscribe = onSnapshot(
+        memoizedDocRef,
+        (snapshot: DocumentSnapshot<DocumentData>) => {
+          if (!isSubscribed) return;
+          if (snapshot.exists()) {
+            setData({ ...(snapshot.data() as T), id: snapshot.id });
+          } else {
+            setData(null);
+          }
+          setError(null);
           setIsLoading(false);
-          return;
+        },
+        (err: FirestoreError) => {
+          if (!isSubscribed) return;
+
+          // Stop retrying if quota is exhausted to prevent "maximum backoff delay" loops
+          if (err.code === 'resource-exhausted') {
+            console.warn('Firestore Quota Exceeded. Real-time updates paused for this document.');
+            setError(err);
+            setIsLoading(false);
+            unsubscribe(); // Explicitly stop the SDK retry loop
+            return;
+          }
+
+          const contextualError = new FirestorePermissionError({
+            operation: 'get',
+            path: memoizedDocRef.path,
+          });
+
+          setError(contextualError);
+          setData(null);
+          setIsLoading(false);
+
+          // trigger global error propagation ONLY for permission issues, not quota
+          errorEmitter.emit('permission-error', contextualError);
         }
+      );
+    } catch (err) {
+      console.error('Firestore doc subscription failed:', err);
+      setIsLoading(false);
+    }
 
-        const contextualError = new FirestorePermissionError({
-          operation: 'get',
-          path: memoizedDocRef.path,
-        })
-
-        setError(contextualError)
-        setData(null)
-        setIsLoading(false)
-
-        // trigger global error propagation
-        errorEmitter.emit('permission-error', contextualError);
-      }
-    );
-
-    return () => unsubscribe();
+    return () => {
+      isSubscribed = false;
+      unsubscribe();
+    };
   }, [memoizedDocRef]);
 
   return { data, isLoading, error };
