@@ -19,7 +19,7 @@ export default function EntrySystem() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsSystemLoading(false);
-    }, 2000); // 2 second high-quality splash
+    }, 2500); // 2.5 second high-quality splash to ensure services are warm
     return () => clearTimeout(timer);
   }, []);
 
@@ -86,18 +86,35 @@ export default function EntrySystem() {
     return (
       <main className="min-h-screen bg-mwr-dark flex flex-col items-center justify-center text-center p-8">
         <div className="w-24 h-24 mb-8 relative">
+          {/* Outer rotating ring */}
           <div className="absolute inset-0 border-4 border-primary/20 rounded-full" />
           <div className="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+          
+          {/* Inner pulsating icon */}
           <div className="absolute inset-0 flex items-center justify-center">
             <ShieldCheck className="w-10 h-10 text-primary animate-pulse" />
           </div>
         </div>
+        
         <h2 className="text-xl font-headline font-bold text-white tracking-[0.3em] uppercase animate-pulse">
           Loading MWR Vault...
         </h2>
-        <p className="mt-4 text-[10px] text-white/30 uppercase tracking-widest font-medium">
-          Establishing Secure Session
-        </p>
+        <div className="mt-6 flex flex-col items-center gap-2">
+          <p className="text-[10px] text-white/30 uppercase tracking-[0.2em] font-medium">
+            Establishing Secure Session
+          </p>
+          <div className="w-32 h-1 bg-white/5 rounded-full overflow-hidden">
+            <div className="h-full bg-primary/40 animate-[loading_2.5s_ease-in-out_infinite]" style={{ width: '40%' }} />
+          </div>
+        </div>
+
+        <style jsx>{`
+          @keyframes loading {
+            0% { transform: translateX(-100%); }
+            50% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+          }
+        `}</style>
       </main>
     );
   }
