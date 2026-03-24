@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -5,10 +6,10 @@ import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useFirestore, useCollection, useUser, useMemoFirebase } from '@/firebase';
-import { collection, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, doc, query, orderBy } from 'firebase/firestore';
 import { setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Key, Plus, Trash2, Clock, CheckCircle2, XCircle, ShieldCheck, Loader2 } from 'lucide-react';
+import { Key, Plus, Trash2, Clock, ShieldCheck, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 
@@ -28,8 +29,6 @@ export default function AdminDashboardPage() {
   const { data: passes, isLoading } = useCollection(passesQuery);
 
   useEffect(() => {
-    // Only redirect if explicitly not an admin. 
-    // isAdmin starts as null, so we wait for the check to finish.
     if (isAdmin === false) {
       router.push('/admin/login');
     }
@@ -66,21 +65,14 @@ export default function AdminDashboardPage() {
     deleteDocumentNonBlocking(passRef);
   };
 
-  // Show a loading screen while authentication is being verified
   if (isAdmin === null) {
     return (
       <div className="min-h-screen bg-mwr-dark flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
-          <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest animate-pulse">
-            Verifying Admin Session
-          </p>
-        </div>
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
       </div>
     );
   }
 
-  // Final safety check
   if (!isAdmin) return null;
 
   return (

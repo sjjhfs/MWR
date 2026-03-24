@@ -16,11 +16,11 @@ export default function StoragePage() {
   const { user } = useUser();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Define the media query only when the user is strictly authenticated to prevent permission race conditions
+  // Use the user's UID as a strict dependency to ensure auth handshake is fully complete
   const mediaQuery = useMemoFirebase(() => {
-    if (!db || !user) return null;
+    if (!db || !user?.uid) return null;
     return collectionGroup(db, 'media');
-  }, [db, user]);
+  }, [db, user?.uid]);
 
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
 
@@ -68,7 +68,7 @@ export default function StoragePage() {
             <AlertCircle className="h-5 w-5 text-amber-500" />
             <AlertTitle className="text-lg font-bold mb-1">Access Synchronizing</AlertTitle>
             <AlertDescription className="text-white/70">
-              Your storage statistics are currently synchronizing with the cloud. This is a normal part of the secure handshake.
+              Your storage statistics are currently synchronizing with the cloud secure engine.
             </AlertDescription>
           </Alert>
         )}
@@ -78,8 +78,7 @@ export default function StoragePage() {
             <AlertCircle className="h-5 w-5" />
             <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
             <AlertDescription className="text-white/70">
-              The daily free tier limit for Firestore has been reached. 
-              Existing metadata is cached, but new statistics will not update until your daily quota resets.
+              The daily free tier limit for Firestore has been reached. Existing metadata is cached.
             </AlertDescription>
           </Alert>
         )}

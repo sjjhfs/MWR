@@ -2,35 +2,29 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // --- GLOBAL HELPER FUNCTIONS ---
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
     // --- COLLECTION GROUP RULES ---
     // These must be defined at the top level to support collectionGroup() queries.
-    match /{path=**}/media/{documentId} {
-      allow read, list, get: if isSignedIn();
-      allow write, create, update, delete: if isSignedIn();
+    match /{path=**}/media/{mediaId} {
+      allow read, list: if request.auth != null;
+      allow write: if request.auth != null;
     }
 
     // --- PATH-BASED RULES ---
 
     // Top-level artists collection
     match /artists/{artistId} {
-      allow read, list, get: if isSignedIn();
-      allow write, create, update, delete: if isSignedIn();
+      allow read, list: if request.auth != null;
+      allow write: if request.auth != null;
 
       // Nested albums subcollection
       match /albums/{albumId} {
-        allow read, list, get: if isSignedIn();
-        allow write, create, update, delete: if isSignedIn();
+        allow read, list: if request.auth != null;
+        allow write: if request.auth != null;
 
-        // Specific path access for media documents (covered by CG rule but good for clarity)
+        // Specific path access for media documents
         match /media/{mediaId} {
-          allow read, list, get: if isSignedIn();
-          allow write, create, update, delete: if isSignedIn();
+          allow read, list: if request.auth != null;
+          allow write: if request.auth != null;
         }
       }
     }
@@ -39,13 +33,13 @@ service cloud.firestore {
     match /temporary_passes/{passId} {
       // Public read to allow PIN verification on lock screen
       allow get, list: if true; 
-      allow write: if isSignedIn();
+      allow write: if request.auth != null;
     }
 
     // Vault settings for personalization
     match /vault_settings/{settingId} {
-      allow read, list: if isSignedIn();
-      allow write: if isSignedIn();
+      allow read, list: if request.auth != null;
+      allow write: if request.auth != null;
     }
   }
 }
