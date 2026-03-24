@@ -20,9 +20,6 @@ const ADMIN_PIN = "[}|{}[\\\]abcd13254";
  */
 const PERMANENT_VAULT_PIN = "24689731";
 
-// Module-level variable to track if this is the first load of the JS environment
-let isInitialReload = true;
-
 export function useVaultAuth() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
@@ -56,17 +53,7 @@ export function useVaultAuth() {
   }, [auth]);
 
   useEffect(() => {
-    // Implementing "Lock on Reload"
-    // This only triggers when the entire JS environment is reset (hard refresh)
-    if (isInitialReload) {
-      localStorage.removeItem(AUTH_KEY);
-      localStorage.removeItem(ADMIN_KEY);
-      isInitialReload = false;
-      setIsAuthenticated(false);
-      setIsAdmin(false);
-      return;
-    }
-
+    // Check initial auth state from localStorage
     checkAuth();
 
     const handleStorageChange = (e: StorageEvent) => {
@@ -77,7 +64,7 @@ export function useVaultAuth() {
 
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [auth, checkAuth]);
+  }, [checkAuth]);
 
   const loginWithPin = async (pin: string) => {
     if (!db || !auth) return false;

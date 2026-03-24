@@ -20,12 +20,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('q') || '');
 
+  // Handle redirects when auth state changes
   useEffect(() => {
     if (isAuthenticated === false) {
-      router.push('/');
+      router.replace('/');
     }
   }, [isAuthenticated, router]);
 
+  // Handle search debouncing
   useEffect(() => {
     const handler = setTimeout(() => {
       const params = new URLSearchParams(searchParams);
@@ -42,6 +44,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && isUserLoading && !user);
 
+  // Show specific loader for auth synchronization
   if (isSyncingAuth) {
     return (
       <div className="flex min-h-screen bg-mwr-dark items-center justify-center">
@@ -60,14 +63,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Handle access denied / redirecting state gracefully instead of returning null (blank screen)
+  // Graceful handling of unauthenticated state while redirect happens
   if (isAuthenticated === false) {
     return (
       <div className="flex min-h-screen bg-mwr-dark items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <ShieldAlert className="w-8 h-8 text-destructive animate-bounce" />
           <p className="text-xs text-muted-foreground font-medium uppercase tracking-widest">
-            Session Expired. Locking Vault...
+            Security Check: Redirecting to Lock Screen...
           </p>
         </div>
       </div>
