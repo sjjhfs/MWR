@@ -44,10 +44,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && isUserLoading && !user);
 
-  // Show specific loader for auth synchronization
+  // Show specific transparent glass loader for auth synchronization
   if (isSyncingAuth) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-mwr-dark/80 backdrop-blur-md">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/10 backdrop-blur-md">
         <div className="flex flex-col items-center gap-6">
           <div className="relative">
             <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -56,7 +56,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="flex flex-col items-center gap-2">
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.4em] animate-pulse">
+            <p className="text-[10px] text-white/60 font-bold uppercase tracking-[0.4em] animate-pulse">
               Synchronizing Access
             </p>
             <div className="w-24 h-[1px] bg-white/5 overflow-hidden">
