@@ -1,11 +1,10 @@
-
 "use client";
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { AlbumCard } from '@/components/vault/AlbumCard';
 import { Button } from '@/components/ui/button';
-import { Plus, ArrowLeft, Loader2 } from 'lucide-react';
+import { Plus, ArrowLeft, Loader2, SearchX } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
@@ -13,8 +12,11 @@ import { doc, collection } from 'firebase/firestore';
 export default function ArtistDetailPage() {
   const { id } = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const db = useFirestore();
   
+  const searchQuery = searchParams.get('q')?.toLowerCase() || '';
+
   const artistRef = useMemoFirebase(() => {
     if (!db || !id) return null;
     return doc(db, 'artists', id as string);
@@ -27,6 +29,10 @@ export default function ArtistDetailPage() {
 
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
+
+  const filteredAlbums = albums?.filter(album => 
+    album.name.toLowerCase().includes(searchQuery)
+  );
 
   if (isArtistLoading) {
     return (
@@ -85,9 +91,25 @@ export default function ArtistDetailPage() {
               <Button variant="outline">Create First Album</Button>
             </AddAlbumDialog>
           </div>
+        ) : filteredAlbums && filteredAlbums.length === 0 ? (
+          <div className="h-[40vh] flex flex-col items-center justify-center text-center">
+            <SearchX className="w-12 h-12 text-white/10 mb-4" />
+            <p className="text-muted-foreground mb-4">No albums matching "{searchQuery}"</p>
+            <Button 
+              variant="link"
+              onClick={() => {
+                const params = new URLSearchParams(searchParams);
+                params.delete('q');
+                router.replace(`${window.location.pathname}?${params.toString()}`);
+              }}
+              className="text-primary font-bold uppercase tracking-widest text-xs"
+            >
+              Clear Filter
+            </Button>
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {albums.map((album) => (
+            {filteredAlbums?.map((album) => (
               <AlbumCard 
                 key={album.id} 
                 album={album} 

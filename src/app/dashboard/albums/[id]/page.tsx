@@ -5,7 +5,7 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw, Edit2 } from 'lucide-react';
+import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw, Edit2, SearchX } from 'lucide-react';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
@@ -55,6 +55,7 @@ export default function AlbumDetailPage() {
   const db = useFirestore();
   const { user } = useUser();
   const artistId = searchParams.get('artistId');
+  const searchQuery = searchParams.get('q')?.toLowerCase() || '';
 
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -79,6 +80,10 @@ export default function AlbumDetailPage() {
 
   const { data: albumMedia, isLoading: isMediaLoading } = useCollection(mediaQuery);
 
+  const filteredMedia = albumMedia?.filter(item => 
+    item.filename.toLowerCase().includes(searchQuery)
+  );
+
   const analyzeIndividual = useCallback(async (idx: number, preview: string, fileName: string) => {
     setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, status: 'analyzing' } : p));
     
@@ -96,7 +101,6 @@ export default function AlbumDetailPage() {
 
   const analyzeBatch = useCallback(async (items: PendingUpload[]) => {
     setIsAnalyzingBatch(true);
-    // Use up to 4 images for batch analysis to determine "Union Name"
     const mediaForBatch = items
       .filter(item => item.file.type.startsWith('image/'))
       .slice(0, 4)
@@ -439,9 +443,25 @@ export default function AlbumDetailPage() {
             <h3 className="text-lg md:text-xl font-bold mb-2 text-white">Empty Vault Album</h3>
             <p className="text-sm text-muted-foreground max-w-sm">Tap or drop outfit assets here to begin AI analysis.</p>
           </div>
+        ) : filteredMedia && filteredMedia.length === 0 ? (
+          <div className="h-[40vh] flex flex-col items-center justify-center text-center">
+            <SearchX className="w-12 h-12 text-white/10 mb-4" />
+            <p className="text-muted-foreground mb-4">No assets matching "{searchQuery}"</p>
+            <Button 
+              variant="link"
+              onClick={() => {
+                const params = new URLSearchParams(searchParams);
+                params.delete('q');
+                router.replace(`${window.location.pathname}?${params.toString()}`);
+              }}
+              className="text-primary font-bold uppercase tracking-widest text-xs"
+            >
+              Clear Filter
+            </Button>
+          </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6">
-            {albumMedia.map((item, index) => (
+            {filteredMedia?.map((item, index) => (
               <MediaCard 
                 key={item.id} 
                 media={item} 
@@ -457,7 +477,7 @@ export default function AlbumDetailPage() {
         <MediaViewer 
           isOpen={viewerIndex !== null}
           onClose={() => setViewerIndex(null)}
-          mediaList={albumMedia || []}
+          mediaList={filteredMedia || []}
           currentIndex={viewerIndex || 0}
           onIndexChange={setViewerIndex}
         />
