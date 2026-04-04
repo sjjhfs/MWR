@@ -1,6 +1,7 @@
+
 "use client";
 
-import { Trash2, Check, Eye, Maximize2, AlertCircle } from 'lucide-react';
+import { Trash2, Check, Eye, Maximize2, AlertCircle, Play } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -61,15 +62,30 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
   return (
     <>
       <div className="group relative aspect-square bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300">
-        <img 
-          src={media.url}
-          alt={media.filename}
-          className={cn("w-full h-full object-cover cursor-pointer", isTemporary && "opacity-40 grayscale")}
-          onClick={() => !isTemporary && onView(index)}
-          onError={(e) => {
-            e.currentTarget.src = "https://picsum.photos/seed/broken/800/800";
-          }}
-        />
+        {isVideo ? (
+          <div className="w-full h-full relative cursor-pointer" onClick={() => !isTemporary && onView(index)}>
+            <video 
+              src={media.url}
+              className={cn("w-full h-full object-cover", isTemporary && "opacity-40 grayscale")}
+              preload="metadata"
+              muted
+              playsInline
+            />
+            <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
+              <Play className="w-8 h-8 text-white opacity-60 group-hover:opacity-100 transition-opacity" />
+            </div>
+          </div>
+        ) : (
+          <img 
+            src={media.url}
+            alt={media.filename}
+            className={cn("w-full h-full object-cover cursor-pointer", isTemporary && "opacity-40 grayscale")}
+            onClick={() => !isTemporary && onView(index)}
+            onError={(e) => {
+              e.currentTarget.src = "https://picsum.photos/seed/broken/800/800";
+            }}
+          />
+        )}
         
         {isTemporary && (
           <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
