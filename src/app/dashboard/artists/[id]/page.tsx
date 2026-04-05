@@ -38,7 +38,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-type SortMode = 'name' | 'updated' | 'quantity';
+type SortMode = 'name' | 'added' | 'quantity';
 
 export default function ArtistDetailPage() {
   const { id } = useParams();
@@ -48,7 +48,7 @@ export default function ArtistDetailPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   
   const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('albums');
-  const [sortMode, setSortMode] = useState<SortMode>('updated');
+  const [sortMode, setSortMode] = useState<SortMode>('added');
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   
   const searchQuery = searchParams.get('q')?.toLowerCase() || '';
@@ -60,14 +60,13 @@ export default function ArtistDetailPage() {
 
   const albumsQuery = useMemoFirebase(() => {
     if (!db || !id || isAuthLoading || !user?.uid) return null;
-    return query(collection(db, 'artists', id as string, 'albums'), orderBy('updatedAt', 'desc'));
+    return query(collection(db, 'artists', id as string, 'albums'), orderBy('createdAt', 'desc'));
   }, [db, id, isAuthLoading, user?.uid]);
 
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
   const allMediaQuery = useMemoFirebase(() => {
-    // Hardened guard: Ensure auth is fully ready and user is defined before collectionGroup query
     if (!db || isAuthLoading || !user?.uid || viewMode !== 'gallery') return null;
     return query(collectionGroup(db, 'media'), orderBy('createdAt', 'desc'));
   }, [db, user?.uid, isAuthLoading, viewMode]);
@@ -86,12 +85,11 @@ export default function ArtistDetailPage() {
         result.sort((a, b) => a.name.localeCompare(b.name));
         break;
       case 'quantity':
-        // Sort from Alot to Little (Descending)
         result.sort((a, b) => (Number(b.mediaCount) || 0) - (Number(a.mediaCount) || 0));
         break;
-      case 'updated':
+      case 'added':
       default:
-        result.sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
+        result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         break;
     }
 
@@ -133,7 +131,7 @@ export default function ArtistDetailPage() {
 
   const getSortIcon = () => {
     switch(sortMode) {
-      case 'updated': return <Clock className="w-4 h-4" />;
+      case 'added': return <Clock className="w-4 h-4" />;
       case 'quantity': return <Hash className="w-4 h-4" />;
       case 'name':
       default: return <SortAsc className="w-4 h-4" />;
@@ -144,7 +142,7 @@ export default function ArtistDetailPage() {
     switch(sortMode) {
       case 'name': return 'Alphabetical (A-Z)';
       case 'quantity': return 'File Quantity (Most First)';
-      case 'updated': return 'Recently Modified';
+      case 'added': return 'Recently Added';
       default: return 'Sort Albums';
     }
   };
@@ -204,9 +202,9 @@ export default function ArtistDetailPage() {
                     </TooltipContent>
                   </Tooltip>
                   <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white min-w-[180px]">
-                    <DropdownMenuItem onClick={() => setSortMode('updated')} className="gap-2 focus:bg-primary/20">
+                    <DropdownMenuItem onClick={() => setSortMode('added')} className="gap-2 focus:bg-primary/20">
                       <Clock className="w-4 h-4" />
-                      Date Modified
+                      Date Added
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setSortMode('name')} className="gap-2 focus:bg-primary/20">
                       <SortAsc className="w-4 h-4" />
