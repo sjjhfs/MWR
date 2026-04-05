@@ -24,6 +24,10 @@
           "type": "string",
           "description": "Timestamp when the artist record was created.",
           "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       },
       "required": [
@@ -55,9 +59,17 @@
           "description": "URL to the image used as the album's cover.",
           "format": "uri"
         },
+        "mediaCount": {
+          "type": "number",
+          "description": "The number of media items in this album."
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp when the album record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
           "format": "date-time"
         }
       },

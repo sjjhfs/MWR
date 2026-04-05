@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -6,12 +7,12 @@ import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw, Edit2, SearchX } from 'lucide-react';
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
 import { Input } from '@/components/ui/input';
 import { useCollection, useFirestore, useMemoFirebase, useDoc, useUser } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
+import { doc, collection, increment } from 'firebase/firestore';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
 import { RenameAlbumDialog } from '@/components/vault/RenameAlbumDialog';
@@ -201,6 +202,7 @@ export default function AlbumDetailPage() {
   const handleSaveUploads = () => {
     if (!db || !artistId || !id) return;
     const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
+    const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
 
     pendingUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
@@ -220,7 +222,6 @@ export default function AlbumDetailPage() {
       addDocumentNonBlocking(mediaCol, mediaData);
 
       if (index === 0 && (!albumData?.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
-        const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
         updateDocumentNonBlocking(albumRef, {
           coverMediaId: mediaId,
           coverUrl: item.preview,
@@ -235,6 +236,12 @@ export default function AlbumDetailPage() {
       }
     });
     
+    // Update album count and timestamp
+    updateDocumentNonBlocking(albumRef, {
+      mediaCount: increment(pendingUploads.length),
+      updatedAt: new Date().toISOString()
+    });
+
     setPendingUploads([]);
     setIsUploading(false);
   };

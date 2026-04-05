@@ -3,7 +3,7 @@
 
 import { Trash2, Check, Eye, Maximize2, AlertCircle, Play } from 'lucide-react';
 import { useFirestore } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { doc, increment } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import {
   AlertDialog,
@@ -32,13 +32,18 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
   const db = useFirestore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
-  // We need to resolve the full path if artistId isn't provided (e.g. in Gallery Mode)
-  // In our schema, we'd ideally have the full path or artistId stored, 
-  // but for now we fallback to the known schema if artistId is missing.
   const handleDelete = () => {
     if (db && artistId) {
       const mediaRef = doc(db, 'artists', artistId, 'albums', media.albumId, 'media', media.id);
+      const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
+      
       deleteDocumentNonBlocking(mediaRef);
+      
+      // Update album count and timestamp
+      updateDocumentNonBlocking(albumRef, {
+        mediaCount: increment(-1),
+        updatedAt: new Date().toISOString()
+      });
     }
   };
 

@@ -7,13 +7,34 @@ import { AlbumCard } from '@/components/vault/AlbumCard';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
-import { Plus, ArrowLeft, Loader2, SearchX, LayoutGrid, Images, ChevronRight, Calendar, Layout } from 'lucide-react';
+import { 
+  Plus, 
+  ArrowLeft, 
+  Loader2, 
+  SearchX, 
+  LayoutGrid, 
+  Images, 
+  ChevronRight, 
+  Calendar, 
+  SortAsc,
+  Clock,
+  Hash,
+  ChevronDown
+} from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, query, orderBy, collectionGroup } from 'firebase/firestore';
 import { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+
+type SortMode = 'name' | 'updated' | 'quantity';
 
 export default function ArtistDetailPage() {
   const { id } = useParams();
@@ -23,6 +44,7 @@ export default function ArtistDetailPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   
   const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('albums');
+  const [sortMode, setSortMode] = useState<SortMode>('updated');
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   
   const searchQuery = searchParams.get('q')?.toLowerCase() || '';
@@ -34,7 +56,8 @@ export default function ArtistDetailPage() {
 
   const albumsQuery = useMemoFirebase(() => {
     if (!db || !id) return null;
-    return query(collection(db, 'artists', id as string, 'albums'), orderBy('createdAt', 'desc'));
+    // We fetch all and sort in-memory for the various modes
+    return query(collection(db, 'artists', id as string, 'albums'), orderBy('updatedAt', 'desc'));
   }, [db, id]);
 
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
@@ -47,9 +70,28 @@ export default function ArtistDetailPage() {
 
   const { data: allMedia, isLoading: isMediaLoading } = useCollection(allMediaQuery);
 
-  const filteredAlbums = albums?.filter(album => 
-    album.name.toLowerCase().includes(searchQuery)
-  );
+  const sortedAlbums = useMemo(() => {
+    if (!albums) return [];
+    
+    let result = [...albums].filter(album => 
+      album.name.toLowerCase().includes(searchQuery)
+    );
+
+    switch (sortMode) {
+      case 'name':
+        result.sort((a, b) => a.name.localeCompare(b.name));
+        break;
+      case 'quantity':
+        result.sort((a, b) => (b.mediaCount || 0) - (a.mediaCount || 0));
+        break;
+      case 'updated':
+      default:
+        result.sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime());
+        break;
+    }
+
+    return result;
+  }, [albums, sortMode, searchQuery]);
 
   const galleryData = useMemo(() => {
     if (!allMedia || !albums || viewMode !== 'gallery') return [];
@@ -83,6 +125,15 @@ export default function ArtistDetailPage() {
   }, [galleryData]);
 
   const isLoading = isArtistLoading || (viewMode === 'albums' ? isAlbumsLoading : isMediaLoading);
+
+  const getSortLabel = () => {
+    switch(sortMode) {
+      case 'name': return 'A - Z';
+      case 'quantity': return 'Quantity';
+      case 'updated': return 'Recent';
+      default: return 'Sort';
+    }
+  };
 
   if (isArtistLoading) {
     return (
@@ -123,6 +174,32 @@ export default function ArtistDetailPage() {
           </div>
 
           <div className="ml-auto flex items-center gap-3">
+            {viewMode === 'albums' && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="h-10 px-4 bg-white/5 border border-white/5 hover:bg-white/10 text-white/60 gap-2">
+                    <SortAsc className="w-4 h-4" />
+                    <span className="text-[10px] font-bold uppercase tracking-widest">{getSortLabel()}</span>
+                    <ChevronDown className="w-3 h-3 opacity-30" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white min-w-[160px]">
+                  <DropdownMenuItem onClick={() => setSortMode('updated')} className="gap-2 focus:bg-primary/20">
+                    <Clock className="w-4 h-4" />
+                    Date Modified
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSortMode('name')} className="gap-2 focus:bg-primary/20">
+                    <SortAsc className="w-4 h-4" />
+                    Alphabetical (A-Z)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSortMode('quantity')} className="gap-2 focus:bg-primary/20">
+                    <Hash className="w-4 h-4" />
+                    File Quantity
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
             <div className="flex bg-white/5 p-1 rounded-xl border border-white/5">
               <Button
                 variant="ghost"
@@ -178,7 +255,7 @@ export default function ArtistDetailPage() {
                 <Button variant="outline">Create First Album</Button>
               </AddAlbumDialog>
             </div>
-          ) : filteredAlbums && filteredAlbums.length === 0 ? (
+          ) : sortedAlbums && sortedAlbums.length === 0 ? (
             <div className="h-[40vh] flex flex-col items-center justify-center text-center">
               <SearchX className="w-12 h-12 text-white/10 mb-4" />
               <p className="text-muted-foreground mb-4">No albums matching "{searchQuery}"</p>
@@ -196,7 +273,7 @@ export default function ArtistDetailPage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
-              {filteredAlbums?.map((album) => (
+              {sortedAlbums?.map((album) => (
                 <AlbumCard 
                   key={album.id} 
                   album={album} 
