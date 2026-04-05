@@ -18,8 +18,7 @@ import {
   Calendar, 
   SortAsc,
   Clock,
-  Hash,
-  ChevronDown
+  Hash
 } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -87,7 +86,8 @@ export default function ArtistDetailPage() {
         result.sort((a, b) => a.name.localeCompare(b.name));
         break;
       case 'quantity':
-        result.sort((a, b) => (b.mediaCount || 0) - (a.mediaCount || 0));
+        // Sort from Alot to Little (Descending)
+        result.sort((a, b) => (Number(b.mediaCount) || 0) - (Number(a.mediaCount) || 0));
         break;
       case 'updated':
       default:
@@ -142,10 +142,10 @@ export default function ArtistDetailPage() {
 
   const getSortLabel = () => {
     switch(sortMode) {
-      case 'name': return 'A - Z';
-      case 'quantity': return 'Quantity';
-      case 'updated': return 'Recent';
-      default: return 'Sort';
+      case 'name': return 'Alphabetical (A-Z)';
+      case 'quantity': return 'File Quantity (Most First)';
+      case 'updated': return 'Recently Modified';
+      default: return 'Sort Albums';
     }
   };
 
@@ -203,7 +203,7 @@ export default function ArtistDetailPage() {
                       <p>Sort: {getSortLabel()}</p>
                     </TooltipContent>
                   </Tooltip>
-                  <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white min-w-[160px]">
+                  <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white min-w-[180px]">
                     <DropdownMenuItem onClick={() => setSortMode('updated')} className="gap-2 focus:bg-primary/20">
                       <Clock className="w-4 h-4" />
                       Date Modified
@@ -214,7 +214,7 @@ export default function ArtistDetailPage() {
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setSortMode('quantity')} className="gap-2 focus:bg-primary/20">
                       <Hash className="w-4 h-4" />
-                      File Quantity
+                      File Quantity (Alot to Little)
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
