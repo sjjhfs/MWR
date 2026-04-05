@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from 'react';
@@ -6,7 +5,7 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { ArtistCard } from '@/components/vault/ArtistCard';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
-import { Plus, Loader2, LayoutGrid, Images, ChevronRight, Calendar } from 'lucide-react';
+import { Plus, Loader2, LayoutGrid, Images, ChevronRight, Calendar, AlertCircle } from 'lucide-react';
 import { AddArtistDialog } from '@/components/vault/AddArtistDialog';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, collectionGroup, query, orderBy } from 'firebase/firestore';
@@ -14,6 +13,7 @@ import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 export default function Dashboard() {
   const db = useFirestore();
@@ -29,7 +29,7 @@ export default function Dashboard() {
     return query(collection(db, 'artists'), orderBy('createdAt', 'desc'));
   }, [db, user]);
 
-  const { data: artists, isLoading: isArtistsLoading } = useCollection(artistsQuery);
+  const { data: artists, isLoading: isArtistsLoading, error: artistsError } = useCollection(artistsQuery);
 
   // Gallery View Data
   const allMediaQuery = useMemoFirebase(() => {
@@ -42,8 +42,13 @@ export default function Dashboard() {
     return query(collectionGroup(db, 'albums'), orderBy('createdAt', 'desc'));
   }, [db, user, viewMode]);
 
-  const { data: allMedia, isLoading: isMediaLoading } = useCollection(allMediaQuery);
-  const { data: allAlbums, isLoading: isAlbumsLoading } = useCollection(allAlbumsQuery);
+  const { data: allMedia, isLoading: isMediaLoading, error: mediaError } = useCollection(allMediaQuery);
+  const { data: allAlbums, isLoading: isAlbumsLoading, error: albumsError } = useCollection(allAlbumsQuery);
+
+  const isQuotaExceeded = 
+    (artistsError as any)?.code === 'resource-exhausted' || 
+    (mediaError as any)?.code === 'resource-exhausted' || 
+    (albumsError as any)?.code === 'resource-exhausted';
 
   // Filtering and Grouping
   const filteredArtists = artists?.filter(artist => 
@@ -88,6 +93,16 @@ export default function Dashboard() {
   return (
     <DashboardLayout>
       <div className="space-y-6 md:space-y-8">
+        {isQuotaExceeded && (
+          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-3xl p-6 mb-8">
+            <AlertCircle className="h-5 w-5" />
+            <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
+            <AlertDescription className="text-white/70">
+              The daily free tier limit for Firestore has been reached. Some assets may not appear until the quota resets.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {/* Mode Toggle Header */}
         <div className="flex items-center justify-between">
           <div className="space-y-1">

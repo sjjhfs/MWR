@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -83,7 +82,7 @@ export function useCollection<T = any>(
         (err: FirestoreError) => {
           if (!isSubscribed) return;
           
-          // Stop retrying if quota is exhausted
+          // Stop retrying if quota is exhausted to prevent infinite loops that eat more quota
           if (err.code === 'resource-exhausted') {
             console.warn('Firestore Quota Exceeded. Real-time updates paused.');
             setError(err);
