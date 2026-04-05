@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -60,15 +59,16 @@ export default function ArtistDetailPage() {
   }, [db, id]);
 
   const albumsQuery = useMemoFirebase(() => {
-    if (!db || !id) return null;
+    if (!db || !id || isAuthLoading || !user?.uid) return null;
     return query(collection(db, 'artists', id as string, 'albums'), orderBy('updatedAt', 'desc'));
-  }, [db, id]);
+  }, [db, id, isAuthLoading, user?.uid]);
 
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
   const allMediaQuery = useMemoFirebase(() => {
-    if (!db || !user?.uid || isAuthLoading || viewMode !== 'gallery') return null;
+    // Hardened guard: Ensure auth is fully ready and user is defined before collectionGroup query
+    if (!db || isAuthLoading || !user?.uid || viewMode !== 'gallery') return null;
     return query(collectionGroup(db, 'media'), orderBy('createdAt', 'desc'));
   }, [db, user?.uid, isAuthLoading, viewMode]);
 

@@ -17,7 +17,8 @@ export default function StoragePage() {
 
   // Hardened query initialization: Wait until user session is definitively loaded
   const mediaQuery = useMemoFirebase(() => {
-    if (!db || !user?.uid || isUserLoading) return null;
+    // Check for user.uid explicitly before firing collectionGroup query
+    if (!db || isUserLoading || !user?.uid) return null;
     return collectionGroup(db, 'media');
   }, [db, user?.uid, isUserLoading]);
 
