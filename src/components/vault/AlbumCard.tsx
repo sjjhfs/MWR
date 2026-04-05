@@ -29,10 +29,9 @@ import { cn } from '@/lib/utils';
 
 interface AlbumCardProps {
   album: any;
-  minimalist?: boolean;
 }
 
-export function AlbumCard({ album, minimalist = false }: AlbumCardProps) {
+export function AlbumCard({ album }: AlbumCardProps) {
   const db = useFirestore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
@@ -54,72 +53,6 @@ export function AlbumCard({ album, minimalist = false }: AlbumCardProps) {
       deleteDocumentNonBlocking(albumRef);
     }
   };
-
-  if (minimalist) {
-    return (
-      <>
-        <div className="group relative aspect-[3/4] bg-mwr-card overflow-hidden hover:z-10 transition-all duration-300">
-          <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`} className="block w-full h-full">
-            <Image 
-              src={coverImage}
-              alt={album.name}
-              fill
-              loading="lazy"
-              className="object-cover transition-transform duration-700 group-hover:scale-110"
-              sizes="(max-width: 768px) 50vw, 16vw"
-              data-ai-hint="minimal album thumbnail"
-            />
-            <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-300" />
-            
-            {isVideoAlbum && (
-              <div className="absolute top-2 right-2 p-1 bg-black/40 backdrop-blur-md rounded-md text-white/80">
-                <Video className="w-3 h-3" />
-              </div>
-            )}
-          </Link>
-          
-          <div className="absolute bottom-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="p-1 text-white/60 hover:text-white bg-black/60 rounded-md backdrop-blur-sm border border-white/5">
-                  <MoreVertical className="w-3.5 h-3.5" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">
-                <DropdownMenuItem onClick={() => setShowRenameDialog(true)} className="gap-2">
-                  <Edit2 className="w-3.5 h-3.5" />
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setShowDeleteDialog(true)} className="gap-2 text-destructive">
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-
-        <RenameAlbumDialog 
-          open={showRenameDialog} 
-          onOpenChange={setShowRenameDialog} 
-          album={album} 
-        />
-
-        <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-          <AlertDialogContent className="bg-mwr-card border-white/10">
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete album?</AlertDialogTitle>
-              <AlertDialogDescription>This removes <b>{album.name}</b> and all its contents.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="bg-white/5 border-white/10">Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </>
-    );
-  }
 
   return (
     <>

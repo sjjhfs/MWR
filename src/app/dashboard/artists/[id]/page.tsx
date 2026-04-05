@@ -7,7 +7,7 @@ import { AlbumCard } from '@/components/vault/AlbumCard';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
-import { Plus, ArrowLeft, Loader2, SearchX, LayoutGrid, Square, Images, ChevronRight, Calendar, Columns2, Layout } from 'lucide-react';
+import { Plus, ArrowLeft, Loader2, SearchX, LayoutGrid, Images, ChevronRight, Calendar, Layout } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, query, orderBy, collectionGroup } from 'firebase/firestore';
@@ -23,7 +23,6 @@ export default function ArtistDetailPage() {
   const { user, isUserLoading: isAuthLoading } = useUser();
   
   const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('albums');
-  const [isMinimalist, setIsMinimalist] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   
   const searchQuery = searchParams.get('q')?.toLowerCase() || '';
@@ -153,21 +152,6 @@ export default function ArtistDetailPage() {
 
             {viewMode === 'albums' && (
               <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsMinimalist(!isMinimalist)}
-                  className={cn(
-                    "w-10 h-10 rounded-xl transition-all border",
-                    isMinimalist 
-                      ? "bg-primary/20 border-primary/50 text-primary" 
-                      : "bg-white/5 border-white/10 text-white/40 hover:text-white"
-                  )}
-                  title={isMinimalist ? "Normal View" : "Minimalist Mode"}
-                >
-                  {isMinimalist ? <Columns2 className="w-5 h-5" /> : <Layout className="w-5 h-5" />}
-                </Button>
-                
                 <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
                   <Button 
                     className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold gap-2 h-10 px-6 rounded-xl"
@@ -211,19 +195,11 @@ export default function ArtistDetailPage() {
               </Button>
             </div>
           ) : (
-            <div 
-              className={cn(
-                "grid transition-all duration-300",
-                isMinimalist 
-                  ? "grid-cols-2 lg:grid-cols-6 gap-1" 
-                  : "grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6"
-              )}
-            >
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
               {filteredAlbums?.map((album) => (
                 <AlbumCard 
                   key={album.id} 
                   album={album} 
-                  minimalist={isMinimalist}
                 />
               ))}
             </div>
