@@ -58,7 +58,7 @@ export function AlbumCard({ album, minimalist = false }: AlbumCardProps) {
   if (minimalist) {
     return (
       <>
-        <div className="group relative aspect-square bg-mwr-card overflow-hidden hover:z-10 transition-transform duration-300">
+        <div className="group relative aspect-[3/4] bg-mwr-card overflow-hidden hover:z-10 transition-all duration-300">
           <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`} className="block w-full h-full">
             <Image 
               src={coverImage}
@@ -72,8 +72,8 @@ export function AlbumCard({ album, minimalist = false }: AlbumCardProps) {
             <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-300" />
             
             {isVideoAlbum && (
-              <div className="absolute top-2 right-2 p-1.5 bg-black/40 backdrop-blur-md rounded-lg text-white/80">
-                <Video className="w-3.5 h-3.5" />
+              <div className="absolute top-2 right-2 p-1 bg-black/40 backdrop-blur-md rounded-md text-white/80">
+                <Video className="w-3 h-3" />
               </div>
             )}
           </Link>
@@ -81,7 +81,7 @@ export function AlbumCard({ album, minimalist = false }: AlbumCardProps) {
           <div className="absolute bottom-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="p-1 text-white/60 hover:text-white bg-black/40 rounded-md backdrop-blur-sm">
+                <button className="p-1 text-white/60 hover:text-white bg-black/60 rounded-md backdrop-blur-sm border border-white/5">
                   <MoreVertical className="w-3.5 h-3.5" />
                 </button>
               </DropdownMenuTrigger>
@@ -123,9 +123,9 @@ export function AlbumCard({ album, minimalist = false }: AlbumCardProps) {
 
   return (
     <>
-      <div className="group bg-mwr-card rounded-2xl border border-white/5 hover:border-secondary/50 transition-all duration-300 relative">
-        <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`} className="block p-3">
-          <div className="relative aspect-square rounded-xl overflow-hidden mb-4">
+      <div className="group bg-mwr-card rounded-2xl border border-white/5 hover:border-secondary/50 transition-all duration-300 relative shadow-xl overflow-hidden">
+        <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`} className="block p-4">
+          <div className="relative aspect-square rounded-xl overflow-hidden mb-4 shadow-2xl">
             <Image 
               src={coverImage}
               alt={album.name}
@@ -145,22 +145,22 @@ export function AlbumCard({ album, minimalist = false }: AlbumCardProps) {
           
           <div className="flex items-start justify-between">
             <div className="flex-1 min-w-0 pr-2">
-              <h3 className="text-lg font-bold text-white truncate group-hover:text-secondary transition-colors">
+              <h3 className="text-xl font-bold text-white truncate group-hover:text-secondary transition-colors">
                 {album.name}
               </h3>
-              <div className="flex items-center gap-2 text-white/50 text-xs mt-1">
-                <ImageIcon className="w-3 h-3" />
-                <span>{albumMediaCount} {albumMediaCount === 1 ? 'File' : 'Files'}</span>
+              <div className="flex items-center gap-2 text-white/50 text-xs mt-2">
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span className="font-medium tracking-wide uppercase">{albumMediaCount} {albumMediaCount === 1 ? 'File' : 'Files'}</span>
               </div>
             </div>
           </div>
         </Link>
         
-        <div className="absolute bottom-3 right-3">
+        <div className="absolute bottom-4 right-4">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="p-2 text-white/40 hover:text-white transition-colors">
-                <MoreVertical className="w-4 h-4" />
+              <button className="p-2 text-white/40 hover:text-white transition-colors bg-white/5 rounded-xl hover:bg-white/10">
+                <MoreVertical className="w-5 h-5" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">

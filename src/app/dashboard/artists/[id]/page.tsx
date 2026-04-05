@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -6,7 +7,7 @@ import { AlbumCard } from '@/components/vault/AlbumCard';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
-import { Plus, ArrowLeft, Loader2, SearchX, LayoutGrid, Square, Images, ChevronRight, Calendar } from 'lucide-react';
+import { Plus, ArrowLeft, Loader2, SearchX, LayoutGrid, Square, Images, ChevronRight, Calendar, Columns2, Layout } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, query, orderBy, collectionGroup } from 'firebase/firestore';
@@ -40,7 +41,6 @@ export default function ArtistDetailPage() {
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
-  // Gallery View Data for this specific Artist - Wait for stable Auth
   const allMediaQuery = useMemoFirebase(() => {
     if (!db || !user?.uid || isAuthLoading || viewMode !== 'gallery') return null;
     return query(collectionGroup(db, 'media'), orderBy('createdAt', 'desc'));
@@ -52,7 +52,6 @@ export default function ArtistDetailPage() {
     album.name.toLowerCase().includes(searchQuery)
   );
 
-  // Filter and group gallery media specifically for this artist's albums
   const galleryData = useMemo(() => {
     if (!allMedia || !albums || viewMode !== 'gallery') return [];
     
@@ -116,7 +115,7 @@ export default function ArtistDetailPage() {
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <div className={cn("transition-opacity duration-300", isMinimalist ? "opacity-40" : "opacity-100")}>
+            <div>
               <h1 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tight">{artist.name}</h1>
               <p className="text-muted-foreground text-sm uppercase tracking-widest font-bold mt-1">
                 {viewMode === 'albums' ? `${albums?.length || 0} Albums` : `${flatGalleryMedia.length} Assets`}
@@ -124,7 +123,7 @@ export default function ArtistDetailPage() {
             </div>
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-3">
             <div className="flex bg-white/5 p-1 rounded-xl border border-white/5">
               <Button
                 variant="ghost"
@@ -153,18 +152,20 @@ export default function ArtistDetailPage() {
             </div>
 
             {viewMode === 'albums' && (
-              <>
+              <div className="flex items-center gap-2">
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setIsMinimalist(!isMinimalist)}
                   className={cn(
-                    "w-10 h-10 rounded-full transition-all border border-transparent",
-                    isMinimalist ? "text-primary bg-primary/10 border-primary/20" : "text-white/40 hover:text-white"
+                    "w-10 h-10 rounded-xl transition-all border",
+                    isMinimalist 
+                      ? "bg-primary/20 border-primary/50 text-primary" 
+                      : "bg-white/5 border-white/10 text-white/40 hover:text-white"
                   )}
-                  title={isMinimalist ? "Standard View" : "Minimalist Mode"}
+                  title={isMinimalist ? "Normal View" : "Minimalist Mode"}
                 >
-                  {isMinimalist ? <Square className="w-5 h-5" /> : <LayoutGrid className="w-5 h-5" />}
+                  {isMinimalist ? <Columns2 className="w-5 h-5" /> : <Layout className="w-5 h-5" />}
                 </Button>
                 
                 <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
@@ -175,7 +176,7 @@ export default function ArtistDetailPage() {
                     <span className="hidden sm:inline">Add Album</span>
                   </Button>
                 </AddAlbumDialog>
-              </>
+              </div>
             )}
           </div>
         </div>
@@ -212,10 +213,10 @@ export default function ArtistDetailPage() {
           ) : (
             <div 
               className={cn(
-                "grid transition-all duration-500",
+                "grid transition-all duration-300",
                 isMinimalist 
                   ? "grid-cols-2 lg:grid-cols-6 gap-1" 
-                  : "grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-2 md:gap-4"
+                  : "grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6"
               )}
             >
               {filteredAlbums?.map((album) => (
