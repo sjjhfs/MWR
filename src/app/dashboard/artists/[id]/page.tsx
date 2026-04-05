@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -20,7 +19,7 @@ export default function ArtistDetailPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const db = useFirestore();
-  const { user } = useUser();
+  const { user, isUserLoading: isAuthLoading } = useUser();
   
   const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('albums');
   const [isMinimalist, setIsMinimalist] = useState(false);
@@ -41,11 +40,11 @@ export default function ArtistDetailPage() {
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
-  // Gallery View Data for this specific Artist
+  // Gallery View Data for this specific Artist - Wait for stable Auth
   const allMediaQuery = useMemoFirebase(() => {
-    if (!db || !user || viewMode !== 'gallery') return null;
+    if (!db || !user?.uid || isAuthLoading || viewMode !== 'gallery') return null;
     return query(collectionGroup(db, 'media'), orderBy('createdAt', 'desc'));
-  }, [db, user, viewMode]);
+  }, [db, user?.uid, isAuthLoading, viewMode]);
 
   const { data: allMedia, isLoading: isMediaLoading } = useCollection(allMediaQuery);
 
@@ -58,7 +57,6 @@ export default function ArtistDetailPage() {
     if (!allMedia || !albums || viewMode !== 'gallery') return [];
     
     const artistAlbumIds = new Set(albums.map(a => a.id));
-    const albumMap = new Map(albums.map(a => [a.id, a]));
     
     const groups: Record<string, any[]> = {};
     allMedia.forEach(item => {
@@ -127,7 +125,6 @@ export default function ArtistDetailPage() {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            {/* View Mode Toggle */}
             <div className="flex bg-white/5 p-1 rounded-xl border border-white/5">
               <Button
                 variant="ghost"
@@ -155,7 +152,6 @@ export default function ArtistDetailPage() {
               </Button>
             </div>
 
-            {/* Visual Toggles */}
             {viewMode === 'albums' && (
               <>
                 <Button
@@ -189,7 +185,6 @@ export default function ArtistDetailPage() {
             <Loader2 className="w-6 h-6 text-primary animate-spin" />
           </div>
         ) : viewMode === 'albums' ? (
-          /* Album Grid View */
           !albums || albums.length === 0 ? (
             <div className="h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center">
               <h3 className="text-xl font-bold mb-2 text-white">Empty Gallery</h3>
@@ -233,7 +228,6 @@ export default function ArtistDetailPage() {
             </div>
           )
         ) : (
-          /* Artist Gallery View */
           <div className="space-y-12">
             {galleryData.length === 0 ? (
               <div className="h-[40vh] flex flex-col items-center justify-center text-center border-2 border-dashed border-white/5 rounded-3xl">
