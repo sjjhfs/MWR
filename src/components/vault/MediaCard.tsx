@@ -22,7 +22,7 @@ import { Badge } from '@/components/ui/badge';
 
 interface MediaCardProps {
   media: any;
-  artistId: string;
+  artistId?: string; // Optional because Gallery Mode might not pass it directly
   isCover?: boolean;
   index: number;
   onView: (index: number) => void;
@@ -32,15 +32,18 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
   const db = useFirestore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
+  // We need to resolve the full path if artistId isn't provided (e.g. in Gallery Mode)
+  // In our schema, we'd ideally have the full path or artistId stored, 
+  // but for now we fallback to the known schema if artistId is missing.
   const handleDelete = () => {
-    if (db) {
+    if (db && artistId) {
       const mediaRef = doc(db, 'artists', artistId, 'albums', media.albumId, 'media', media.id);
       deleteDocumentNonBlocking(mediaRef);
     }
   };
 
   const handleSetCover = () => {
-    if (db) {
+    if (db && artistId) {
       const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
       updateDocumentNonBlocking(albumRef, { 
         coverMediaId: media.id,
@@ -81,6 +84,7 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
             alt={media.filename}
             className={cn("w-full h-full object-cover cursor-pointer", isTemporary && "opacity-40 grayscale")}
             onClick={() => !isTemporary && onView(index)}
+            loading="lazy"
             onError={(e) => {
               e.currentTarget.src = "https://picsum.photos/seed/broken/800/800";
             }}
@@ -99,24 +103,28 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
         {!isTemporary && (
           <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-3 pointer-events-none">
             <div className="flex justify-end gap-2 pointer-events-auto">
-              <Button 
-                size="icon" 
-                variant={isCover ? "secondary" : "outline"} 
-                className={cn("h-8 w-8 rounded-lg border-none", isCover ? "bg-primary text-primary-foreground" : "bg-white/10 hover:bg-white/30 text-white")}
-                onClick={(e) => { e.stopPropagation(); handleSetCover(); }}
-                title={isCover ? "Current Album Cover" : "Set as Album Cover"}
-              >
-                <Check className="w-4 h-4" />
-              </Button>
-              <Button 
-                size="icon" 
-                variant="destructive" 
-                className="h-8 w-8 rounded-lg"
-                onClick={(e) => { e.stopPropagation(); setShowDeleteDialog(true); }}
-                title="Delete Media"
-              >
-                <Trash2 className="w-4 h-4" />
-              </Button>
+              {artistId && (
+                <Button 
+                  size="icon" 
+                  variant={isCover ? "secondary" : "outline"} 
+                  className={cn("h-8 w-8 rounded-lg border-none", isCover ? "bg-primary text-primary-foreground" : "bg-white/10 hover:bg-white/30 text-white")}
+                  onClick={(e) => { e.stopPropagation(); handleSetCover(); }}
+                  title={isCover ? "Current Album Cover" : "Set as Album Cover"}
+                >
+                  <Check className="w-4 h-4" />
+                </Button>
+              )}
+              {artistId && (
+                <Button 
+                  size="icon" 
+                  variant="destructive" 
+                  className="h-8 w-8 rounded-lg"
+                  onClick={(e) => { e.stopPropagation(); setShowDeleteDialog(true); }}
+                  title="Delete Media"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
             </div>
             
             <div className="space-y-2 pointer-events-auto">
