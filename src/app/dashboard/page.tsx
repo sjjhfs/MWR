@@ -46,9 +46,6 @@ export default function Dashboard() {
 
         <div className="flex flex-col space-y-1">
           <h2 className="text-2xl font-headline font-bold text-white tracking-tight">Artist Registry</h2>
-          <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">
-            {artists?.length || 0} Entities Total
-          </p>
         </div>
 
         {isArtistsLoading ? (
