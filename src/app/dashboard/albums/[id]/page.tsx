@@ -6,7 +6,7 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw, Edit2, SearchX } from 'lucide-react';
+import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, Wand2, RotateCcw, Edit2, SearchX, AlertTriangle } from 'lucide-react';
 import { useState, useRef, useCallback } from 'react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { suggestAlbumName } from '@/ai/flows/suggest-album-name-flow';
@@ -21,10 +21,14 @@ import { cn } from '@/lib/utils';
 interface PendingUpload {
   file: File;
   preview: string;
+  thumbnail: string;
   suggestedName: string;
   manualName: string;
   status: 'pending' | 'analyzing' | 'ready';
+  isTooLarge: boolean;
 }
+
+const MAX_FIRESTORE_SIZE = 1000000; // ~1MB Limit
 
 async function compressImage(dataUrl: string, maxWidth = 1000, quality = 0.6): Promise<string> {
   return new Promise((resolve) => {
@@ -44,7 +48,38 @@ async function compressImage(dataUrl: string, maxWidth = 1000, quality = 0.6): P
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL('image/jpeg', quality));
+      resolve(canvas.toWav ? canvas.toDataURL('image/jpeg', quality) : canvas.toDataURL('image/jpeg', quality));
+    };
+  });
+}
+
+async function generateVideoThumbnail(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    video.preload = 'metadata';
+    video.muted = true;
+    video.playsInline = true;
+    video.src = url;
+    
+    video.onloadedmetadata = () => {
+      video.currentTime = 1; // Seek to 1 second
+    };
+
+    video.onseeked = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const thumbnail = canvas.toDataURL('image/jpeg', 0.5);
+      URL.revokeObjectURL(url);
+      resolve(thumbnail);
+    };
+
+    video.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve('');
     };
   });
 }
@@ -103,7 +138,7 @@ export default function AlbumDetailPage() {
   const analyzeBatch = useCallback(async (items: PendingUpload[]) => {
     setIsAnalyzingBatch(true);
     const mediaForBatch = items
-      .filter(item => item.file.type.startsWith('image/'))
+      .filter(item => item.file.type.startsWith('image/') && !item.isTooLarge)
       .slice(0, 4)
       .map(item => ({
         url: item.preview,
@@ -140,23 +175,35 @@ export default function AlbumDetailPage() {
       });
 
       let base64Data = await promise;
+      let thumbnail = '';
+
       if (file.type.startsWith('image/')) {
-        base64Data = await compressImage(base64Data, 800, 0.6);
+        thumbnail = await compressImage(base64Data, 300, 0.5);
+        // Only compress full if it's very large
+        if (base64Data.length > MAX_FIRESTORE_SIZE * 0.8) {
+          base64Data = await compressImage(base64Data, 800, 0.6);
+        }
+      } else if (file.type.startsWith('video/')) {
+        thumbnail = await generateVideoThumbnail(file);
       }
+
+      const isTooLarge = base64Data.length > MAX_FIRESTORE_SIZE;
 
       return {
         file,
         preview: base64Data,
+        thumbnail: thumbnail || base64Data,
         suggestedName: '',
         manualName: file.name,
-        status: 'analyzing' as const
+        status: 'analyzing' as const,
+        isTooLarge
       };
     }));
 
     setPendingUploads(processedFiles);
 
     processedFiles.forEach((item, idx) => {
-      if (item.file.type.startsWith('image/')) {
+      if (item.file.type.startsWith('image/') && !item.isTooLarge) {
         analyzeIndividual(idx, item.preview, item.file.name);
       } else {
         setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, status: 'ready' } : p));
@@ -195,7 +242,7 @@ export default function AlbumDetailPage() {
     const baseName = batchSuggestion.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
     setPendingUploads(prev => prev.map((item, idx) => ({
       ...item,
-      manualName: `${baseName}_${idx + 1}.jpg`
+      manualName: `${baseName}_${idx + 1}.${item.file.type.split('/')[1] || 'jpg'}`
     })));
   };
 
@@ -204,7 +251,10 @@ export default function AlbumDetailPage() {
     const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
     const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
 
-    pendingUploads.forEach((item, index) => {
+    // Filter out too large files to prevent silent failures
+    const validUploads = pendingUploads.filter(item => !item.isTooLarge);
+
+    validUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
       const mediaData = {
         id: mediaId,
@@ -213,7 +263,7 @@ export default function AlbumDetailPage() {
         filename: item.manualName,
         mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
         url: item.preview, 
-        thumbnailUrl: item.preview,
+        thumbnailUrl: item.thumbnail,
         fileSize: item.file.size,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -224,13 +274,13 @@ export default function AlbumDetailPage() {
       if (index === 0 && (!albumData?.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
         updateDocumentNonBlocking(albumRef, {
           coverMediaId: mediaId,
-          coverUrl: item.preview,
+          coverUrl: item.thumbnail,
           updatedAt: new Date().toISOString()
         });
 
         const artistRef = doc(db, 'artists', artistId);
         updateDocumentNonBlocking(artistRef, {
-          artistCoverImageUrl: item.preview,
+          artistCoverImageUrl: item.thumbnail,
           updatedAt: new Date().toISOString()
         });
       }
@@ -238,7 +288,7 @@ export default function AlbumDetailPage() {
     
     // Update album count and timestamp
     updateDocumentNonBlocking(albumRef, {
-      mediaCount: increment(pendingUploads.length),
+      mediaCount: increment(validUploads.length),
       updatedAt: new Date().toISOString()
     });
 
@@ -339,6 +389,16 @@ export default function AlbumDetailPage() {
                 </Button>
               </div>
 
+              {pendingUploads.some(u => u.isTooLarge) && (
+                <div className="mx-4 md:mx-6 mt-4 p-4 bg-destructive/10 border border-destructive/20 rounded-2xl flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+                  <div className="text-xs text-white/80">
+                    <p className="font-bold text-destructive mb-1">Warning: High Capacity Files Detected</p>
+                    <p>Some files exceed the 1MB Firestore limit and cannot be saved. Please compress them or choose smaller assets.</p>
+                  </div>
+                </div>
+              )}
+
               {pendingUploads.length > 1 && (
                 <div className="px-4 md:px-6 py-4 bg-primary/5 border-b border-white/5 flex flex-col sm:flex-row items-center gap-4">
                   <div className="flex-1 flex items-center gap-3">
@@ -379,28 +439,32 @@ export default function AlbumDetailPage() {
 
               <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
                 {pendingUploads.map((item, idx) => (
-                  <div key={idx} className="flex gap-4 p-3 md:p-4 bg-white/5 rounded-2xl border border-white/5 items-center">
-                    <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black">
-                      <img src={item.preview} className="object-cover w-full h-full" alt="preview" />
+                  <div key={idx} className={cn(
+                    "flex gap-4 p-3 md:p-4 rounded-2xl border transition-all items-center",
+                    item.isTooLarge ? "bg-destructive/5 border-destructive/20" : "bg-white/5 border-white/5"
+                  )}>
+                    <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black shadow-inner">
+                      <img src={item.thumbnail} className="object-cover w-full h-full" alt="preview" />
                       {item.status === 'analyzing' && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                           <Loader2 className="w-4 h-4 text-primary animate-spin" />
                         </div>
                       )}
+                      {item.isTooLarge && (
+                        <div className="absolute inset-0 bg-destructive/40 flex items-center justify-center">
+                          <AlertTriangle className="w-5 h-5 text-white" />
+                        </div>
+                      )}
                     </div>
                     <div className="flex-1 space-y-1 md:space-y-2">
                       <div className="flex justify-between items-center">
-                        <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">Outfit Filename</span>
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">
+                          {item.file.type.startsWith('video/') ? 'Video Asset' : 'Outfit Filename'}
+                        </span>
                         <div className="flex items-center gap-3">
-                          {item.status === 'ready' && (
-                            <button 
-                              onClick={() => analyzeIndividual(idx, item.preview, item.file.name)}
-                              className="text-[10px] text-white/40 hover:text-primary flex items-center gap-1 transition-colors"
-                            >
-                              <RotateCcw className="w-3 h-3" /> Re-analyze
-                            </button>
-                          )}
-                          {item.status === 'ready' && <Badge variant="secondary" className="text-[10px] h-5 gap-1 font-bold bg-white/10 text-primary hover:bg-white/10 border-none"><Sparkles className="w-3 h-3" /> Outfit-Based</Badge>}
+                          <span className={cn("text-[10px] font-mono", item.isTooLarge ? "text-destructive" : "text-white/40")}>
+                            {(item.file.size / 1024).toFixed(0)}KB {item.isTooLarge && '/ Too Large'}
+                          </span>
                         </div>
                       </div>
                       <Input 
@@ -409,10 +473,21 @@ export default function AlbumDetailPage() {
                           const val = e.target.value.toLowerCase().replace(/\s/g, '_');
                           setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
                         }}
-                        className="bg-black/20 border-white/10 text-white h-9 text-sm"
+                        className={cn(
+                          "bg-black/20 border-white/10 text-white h-9 text-sm",
+                          item.isTooLarge && "border-destructive/30"
+                        )}
                         placeholder="fashion_title.jpg"
                       />
                     </div>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      onClick={() => setPendingUploads(prev => prev.filter((_, i) => i !== idx))}
+                      className="text-white/20 hover:text-destructive"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
                   </div>
                 ))}
               </div>
@@ -421,11 +496,11 @@ export default function AlbumDetailPage() {
                 <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }} className="text-white order-2 sm:order-1">Cancel</Button>
                 <Button 
                   onClick={handleSaveUploads} 
-                  disabled={pendingUploads.length === 0}
+                  disabled={pendingUploads.length === 0 || pendingUploads.every(u => u.isTooLarge)}
                   className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[150px] order-1 sm:order-2 font-bold"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  Finalize Collection
+                  Finalize {pendingUploads.filter(u => !u.isTooLarge).length} Assets
                 </Button>
               </div>
             </div>

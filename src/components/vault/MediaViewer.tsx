@@ -1,3 +1,4 @@
+
 "use client";
 
 import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Sparkles, Loader2, AlertCircle, Download, RotateCcw } from 'lucide-react';
@@ -56,7 +57,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
   }, []);
 
   const handleEnhance = async () => {
-    if (!media || isEnhancing) return;
+    if (!media || isEnhancing || media.mediaType === 'video') return;
     
     setIsEnhancing(true);
     try {
@@ -142,12 +143,12 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
   if (!media) return null;
 
   const isVideo = media.mediaType === 'video';
-  const isTemporary = media.url?.startsWith('blob:');
+  const isTooLarge = media.fileSize && media.fileSize > 1000000;
   const displayUrl = processedUrl || media.url;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-black/95 border-white/10 overflow-hidden flex flex-col shadow-[0_0_50px_rgba(0,0,0,1)]">
+      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-black/95 border-white/10 overflow-hidden flex flex-col shadow-2xl">
         <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-black z-50">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
             {media.filename}
@@ -168,7 +169,6 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
             !isFullscreen ? "p-[5px]" : "p-0"
           )}
         >
-          {/* Navigation Controls */}
           <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none z-20">
             <Button
               variant="ghost"
@@ -196,7 +196,6 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
             </Button>
           </div>
 
-          {/* Floating Exit Button for Fullscreen */}
           {isFullscreen && (
             <Button 
               variant="ghost" 
@@ -209,13 +208,12 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
             </Button>
           )}
 
-          {/* Media Content */}
           <div className="w-full h-full flex items-center justify-center relative">
-            {isTemporary ? (
+            {isTooLarge ? (
               <div className="flex flex-col items-center justify-center p-12 text-center">
                 <AlertCircle className="w-16 h-16 text-destructive mb-4" />
-                <h3 className="text-xl font-bold text-white mb-2">Media Expired</h3>
-                <p className="text-sm text-white/60 max-w-xs">This was a temporary file and is no longer available.</p>
+                <h3 className="text-xl font-bold text-white mb-2">Capacity Error</h3>
+                <p className="text-sm text-white/60 max-w-xs">This file exceeds the server capacity and may be corrupted or partially saved.</p>
               </div>
             ) : isVideo ? (
               <video 
@@ -224,6 +222,9 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
                 controls 
                 autoPlay 
                 className="max-h-full max-w-full object-contain rounded-md shadow-2xl"
+                onError={(e) => {
+                  console.error("Video play error");
+                }}
               />
             ) : (
               <>
@@ -260,10 +261,11 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
             <span className="uppercase tracking-widest font-bold hidden sm:inline text-white/20">Metadata</span>
             <span className="tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
             <span className="tabular-nums">{(media.fileSize / (1024 * 1024)).toFixed(2)} MB</span>
+            {isTooLarge && <Badge variant="destructive" className="h-5 text-[9px] uppercase">Over Capacity</Badge>}
           </div>
           
           <div className="flex items-center gap-2 md:gap-4">
-            {!isVideo && !isTemporary && (
+            {!isVideo && !isTooLarge && (
               <>
                 {processedUrl ? (
                   <>
