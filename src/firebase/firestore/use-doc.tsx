@@ -67,12 +67,12 @@ export function useDoc<T = any>(
         (err: FirestoreError) => {
           if (!isSubscribed) return;
 
-          // Stop retrying if quota is exhausted to prevent "maximum backoff delay" loops
+          // Stop retrying if quota is exhausted
           if (err.code === 'resource-exhausted') {
             console.warn('Firestore Quota Exceeded. Real-time updates paused for this document.');
             setError(err);
             setIsLoading(false);
-            unsubscribe(); // Explicitly stop the SDK retry loop
+            unsubscribe();
             return;
           }
 
@@ -85,8 +85,10 @@ export function useDoc<T = any>(
           setData(null);
           setIsLoading(false);
 
-          // trigger global error propagation ONLY for permission issues, not quota
-          errorEmitter.emit('permission-error', contextualError);
+          // trigger global error propagation ONLY for permission issues
+          if (err.code === 'permission-denied') {
+            errorEmitter.emit('permission-error', contextualError);
+          }
         }
       );
     } catch (err) {

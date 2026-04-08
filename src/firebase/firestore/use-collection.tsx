@@ -110,14 +110,12 @@ export function useCollection<T = any>(
             path: path,
           });
 
-          // Only set the local error state to avoid showing the hard error boundary 
-          // during transient permission sync or quota issues.
           setError(contextualError);
           setData(null);
           setIsLoading(false);
 
-          // We only emit for real permission errors that aren't quota related
-          if (err.code !== 'resource-exhausted' && err.code !== 'permission-denied') {
+          // Emit for global catch only if it's a real permission denial
+          if (err.code === 'permission-denied') {
              errorEmitter.emit('permission-error', contextualError);
           }
         }
