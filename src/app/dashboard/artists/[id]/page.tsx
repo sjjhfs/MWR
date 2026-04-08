@@ -48,7 +48,8 @@ export default function ArtistDetailPage() {
   const db = useFirestore();
   const { user, isUserLoading: isAuthLoading } = useUser();
   
-  const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('gallery');
+  // Default to 'albums' mode as requested
+  const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('albums');
   const [sortMode, setSortMode] = useState<SortMode>('added');
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   
@@ -67,7 +68,7 @@ export default function ArtistDetailPage() {
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
-  // CRITICAL: Scoped query using artistId to prevent loading media from other artists
+  // Scoped query using artistId to prevent loading media from other artists
   const allMediaQuery = useMemoFirebase(() => {
     if (!db || isAuthLoading || !user?.uid || viewMode !== 'gallery' || !id) return null;
     return query(
@@ -106,7 +107,7 @@ export default function ArtistDetailPage() {
   const galleryData = useMemo(() => {
     if (!allMedia || !albums || viewMode !== 'gallery') return [];
     
-    // Sort media by createdAt desc within the collection group (client-side to avoid complex indexes)
+    // Sort media by createdAt desc within the collection group
     const sortedMedia = [...allMedia].sort((a, b) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
