@@ -48,7 +48,7 @@ async function compressImage(dataUrl: string, maxWidth = 1000, quality = 0.6): P
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toWav ? canvas.toDataURL('image/jpeg', quality) : canvas.toDataURL('image/jpeg', quality));
+      resolve(canvas.toDataURL('image/jpeg', quality));
     };
   });
 }
@@ -179,7 +179,6 @@ export default function AlbumDetailPage() {
 
       if (file.type.startsWith('image/')) {
         thumbnail = await compressImage(base64Data, 300, 0.5);
-        // Only compress full if it's very large
         if (base64Data.length > MAX_FIRESTORE_SIZE * 0.8) {
           base64Data = await compressImage(base64Data, 800, 0.6);
         }
@@ -251,13 +250,13 @@ export default function AlbumDetailPage() {
     const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
     const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
 
-    // Filter out too large files to prevent silent failures
     const validUploads = pendingUploads.filter(item => !item.isTooLarge);
 
     validUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
       const mediaData = {
         id: mediaId,
+        artistId: artistId, // CRITICAL: Save artistId on media for scoped gallery queries
         albumId: id,
         originalFilename: item.file.name,
         filename: item.manualName,
@@ -286,7 +285,6 @@ export default function AlbumDetailPage() {
       }
     });
     
-    // Update album count and timestamp
     updateDocumentNonBlocking(albumRef, {
       mediaCount: increment(validUploads.length),
       updatedAt: new Date().toISOString()

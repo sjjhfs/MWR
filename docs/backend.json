@@ -90,6 +90,10 @@
           "type": "string",
           "description": "Unique identifier for the Media entity."
         },
+        "artistId": {
+          "type": "string",
+          "description": "Reference to the Artist this media belongs to for scoped gallery queries."
+        },
         "albumId": {
           "type": "string",
           "description": "Reference to the Album this media belongs to."

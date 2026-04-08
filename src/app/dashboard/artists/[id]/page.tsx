@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc, collection, query, orderBy, collectionGroup } from 'firebase/firestore';
+import { doc, collection, query, orderBy, collectionGroup, where } from 'firebase/firestore';
 import { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -48,7 +48,6 @@ export default function ArtistDetailPage() {
   const db = useFirestore();
   const { user, isUserLoading: isAuthLoading } = useUser();
   
-  // Default to Gallery Mode as requested
   const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('gallery');
   const [sortMode, setSortMode] = useState<SortMode>('added');
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -68,14 +67,18 @@ export default function ArtistDetailPage() {
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
+  // CRITICAL: Scoped query using artistId to prevent loading media from other artists
   const allMediaQuery = useMemoFirebase(() => {
-    // Hardened guard: Wait for auth and valid UID before collection group query
-    if (!db || isAuthLoading || !user?.uid || viewMode !== 'gallery') return null;
-    return query(collectionGroup(db, 'media'), orderBy('createdAt', 'desc'));
-  }, [db, user?.uid, isAuthLoading, viewMode]);
+    if (!db || isAuthLoading || !user?.uid || viewMode !== 'gallery' || !id) return null;
+    return query(
+      collectionGroup(db, 'media'), 
+      where('artistId', '==', id as string)
+    );
+  }, [db, user?.uid, isAuthLoading, viewMode, id]);
 
   const { data: allMedia, isLoading: isMediaLoading } = useCollection(allMediaQuery);
 
+  // Hierarchical sorting logic
   const sortedAlbums = useMemo(() => {
     if (!albums) return [];
     
@@ -99,20 +102,23 @@ export default function ArtistDetailPage() {
     return result;
   }, [albums, sortMode, searchQuery]);
 
+  // Group media by album for Gallery view, ensuring scoped context and hierarchical sorting
   const galleryData = useMemo(() => {
     if (!allMedia || !albums || viewMode !== 'gallery') return [];
     
-    const artistAlbumIds = new Set(albums.map(a => a.id));
+    // Sort media by createdAt desc within the collection group (client-side to avoid complex indexes)
+    const sortedMedia = [...allMedia].sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
     
     const groups: Record<string, any[]> = {};
-    allMedia.forEach(item => {
-      if (artistAlbumIds.has(item.albumId)) {
-        if (!groups[item.albumId]) groups[item.albumId] = [];
-        groups[item.albumId].push(item);
-      }
+    sortedMedia.forEach(item => {
+      if (!groups[item.albumId]) groups[item.albumId] = [];
+      groups[item.albumId].push(item);
     });
 
-    return albums
+    // Use sortedAlbums as the base to maintain "Newest Album First" grouping
+    return sortedAlbums
       .map(album => ({
         album,
         media: groups[album.id] || []
@@ -124,7 +130,7 @@ export default function ArtistDetailPage() {
         }
         return group.media.length > 0;
       });
-  }, [allMedia, albums, viewMode, searchQuery]);
+  }, [allMedia, sortedAlbums, albums, viewMode, searchQuery]);
 
   const flatGalleryMedia = useMemo(() => {
     return galleryData.flatMap(g => g.media);
@@ -190,36 +196,34 @@ export default function ArtistDetailPage() {
             </div>
 
             <div className="ml-auto flex items-center gap-2">
-              {viewMode === 'albums' && (
-                <DropdownMenu>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-10 w-10 bg-white/5 border border-white/5 hover:bg-white/10 text-white/60">
-                          {getSortIcon()}
-                        </Button>
-                      </DropdownMenuTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Sort: {getSortLabel()}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                  <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white min-w-[180px]">
-                    <DropdownMenuItem onClick={() => setSortMode('added')} className="gap-2 focus:bg-primary/20">
-                      <Clock className="w-4 h-4" />
-                      Date Added
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setSortMode('name')} className="gap-2 focus:bg-primary/20">
-                      <SortAsc className="w-4 h-4" />
-                      Alphabetical (A-Z)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setSortMode('quantity')} className="gap-2 focus:bg-primary/20">
-                      <Hash className="w-4 h-4" />
-                      File Quantity (Alot to Little)
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
+              <DropdownMenu>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-10 w-10 bg-white/5 border border-white/5 hover:bg-white/10 text-white/60">
+                        {getSortIcon()}
+                      </Button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Sort: {getSortLabel()}</p>
+                  </TooltipContent>
+                </Tooltip>
+                <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white min-w-[180px]">
+                  <DropdownMenuItem onClick={() => setSortMode('added')} className="gap-2 focus:bg-primary/20">
+                    <Clock className="w-4 h-4" />
+                    Date Added
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSortMode('name')} className="gap-2 focus:bg-primary/20">
+                    <SortAsc className="w-4 h-4" />
+                    Alphabetical (A-Z)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSortMode('quantity')} className="gap-2 focus:bg-primary/20">
+                    <Hash className="w-4 h-4" />
+                    File Quantity (Most First)
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               <div className="flex bg-white/5 p-1 rounded-xl border border-white/5">
                 <Tooltip>
@@ -261,18 +265,16 @@ export default function ArtistDetailPage() {
                 </Tooltip>
               </div>
 
-              {viewMode === 'albums' && (
-                <div className="flex items-center gap-2">
-                  <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
-                    <Button 
-                      className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold gap-2 h-10 px-6 rounded-xl"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span className="hidden sm:inline">Add Album</span>
-                    </Button>
-                  </AddAlbumDialog>
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
+                  <Button 
+                    className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold gap-2 h-10 px-6 rounded-xl"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span className="hidden sm:inline">Add Album</span>
+                  </Button>
+                </AddAlbumDialog>
+              </div>
             </div>
           </div>
 
