@@ -4,7 +4,7 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Progress } from '@/components/ui/progress';
 import { HardDrive, Video, Image as ImageIcon, AlertCircle, RefreshCcw, Loader2 } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collectionGroup } from 'firebase/firestore';
+import { collectionGroup, query } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
@@ -17,9 +17,10 @@ export default function StoragePage() {
 
   // Hardened query initialization: Wait until user session is definitively loaded
   const mediaQuery = useMemoFirebase(() => {
-    // Check for user.uid explicitly before firing collectionGroup query
+    // CRITICAL: Ensure we have a valid database and a definitively logged-in user with a UID
+    // to satisfy security rules before the query fires.
     if (!db || isUserLoading || !user?.uid) return null;
-    return collectionGroup(db, 'media');
+    return query(collectionGroup(db, 'media'));
   }, [db, user?.uid, isUserLoading]);
 
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
@@ -63,7 +64,7 @@ export default function StoragePage() {
           </Button>
         </div>
 
-        {isPermissionDenied && (
+        {isPermissionDenied && !isQuotaExceeded && (
           <Alert className="bg-amber-500/10 border-amber-500/20 text-white rounded-3xl p-6">
             <AlertCircle className="h-5 w-5 text-amber-500" />
             <AlertTitle className="text-lg font-bold mb-1">Finalizing Sync</AlertTitle>
@@ -120,7 +121,7 @@ export default function StoragePage() {
             <div className="flex justify-between items-end">
               <h4 className="text-xl font-bold text-white">Storage Allocation</h4>
               <p className="text-muted-foreground font-medium">
-                {isLoading ? 'Calculating...' : isPermissionDenied ? 'Synchronizing...' : `${usageGB} GB of ${maxGB} GB used`}
+                {isLoading ? 'Calculating...' : (isPermissionDenied || isQuotaExceeded) ? 'Synchronizing...' : `${usageGB} GB of ${maxGB} GB used`}
               </p>
             </div>
             <Progress value={usagePercent} className="h-4 bg-white/5" />
