@@ -48,7 +48,6 @@ export default function ArtistDetailPage() {
   const db = useFirestore();
   const { user, isUserLoading: isAuthLoading } = useUser();
   
-  // Default to 'albums' mode as requested
   const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('albums');
   const [sortMode, setSortMode] = useState<SortMode>('added');
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -68,18 +67,18 @@ export default function ArtistDetailPage() {
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
-  // Scoped query using artistId to prevent loading media from other artists
+  // Scoped query using artistId - Load immediately regardless of viewMode
   const allMediaQuery = useMemoFirebase(() => {
-    if (!db || isAuthLoading || !user?.uid || viewMode !== 'gallery' || !id) return null;
+    if (!db || isAuthLoading || !user?.uid || !id) return null;
     return query(
       collectionGroup(db, 'media'), 
       where('artistId', '==', id as string)
     );
-  }, [db, user?.uid, isAuthLoading, viewMode, id]);
+  }, [db, user?.uid, isAuthLoading, id]);
 
   const { data: allMedia, isLoading: isMediaLoading } = useCollection(allMediaQuery);
 
-  // Hierarchical sorting logic
+  // Sorting logic for albums
   const sortedAlbums = useMemo(() => {
     if (!albums) return [];
     
@@ -103,22 +102,23 @@ export default function ArtistDetailPage() {
     return result;
   }, [albums, sortMode, searchQuery]);
 
-  // Group media by album for Gallery view, ensuring scoped context and hierarchical sorting
+  // Hierarchical grouping for Gallery Mode
   const galleryData = useMemo(() => {
-    if (!allMedia || !albums || viewMode !== 'gallery') return [];
+    if (!allMedia || !albums) return [];
     
-    // Sort media by createdAt desc within the collection group
+    // Sort all media by newest first
     const sortedMedia = [...allMedia].sort((a, b) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
     
+    // Group media by albumId
     const groups: Record<string, any[]> = {};
     sortedMedia.forEach(item => {
       if (!groups[item.albumId]) groups[item.albumId] = [];
       groups[item.albumId].push(item);
     });
 
-    // Use sortedAlbums as the base to maintain "Newest Album First" grouping
+    // Use sortedAlbums (newest albums first) to maintain grouping order
     return sortedAlbums
       .map(album => ({
         album,
@@ -131,13 +131,14 @@ export default function ArtistDetailPage() {
         }
         return group.media.length > 0;
       });
-  }, [allMedia, sortedAlbums, albums, viewMode, searchQuery]);
+  }, [allMedia, sortedAlbums, albums, searchQuery]);
 
+  // Flat list for the MediaViewer lightbox
   const flatGalleryMedia = useMemo(() => {
     return galleryData.flatMap(g => g.media);
   }, [galleryData]);
 
-  const isLoading = isArtistLoading || (viewMode === 'albums' ? isAlbumsLoading : isMediaLoading);
+  const isLoading = isArtistLoading || isAlbumsLoading;
 
   const getSortIcon = () => {
     switch(sortMode) {
@@ -183,7 +184,7 @@ export default function ArtistDetailPage() {
             <div className="flex items-center gap-4">
               <Button 
                 variant="ghost" 
-                onClick={() => router.back()}
+                onClick={() => router.push('/dashboard')}
                 className="w-10 h-10 p-0 rounded-full hover:bg-white/5 shrink-0"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -287,7 +288,7 @@ export default function ArtistDetailPage() {
             !albums || albums.length === 0 ? (
               <div className="h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center">
                 <h3 className="text-xl font-bold mb-2 text-white">Empty Gallery</h3>
-                <p className="text-muted-foreground mb-8">This artist doesn&apos;t have any albums yet.</p>
+                <p className="text-muted-foreground mb-8">This artist doesn't have any albums yet.</p>
                 <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
                   <Button variant="outline">Create First Album</Button>
                 </AddAlbumDialog>
@@ -320,10 +321,14 @@ export default function ArtistDetailPage() {
             )
           ) : (
             <div className="space-y-12">
-              {galleryData.length === 0 ? (
+              {isMediaLoading ? (
+                <div className="flex justify-center p-12">
+                  <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                </div>
+              ) : galleryData.length === 0 ? (
                 <div className="h-[40vh] flex flex-col items-center justify-center text-center border-2 border-dashed border-white/5 rounded-3xl">
                   <Images className="w-12 h-12 text-white/10 mb-4" />
-                  <p className="text-muted-foreground">No media assets found in this artist&apos;s albums.</p>
+                  <p className="text-muted-foreground">No media assets found in this artist's albums.</p>
                 </div>
               ) : (
                 galleryData.map((group, groupIdx) => {
