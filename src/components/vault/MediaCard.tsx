@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Trash2, Check, Eye, Maximize2, AlertCircle, Play } from 'lucide-react';
+import { Trash2, Check, Eye, Play, AlertCircle } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc, increment } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -136,19 +136,6 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
                 View {isVideo ? 'Video' : 'Media'}
               </Button>
             </div>
-          </div>
-        )}
-
-        {(isTemporary || (media.fileSize && media.fileSize > 1000000)) && (
-          <div className="absolute top-2 right-2 z-10">
-            <Button 
-              size="icon" 
-              variant="destructive" 
-              className="h-7 w-7 rounded-lg"
-              onClick={() => setShowDeleteDialog(true)}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </Button>
           </div>
         )}
 
