@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -47,7 +48,8 @@ export default function ArtistDetailPage() {
   const db = useFirestore();
   const { user, isUserLoading: isAuthLoading } = useUser();
   
-  const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('albums');
+  // Default to Gallery Mode as requested
+  const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('gallery');
   const [sortMode, setSortMode] = useState<SortMode>('added');
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   
@@ -67,6 +69,7 @@ export default function ArtistDetailPage() {
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
   const allMediaQuery = useMemoFirebase(() => {
+    // Hardened guard: Wait for auth and valid UID before collection group query
     if (!db || isAuthLoading || !user?.uid || viewMode !== 'gallery') return null;
     return query(collectionGroup(db, 'media'), orderBy('createdAt', 'desc'));
   }, [db, user?.uid, isAuthLoading, viewMode]);

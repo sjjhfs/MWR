@@ -1,10 +1,11 @@
+
 'use client';
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Progress } from '@/components/ui/progress';
 import { HardDrive, Video, Image as ImageIcon, AlertCircle, RefreshCcw, Loader2 } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collectionGroup, query } from 'firebase/firestore';
+import { collectionGroup, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
@@ -20,7 +21,8 @@ export default function StoragePage() {
     // CRITICAL: Ensure we have a valid database and a definitively logged-in user with a UID
     // to satisfy security rules before the query fires.
     if (!db || isUserLoading || !user?.uid) return null;
-    return query(collectionGroup(db, 'media'));
+    // Added orderBy to match common indexed queries if necessary
+    return query(collectionGroup(db, 'media'), orderBy('createdAt', 'desc'));
   }, [db, user?.uid, isUserLoading]);
 
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
