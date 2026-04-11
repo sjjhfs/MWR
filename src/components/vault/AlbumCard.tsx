@@ -41,7 +41,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
     return collection(db, 'artists', album.artistId, 'albums', album.id, 'media');
   }, [db, album.artistId, album.id]);
 
-  const { data: media } = useCollection(mediaQuery);
+  const { data: media, isLoading } = useCollection(mediaQuery);
   
   const albumMediaCount = media ? media.length : 0;
   const isVideoAlbum = media?.some(m => m.mediaType === 'video');
@@ -83,7 +83,9 @@ export function AlbumCard({ album }: AlbumCardProps) {
               </h3>
               <div className="flex items-center gap-2 text-white/50 text-xs mt-2">
                 <ImageIcon className="w-3.5 h-3.5" />
-                <span className="font-medium tracking-wide uppercase">{albumMediaCount} {albumMediaCount === 1 ? 'File' : 'Files'}</span>
+                <span className="font-medium tracking-wide uppercase">
+                  {isLoading ? 'Loading...' : `${albumMediaCount} ${albumMediaCount === 1 ? 'File' : 'Files'}`}
+                </span>
               </div>
             </div>
           </div>

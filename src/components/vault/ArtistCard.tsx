@@ -39,7 +39,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
     return collection(db, 'artists', artist.id, 'albums');
   }, [db, artist.id]);
 
-  const { data: albums } = useCollection(albumsQuery);
+  const { data: albums, isLoading } = useCollection(albumsQuery);
 
   const handleEdit = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -105,7 +105,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
               </h3>
               <div className="flex items-center gap-2 text-white/60 text-sm mt-1">
                 <Folder className="w-3 h-3" />
-                <span>{albumCount} {albumCount === 1 ? 'Album' : 'Albums'}</span>
+                <span>{isLoading ? 'Loading...' : `${albumCount} ${albumCount === 1 ? 'Album' : 'Albums'}`}</span>
               </div>
             </div>
           </div>
