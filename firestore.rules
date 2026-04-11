@@ -4,8 +4,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // --- COLLECTION GROUP RULES ---
-    // Standardized syntax for collection groups to resolve permission denials.
-    // Deployment Trigger: 2024-05-24-07-CollectionGroupHardened
+    // Standardized recursive wildcard for collection group matching.
+    // Deployment Trigger: 2024-05-24-10-CollectionGroupHardened
     
     match /{path=**}/media/{mediaId} {
       allow read, write: if request.auth != null;

@@ -18,7 +18,8 @@ import {
   Calendar, 
   SortAsc,
   Clock,
-  Hash
+  Hash,
+  AlertCircle
 } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -38,6 +39,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 type SortMode = 'name' | 'added' | 'quantity';
 
@@ -67,8 +69,9 @@ export default function ArtistDetailPage() {
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
-  // Scoped query using artistId - Load immediately regardless of viewMode
+  // Scoped query using artistId - LOAD IMMEDIATELY for background sync
   const allMediaQuery = useMemoFirebase(() => {
+    // CRITICAL: Ensure we have a valid authenticated user UID before firing collectionGroup queries
     if (!db || isAuthLoading || !user?.uid || !id) return null;
     return query(
       collectionGroup(db, 'media'), 
@@ -76,7 +79,10 @@ export default function ArtistDetailPage() {
     );
   }, [db, user?.uid, isAuthLoading, id]);
 
-  const { data: allMedia, isLoading: isMediaLoading } = useCollection(allMediaQuery);
+  const { data: allMedia, isLoading: isMediaLoading, error: mediaError } = useCollection(allMediaQuery);
+
+  const isQuotaExceeded = (mediaError as any)?.code === 'resource-exhausted';
+  const isIndexMissing = (mediaError as any)?.code === 'failed-precondition';
 
   // Sorting logic for albums
   const sortedAlbums = useMemo(() => {
@@ -118,7 +124,7 @@ export default function ArtistDetailPage() {
       groups[item.albumId].push(item);
     });
 
-    // Use sortedAlbums (newest albums first) to maintain grouping order
+    // Maintain the sorted album order (newest albums first)
     return sortedAlbums
       .map(album => ({
         album,
@@ -137,8 +143,6 @@ export default function ArtistDetailPage() {
   const flatGalleryMedia = useMemo(() => {
     return galleryData.flatMap(g => g.media);
   }, [galleryData]);
-
-  const isLoading = isArtistLoading || isAlbumsLoading;
 
   const getSortIcon = () => {
     switch(sortMode) {
@@ -280,7 +284,27 @@ export default function ArtistDetailPage() {
             </div>
           </div>
 
-          {isLoading ? (
+          {isQuotaExceeded && (
+            <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-3xl p-6">
+              <AlertCircle className="h-5 w-5" />
+              <AlertTitle className="text-lg font-bold mb-1">Limit Reached</AlertTitle>
+              <AlertDescription className="text-white/70">
+                The daily free tier limit for Firestore has been reached. Gallery Mode is currently paused.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {isIndexMissing && (
+            <Alert className="bg-amber-500/10 border-amber-500/20 text-white rounded-3xl p-6">
+              <AlertCircle className="h-5 w-5 text-amber-500" />
+              <AlertTitle className="text-lg font-bold mb-1">Index Required</AlertTitle>
+              <AlertDescription className="text-white/70">
+                A Firestore index is required for collection group queries. Please check the console for the index creation link.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {isArtistLoading || isAlbumsLoading ? (
             <div className="flex justify-center p-12">
               <Loader2 className="w-6 h-6 text-primary animate-spin" />
             </div>

@@ -26,7 +26,7 @@ export interface UseDocResult<T> {
 
 /**
  * React hook to subscribe to a single Firestore document in real-time.
- * Handles nullable references.
+ * Handles terminal errors to prevent infinite background retries.
  */
 export function useDoc<T = any>(
   memoizedDocRef: DocumentReference<DocumentData> | null | undefined,
@@ -67,13 +67,10 @@ export function useDoc<T = any>(
         (err: FirestoreError) => {
           if (!isSubscribed) return;
 
-          // Stop retrying if quota is exhausted
-          if (err.code === 'resource-exhausted') {
-            console.warn('Firestore Quota Exceeded. Real-time updates paused for this document.');
-            setError(err);
-            setIsLoading(false);
-            unsubscribe();
-            return;
+          // CRITICAL: Stop retrying for terminal failures
+          const terminalErrors = ['resource-exhausted', 'permission-denied', 'unauthenticated', 'failed-precondition'];
+          if (terminalErrors.includes(err.code)) {
+            unsubscribe(); // Stop the background retry loop
           }
 
           const contextualError = new FirestorePermissionError({
@@ -85,7 +82,7 @@ export function useDoc<T = any>(
           setData(null);
           setIsLoading(false);
 
-          // trigger global error propagation ONLY for permission issues
+          // Trigger global error propagation ONLY for permission issues
           if (err.code === 'permission-denied') {
             errorEmitter.emit('permission-error', contextualError);
           }

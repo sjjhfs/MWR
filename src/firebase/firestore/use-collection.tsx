@@ -25,9 +25,7 @@ export interface UseCollectionResult<T> {
   error: FirestoreError | Error | null; // Error object, or null.
 }
 
-/* Internal implementation of Query for path extraction:
-  https://github.com/firebase/firebase-js-sdk/blob/c5f08a9bc5da0d2b0207802c972d53724ccef055/packages/firestore/src/lite-api/reference.ts#L143
-*/
+/* Internal implementation of Query for path extraction */
 export interface InternalQuery extends Query<DocumentData> {
   _query?: {
     path?: {
@@ -40,7 +38,7 @@ export interface InternalQuery extends Query<DocumentData> {
 
 /**
  * React hook to subscribe to a Firestore collection or query in real-time.
- * Handles nullable references/queries.
+ * Handles nullable references/queries and prevents infinite retry loops.
  */
 export function useCollection<T = any>(
     memoizedTargetRefOrQuery: ((CollectionReference<DocumentData> | Query<DocumentData>) & {__memo?: boolean})  | null | undefined,
@@ -66,6 +64,19 @@ export function useCollection<T = any>(
     let isSubscribed = true;
     let unsubscribe: () => void = () => {};
 
+    // Path extraction for error reporting
+    let path: string = '';
+    const internal = memoizedTargetRefOrQuery as unknown as InternalQuery;
+    if (internal._query?.collectionGroup) {
+      path = `[collection-group:${internal._query.collectionGroup}]`;
+    } else if (memoizedTargetRefOrQuery.type === 'collection') {
+      path = (memoizedTargetRefOrQuery as CollectionReference).path;
+    } else if (internal._query?.path) {
+      path = internal._query.path.canonicalString();
+    } else {
+      path = '[unknown-query]';
+    }
+
     try {
       unsubscribe = onSnapshot(
         memoizedTargetRefOrQuery,
@@ -82,27 +93,10 @@ export function useCollection<T = any>(
         (err: FirestoreError) => {
           if (!isSubscribed) return;
           
-          // Stop retrying if quota is exhausted to prevent infinite loops that eat more quota
-          if (err.code === 'resource-exhausted') {
-            console.warn('Firestore Quota Exceeded. Real-time updates paused.');
-            setError(err);
-            setIsLoading(false);
-            unsubscribe();
-            return;
-          }
-
-          // Handle path extraction for error reporting
-          let path: string = '';
-          const internal = memoizedTargetRefOrQuery as unknown as InternalQuery;
-          
-          if (internal._query?.collectionGroup) {
-            path = `[collection-group:${internal._query.collectionGroup}]`;
-          } else if (memoizedTargetRefOrQuery.type === 'collection') {
-            path = (memoizedTargetRefOrQuery as CollectionReference).path;
-          } else if (internal._query?.path) {
-            path = internal._query.path.canonicalString();
-          } else {
-            path = '[unknown-query]';
+          // CRITICAL: Stop retrying for terminal failures to prevent "maximum backoff delay" warnings
+          const terminalErrors = ['resource-exhausted', 'permission-denied', 'unauthenticated', 'failed-precondition'];
+          if (terminalErrors.includes(err.code)) {
+            unsubscribe(); // Immediately stop the background retry loop
           }
 
           const contextualError = new FirestorePermissionError({
