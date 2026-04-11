@@ -21,7 +21,7 @@ import {
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, query, orderBy } from 'firebase/firestore';
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
@@ -151,7 +151,11 @@ export default function ArtistDetailPage() {
               <div>
                 <h1 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tight">{artist.name}</h1>
                 <p className="text-muted-foreground text-sm uppercase tracking-widest font-bold mt-1">
-                  {viewMode === 'albums' ? `${albums?.length || 0} Albums` : `${allGalleryMedia.length} Assets`}
+                  {isAlbumsLoading ? (
+                    <span className="flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Loading Vault...</span>
+                  ) : (
+                    viewMode === 'albums' ? `${albums?.length || 0} Albums` : `${allGalleryMedia.length} Assets`
+                  )}
                 </p>
               </div>
             </div>
@@ -181,7 +185,7 @@ export default function ArtistDetailPage() {
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setSortMode('quantity')} className="gap-2 focus:bg-primary/20">
                     <Hash className="w-4 h-4" />
-                    File Quantity (Most First)
+                    {isAlbumsLoading ? 'Loading...' : 'File Quantity (Most First)'}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

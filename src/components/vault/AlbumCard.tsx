@@ -3,9 +3,9 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Video } from 'lucide-react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
+import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Video, Loader2 } from 'lucide-react';
+import { useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import {
   DropdownMenu,
@@ -36,15 +36,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
-  const mediaQuery = useMemoFirebase(() => {
-    if (!db || !album.artistId || !album.id) return null;
-    return collection(db, 'artists', album.artistId, 'albums', album.id, 'media');
-  }, [db, album.artistId, album.id]);
-
-  const { data: media, isLoading } = useCollection(mediaQuery);
-  
-  const albumMediaCount = media ? media.length : 0;
-  const isVideoAlbum = media?.some(m => m.mediaType === 'video');
+  const albumMediaCount = album.mediaCount;
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/600/600`;
 
   const handleDelete = () => {
@@ -69,11 +61,6 @@ export function AlbumCard({ album }: AlbumCardProps) {
               data-ai-hint="album cover"
             />
             <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors" />
-            {isVideoAlbum && (
-              <div className="absolute top-3 right-3 p-2 bg-black/50 backdrop-blur-sm rounded-xl text-white">
-                <Video className="w-4 h-4" />
-              </div>
-            )}
           </div>
           
           <div className="flex items-start justify-between">
@@ -84,7 +71,11 @@ export function AlbumCard({ album }: AlbumCardProps) {
               <div className="flex items-center gap-2 text-white/50 text-xs mt-2">
                 <ImageIcon className="w-3.5 h-3.5" />
                 <span className="font-medium tracking-wide uppercase">
-                  {isLoading ? 'Loading...' : `${albumMediaCount} ${albumMediaCount === 1 ? 'File' : 'Files'}`}
+                  {albumMediaCount === undefined ? (
+                    <span className="flex items-center gap-1"><Loader2 className="w-2.5 h-2.5 animate-spin" /> Loading...</span>
+                  ) : (
+                    `${albumMediaCount} ${albumMediaCount === 1 ? 'File' : 'Files'}`
+                  )}
                 </span>
               </div>
             </div>
