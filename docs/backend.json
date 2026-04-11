@@ -132,6 +132,7 @@
       },
       "required": [
         "id",
+        "artistId",
         "albumId",
         "originalFilename",
         "filename",
