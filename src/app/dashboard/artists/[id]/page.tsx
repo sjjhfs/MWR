@@ -322,8 +322,9 @@ export default function ArtistDetailPage() {
           ) : (
             <div className="space-y-12">
               {isMediaLoading ? (
-                <div className="flex justify-center p-12">
-                  <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                <div className="flex flex-col items-center justify-center p-20 gap-4">
+                  <Loader2 className="w-10 h-10 text-primary animate-spin" />
+                  <p className="text-xs font-bold uppercase tracking-widest text-white/40">Synchronizing Artist Assets...</p>
                 </div>
               ) : galleryData.length === 0 ? (
                 <div className="h-[40vh] flex flex-col items-center justify-center text-center border-2 border-dashed border-white/5 rounded-3xl">

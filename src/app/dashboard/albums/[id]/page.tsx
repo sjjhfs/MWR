@@ -219,7 +219,7 @@ export default function AlbumDetailPage() {
     processFiles(files);
   };
 
-  const handleDragOver = (e: React.DragEvent) => {
+  const handleDragOver = (e: React.DragOverEvent) => {
     e.preventDefault();
     setIsDragging(true);
   };
