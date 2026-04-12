@@ -28,7 +28,7 @@ interface PendingUpload {
   isTooLarge: boolean;
 }
 
-const MAX_FIRESTORE_SIZE = 1000000; // ~1MB Limit
+const MAX_FIRESTORE_SIZE = Infinity; // Removed artificial size limit
 
 async function compressImage(dataUrl: string, maxWidth = 1000, quality = 0.6): Promise<string> {
   return new Promise((resolve) => {
@@ -138,7 +138,7 @@ export default function AlbumDetailPage() {
   const analyzeBatch = useCallback(async (items: PendingUpload[]) => {
     setIsAnalyzingBatch(true);
     const mediaForBatch = items
-      .filter(item => item.file.type.startsWith('image/') && !item.isTooLarge)
+      .filter(item => item.file.type.startsWith('image/'))
       .slice(0, 4)
       .map(item => ({
         url: item.preview,
@@ -179,14 +179,9 @@ export default function AlbumDetailPage() {
 
       if (file.type.startsWith('image/')) {
         thumbnail = await compressImage(base64Data, 300, 0.5);
-        if (base64Data.length > MAX_FIRESTORE_SIZE * 0.8) {
-          base64Data = await compressImage(base64Data, 800, 0.6);
-        }
       } else if (file.type.startsWith('video/')) {
         thumbnail = await generateVideoThumbnail(file);
       }
-
-      const isTooLarge = base64Data.length > MAX_FIRESTORE_SIZE;
 
       return {
         file,
@@ -195,14 +190,14 @@ export default function AlbumDetailPage() {
         suggestedName: '',
         manualName: file.name,
         status: 'analyzing' as const,
-        isTooLarge
+        isTooLarge: false // No size limit restriction anymore
       };
     }));
 
     setPendingUploads(processedFiles);
 
     processedFiles.forEach((item, idx) => {
-      if (item.file.type.startsWith('image/') && !item.isTooLarge) {
+      if (item.file.type.startsWith('image/')) {
         analyzeIndividual(idx, item.preview, item.file.name);
       } else {
         setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, status: 'ready' } : p));
@@ -250,13 +245,11 @@ export default function AlbumDetailPage() {
     const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
     const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
 
-    const validUploads = pendingUploads.filter(item => !item.isTooLarge);
-
-    validUploads.forEach((item, index) => {
+    pendingUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
       const mediaData = {
         id: mediaId,
-        artistId: artistId, // CRITICAL: Save artistId on media for scoped gallery queries
+        artistId: artistId,
         albumId: id,
         originalFilename: item.file.name,
         filename: item.manualName,
@@ -286,7 +279,7 @@ export default function AlbumDetailPage() {
     });
     
     updateDocumentNonBlocking(albumRef, {
-      mediaCount: increment(validUploads.length),
+      mediaCount: increment(pendingUploads.length),
       updatedAt: new Date().toISOString()
     });
 
@@ -387,16 +380,6 @@ export default function AlbumDetailPage() {
                 </Button>
               </div>
 
-              {pendingUploads.some(u => u.isTooLarge) && (
-                <div className="mx-4 md:mx-6 mt-4 p-4 bg-destructive/10 border border-destructive/20 rounded-2xl flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
-                  <div className="text-xs text-white/80">
-                    <p className="font-bold text-destructive mb-1">Warning: High Capacity Files Detected</p>
-                    <p>Some files exceed the 1MB Firestore limit and cannot be saved. Please compress them or choose smaller assets.</p>
-                  </div>
-                </div>
-              )}
-
               {pendingUploads.length > 1 && (
                 <div className="px-4 md:px-6 py-4 bg-primary/5 border-b border-white/5 flex flex-col sm:flex-row items-center gap-4">
                   <div className="flex-1 flex items-center gap-3">
@@ -437,20 +420,12 @@ export default function AlbumDetailPage() {
 
               <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
                 {pendingUploads.map((item, idx) => (
-                  <div key={idx} className={cn(
-                    "flex gap-4 p-3 md:p-4 rounded-2xl border transition-all items-center",
-                    item.isTooLarge ? "bg-destructive/5 border-destructive/20" : "bg-white/5 border-white/5"
-                  )}>
+                  <div key={idx} className="flex gap-4 p-3 md:p-4 rounded-2xl border bg-white/5 border-white/5 transition-all items-center">
                     <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black shadow-inner">
                       <img src={item.thumbnail} className="object-cover w-full h-full" alt="preview" />
                       {item.status === 'analyzing' && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                           <Loader2 className="w-4 h-4 text-primary animate-spin" />
-                        </div>
-                      )}
-                      {item.isTooLarge && (
-                        <div className="absolute inset-0 bg-destructive/40 flex items-center justify-center">
-                          <AlertTriangle className="w-5 h-5 text-white" />
                         </div>
                       )}
                     </div>
@@ -460,8 +435,8 @@ export default function AlbumDetailPage() {
                           {item.file.type.startsWith('video/') ? 'Video Asset' : 'Outfit Filename'}
                         </span>
                         <div className="flex items-center gap-3">
-                          <span className={cn("text-[10px] font-mono", item.isTooLarge ? "text-destructive" : "text-white/40")}>
-                            {(item.file.size / 1024).toFixed(0)}KB {item.isTooLarge && '/ Too Large'}
+                          <span className="text-[10px] font-mono text-white/40">
+                            {(item.file.size / 1024).toFixed(0)}KB
                           </span>
                         </div>
                       </div>
@@ -471,10 +446,7 @@ export default function AlbumDetailPage() {
                           const val = e.target.value.toLowerCase().replace(/\s/g, '_');
                           setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
                         }}
-                        className={cn(
-                          "bg-black/20 border-white/10 text-white h-9 text-sm",
-                          item.isTooLarge && "border-destructive/30"
-                        )}
+                        className="bg-black/20 border-white/10 text-white h-9 text-sm"
                         placeholder="fashion_title.jpg"
                       />
                     </div>
@@ -494,11 +466,11 @@ export default function AlbumDetailPage() {
                 <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }} className="text-white order-2 sm:order-1">Cancel</Button>
                 <Button 
                   onClick={handleSaveUploads} 
-                  disabled={pendingUploads.length === 0 || pendingUploads.every(u => u.isTooLarge)}
+                  disabled={pendingUploads.length === 0}
                   className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[150px] order-1 sm:order-2 font-bold"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  Finalize {pendingUploads.filter(u => !u.isTooLarge).length} Assets
+                  Finalize {pendingUploads.length} Assets
                 </Button>
               </div>
             </div>
