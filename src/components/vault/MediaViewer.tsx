@@ -143,7 +143,6 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
   if (!media) return null;
 
   const isVideo = media.mediaType === 'video';
-  const isTooLarge = media.fileSize && media.fileSize > 1000000;
   const displayUrl = processedUrl || media.url;
 
   return (
@@ -209,13 +208,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           )}
 
           <div className="w-full h-full flex items-center justify-center relative">
-            {isTooLarge ? (
-              <div className="flex flex-col items-center justify-center p-12 text-center">
-                <AlertCircle className="w-16 h-16 text-destructive mb-4" />
-                <h3 className="text-xl font-bold text-white mb-2">Capacity Error</h3>
-                <p className="text-sm text-white/60 max-w-xs">This file exceeds the server capacity and may be corrupted or partially saved.</p>
-              </div>
-            ) : isVideo ? (
+            {isVideo ? (
               <video 
                 key={media.url}
                 src={media.url} 
@@ -261,11 +254,10 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
             <span className="uppercase tracking-widest font-bold hidden sm:inline text-white/20">Metadata</span>
             <span className="tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
             <span className="tabular-nums">{(media.fileSize / (1024 * 1024)).toFixed(2)} MB</span>
-            {isTooLarge && <Badge variant="destructive" className="h-5 text-[9px] uppercase">Over Capacity</Badge>}
           </div>
           
           <div className="flex items-center gap-2 md:gap-4">
-            {!isVideo && !isTooLarge && (
+            {!isVideo && (
               <>
                 {processedUrl ? (
                   <>
