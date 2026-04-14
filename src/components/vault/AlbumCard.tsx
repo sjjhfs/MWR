@@ -38,8 +38,8 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   
   // Directly use the mediaCount field stored on the album document
   const albumMediaCount = album.mediaCount ?? 0;
-  // Use high-resolution coverUrl if available
-  const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/800/800`;
+  // FORCE FULL RESOLUTION: Use high-resolution coverUrl if available
+  const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/1200/1200`;
 
   const handleDelete = () => {
     if (db) {
@@ -61,6 +61,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
               className="object-cover transition-transform duration-500 group-hover:scale-105"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               data-ai-hint="album cover"
+              unoptimized={coverImage.startsWith('data:')}
             />
             <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors" />
           </div>

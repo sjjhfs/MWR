@@ -51,13 +51,13 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
       const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
       updateDocumentNonBlocking(albumRef, { 
         coverMediaId: media.id,
-        coverUrl: media.thumbnailUrl || media.url, 
+        coverUrl: media.url || media.thumbnailUrl, 
         updatedAt: new Date().toISOString() 
       });
       
       const artistRef = doc(db, 'artists', artistId);
       updateDocumentNonBlocking(artistRef, {
-        artistCoverImageUrl: media.thumbnailUrl || media.url,
+        artistCoverImageUrl: media.url || media.thumbnailUrl,
         updatedAt: new Date().toISOString()
       });
     }
@@ -65,7 +65,7 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
 
   const isVideo = media.mediaType === 'video';
   const isTemporary = media.url?.startsWith('blob:');
-  // Prefer the primary URL for maximum quality, falling back to thumbnail
+  // FORCE FULL RESOLUTION: Prefer the primary URL for grid view
   const displayUrl = media.url || media.thumbnailUrl;
 
   return (

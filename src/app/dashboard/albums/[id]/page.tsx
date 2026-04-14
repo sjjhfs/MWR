@@ -33,7 +33,7 @@ interface PendingUpload {
  * Compresses an image to fit within specific byte size limits (1MB for Firestore).
  * Prioritizes maximum resolution and quality.
  */
-async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.95): Promise<string> {
+async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.98): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
     img.src = dataUrl;
@@ -58,12 +58,12 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       // Firestore doc limit is 1,048,576 bytes. 
       // Base64 string length is a good proxy. 1,000,000 chars is safe.
       if (result.length > 1020000) {
-        if (quality > 0.6) {
+        if (quality > 0.7) {
           // Try reducing quality first
-          resolve(processImageForVault(dataUrl, targetWidth, quality - 0.1));
+          resolve(processImageForVault(dataUrl, targetWidth, quality - 0.05));
         } else {
           // If quality is already low, reduce resolution slightly
-          const newWidth = (targetWidth || width) * 0.8;
+          const newWidth = Math.floor((targetWidth || width) * 0.9);
           resolve(processImageForVault(dataUrl, newWidth, 0.9));
         }
       } else {
@@ -92,7 +92,7 @@ async function generateVideoThumbnail(file: File): Promise<string> {
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const thumbnail = canvas.toDataURL('image/jpeg', 0.9);
+      const thumbnail = canvas.toDataURL('image/jpeg', 0.95);
       URL.revokeObjectURL(url);
       resolve(thumbnail);
     };
@@ -196,14 +196,14 @@ export default function AlbumDetailPage() {
       });
 
       let base64Data = await promise;
-      let thumbnail = '';
       let optimizedPreview = base64Data;
+      let thumbnail = '';
 
       if (file.type.startsWith('image/')) {
-        // Create high-resolution version (True Full Res if under 1MB)
-        optimizedPreview = await processImageForVault(base64Data, undefined, 0.95);
-        // Thumbnail matches full res for maximum grid sharpness
-        thumbnail = await processImageForVault(base64Data, 1600, 0.95);
+        // Create full resolution version (preserving max possible quality within 1MB)
+        optimizedPreview = await processImageForVault(base64Data, undefined, 0.98);
+        // For full resolution everywhere, the thumbnail is exactly the same as the optimized preview
+        thumbnail = optimizedPreview;
       } else if (file.type.startsWith('video/')) {
         thumbnail = await generateVideoThumbnail(file);
       }
