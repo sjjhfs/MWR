@@ -29,10 +29,10 @@ interface PendingUpload {
 }
 
 /**
- * Compresses an image to target specific dimensions and quality.
- * Used for both thumbnails and "Full Res" versions to stay under the 1MB Firestore limit.
+ * Compresses an image to fit within specific byte size limits (1MB for Firestore).
+ * If no limit is hit, it preserves high resolution.
  */
-async function compressImage(dataUrl: string, maxWidth = 1600, quality = 0.8): Promise<string> {
+async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.9): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
     img.src = dataUrl;
@@ -41,16 +41,27 @@ async function compressImage(dataUrl: string, maxWidth = 1600, quality = 0.8): P
       let width = img.width;
       let height = img.height;
 
-      if (width > maxWidth) {
-        height = (maxWidth / width) * height;
-        width = maxWidth;
+      // If a specific width is requested (like for thumbnails)
+      if (targetWidth && width > targetWidth) {
+        height = (targetWidth / width) * height;
+        width = targetWidth;
       }
 
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL('image/jpeg', quality));
+      
+      let result = canvas.toDataURL('image/jpeg', quality);
+      
+      // If we are over the 1MB limit, recursively downsample slightly until we fit
+      // Base64 is roughly 33% larger than binary, so 1MB limit is ~750KB binary.
+      // 1MB string length is ~1,000,000 chars.
+      if (result.length > 1000000 && quality > 0.1) {
+        resolve(processImageForVault(dataUrl, targetWidth || width * 0.9, quality - 0.1));
+      } else {
+        resolve(result);
+      }
     };
   });
 }
@@ -74,7 +85,7 @@ async function generateVideoThumbnail(file: File): Promise<string> {
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const thumbnail = canvas.toDataURL('image/jpeg', 0.6);
+      const thumbnail = canvas.toDataURL('image/jpeg', 0.8);
       URL.revokeObjectURL(url);
       resolve(thumbnail);
     };
@@ -181,10 +192,10 @@ export default function AlbumDetailPage() {
       let optimizedPreview = base64Data;
 
       if (file.type.startsWith('image/')) {
-        // Create high-quality thumbnail (600px)
-        thumbnail = await compressImage(base64Data, 600, 0.7);
-        // Create safe-size Full Res version (1600px) to ensure it fits in Firestore 1MB limit
-        optimizedPreview = await compressImage(base64Data, 1600, 0.85);
+        // Create high-quality thumbnail (800px)
+        thumbnail = await processImageForVault(base64Data, 800, 0.8);
+        // Create Full Res version, only compressing if it exceeds Firestore's 1MB limit
+        optimizedPreview = await processImageForVault(base64Data, undefined, 0.95);
       } else if (file.type.startsWith('video/')) {
         thumbnail = await generateVideoThumbnail(file);
       }
@@ -196,7 +207,7 @@ export default function AlbumDetailPage() {
         suggestedName: '',
         manualName: file.name,
         status: 'analyzing' as const,
-        isTooLarge: false 
+        isTooLarge: optimizedPreview.length > 1000000 
       };
     }));
 
@@ -446,15 +457,22 @@ export default function AlbumDetailPage() {
                           </span>
                         </div>
                       </div>
-                      <Input 
-                        value={item.manualName}
-                        onChange={(e) => {
-                          const val = e.target.value.toLowerCase().replace(/\s/g, '_');
-                          setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
-                        }}
-                        className="bg-black/20 border-white/10 text-white h-9 text-sm"
-                        placeholder="fashion_title.jpg"
-                      />
+                      <div className="flex flex-col gap-1">
+                        <Input 
+                          value={item.manualName}
+                          onChange={(e) => {
+                            const val = e.target.value.toLowerCase().replace(/\s/g, '_');
+                            setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
+                          }}
+                          className="bg-black/20 border-white/10 text-white h-9 text-sm"
+                          placeholder="fashion_title.jpg"
+                        />
+                        {item.isTooLarge && (
+                          <span className="text-[9px] text-amber-500 font-bold uppercase tracking-tighter flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3" /> Asset exceeds 1MB. High-quality compression applied for vault storage.
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <Button 
                       variant="ghost" 
