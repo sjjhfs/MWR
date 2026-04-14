@@ -28,7 +28,7 @@ export function AddAlbumDialog({ artistId, artistName, children }: AddAlbumDialo
         id,
         artistId,
         name: name.trim(),
-        mediaCount: 0, // Initialize with 0 for sorting and performance
+        mediaCount: 0, // Initialize with 0 to ensure persistent counting works from start
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }, { merge: true });

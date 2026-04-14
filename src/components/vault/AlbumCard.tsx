@@ -36,6 +36,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
+  // Directly use the mediaCount field stored on the album document
   const albumMediaCount = album.mediaCount ?? 0;
   // Use high-resolution coverUrl if available
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/800/800`;

@@ -51,6 +51,9 @@ export function AlbumMediaSection({ artistId, album, onMediaLoaded, onViewMedia 
 
   if (!media || media.length === 0) return null;
 
+  // Use the persistent mediaCount field for display, falling back to 0
+  const displayCount = album.mediaCount ?? 0;
+
   return (
     <section className="space-y-4">
       <div className="flex items-center gap-3 border-b border-white/5 pb-2">
@@ -63,7 +66,7 @@ export function AlbumMediaSection({ artistId, album, onMediaLoaded, onViewMedia 
             <Calendar className="w-3 h-3" />
             <span>{new Date(album.createdAt).toLocaleDateString()}</span>
             <span>•</span>
-            <span>{media.length} Assets</span>
+            <span>{displayCount} {displayCount === 1 ? 'Asset' : 'Assets'}</span>
           </div>
         </div>
         <ChevronRight className="w-4 h-4 text-white/10 ml-auto" />
