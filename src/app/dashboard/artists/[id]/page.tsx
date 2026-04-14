@@ -166,7 +166,7 @@ export default function ArtistDetailPage() {
                   <TooltipTrigger asChild>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="h-10 w-10 bg-white/5 border border-white/5 hover:bg-white/10 text-white/60">
-                        {getSortIcon()}
+                        {isAlbumsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : getSortIcon()}
                       </Button>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
@@ -278,6 +278,7 @@ export default function ArtistDetailPage() {
                   <AlbumCard 
                     key={album.id} 
                     album={album} 
+                    isLoading={isAlbumsLoading}
                   />
                 ))}
               </div>

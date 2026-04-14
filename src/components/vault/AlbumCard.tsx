@@ -3,7 +3,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Video, Loader2 } from 'lucide-react';
+import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -25,18 +25,19 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useState } from 'react';
 import { RenameAlbumDialog } from './RenameAlbumDialog';
-import { cn } from '@/lib/utils';
 
 interface AlbumCardProps {
   album: any;
+  isLoading?: boolean;
 }
 
-export function AlbumCard({ album }: AlbumCardProps) {
+export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   const db = useFirestore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
-  const albumMediaCount = album.mediaCount;
+  // Default to 0 if mediaCount is missing to prevent infinite loading state
+  const albumMediaCount = album.mediaCount ?? 0;
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/600/600`;
 
   const handleDelete = () => {
@@ -71,7 +72,7 @@ export function AlbumCard({ album }: AlbumCardProps) {
               <div className="flex items-center gap-2 text-white/50 text-xs mt-2">
                 <ImageIcon className="w-3.5 h-3.5" />
                 <span className="font-medium tracking-wide uppercase">
-                  {albumMediaCount === undefined ? (
+                  {isLoading ? (
                     <span className="flex items-center gap-1"><Loader2 className="w-2.5 h-2.5 animate-spin" /> Loading...</span>
                   ) : (
                     `${albumMediaCount} ${albumMediaCount === 1 ? 'File' : 'Files'}`
