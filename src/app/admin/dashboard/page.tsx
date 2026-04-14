@@ -7,19 +7,25 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, query, orderBy } from 'firebase/firestore';
-import { setDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Key, Plus, Trash2, Clock, ShieldCheck, Loader2 } from 'lucide-react';
+import { collection, doc, query, orderBy, getDocs, writeBatch } from 'firebase/firestore';
+import { setDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { Key, Plus, Trash2, Clock, ShieldCheck, Loader2, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminDashboardPage() {
   const { isAdmin, logout } = useVaultAuth();
   const db = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
+  
   const [newPassCode, setNewPassCode] = useState('');
   const [duration, setDuration] = useState('60'); // Minutes
   const [isCreating, setIsCreating] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<{ processed: number, total: number } | null>(null);
 
   const passesQuery = useMemoFirebase(() => {
     if (!db) return null;
@@ -57,12 +63,67 @@ export default function AdminDashboardPage() {
 
     setNewPassCode('');
     setIsCreating(false);
+    toast({ title: "Pass Created", description: `Code ${newPassCode} is now active.` });
   };
 
   const handleDeletePass = (id: string) => {
     if (!db) return;
     const passRef = doc(db, 'temporary_passes', id);
     deleteDocumentNonBlocking(passRef);
+  };
+
+  const handleSyncMediaCounts = async () => {
+    if (!db) return;
+    setIsSyncing(true);
+    setSyncStatus(null);
+    
+    try {
+      // 1. Get all artists
+      const artistsSnap = await getDocs(collection(db, 'artists'));
+      let albumTotal = 0;
+      let albumProcessed = 0;
+
+      // First pass: count total albums to sync
+      const artistIds = artistsSnap.docs.map(d => d.id);
+      
+      for (const artistId of artistIds) {
+        const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
+        albumTotal += albumsSnap.size;
+        
+        setSyncStatus({ processed: albumProcessed, total: albumTotal });
+
+        // 2. For each album, count its media
+        for (const albumDoc of albumsSnap.docs) {
+          const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumDoc.id, 'media'));
+          const actualCount = mediaSnap.size;
+          
+          // 3. Update the album's mediaCount field
+          const albumRef = doc(db, 'artists', artistId, 'albums', albumDoc.id);
+          updateDocumentNonBlocking(albumRef, {
+            mediaCount: actualCount,
+            updatedAt: new Date().toISOString()
+          });
+
+          albumProcessed++;
+          setSyncStatus({ processed: albumProcessed, total: albumTotal });
+        }
+      }
+
+      toast({
+        title: "Vault Synced",
+        description: `Successfully recalculated file counts for ${albumProcessed} albums.`,
+      });
+    } catch (error) {
+      console.error("Sync Error:", error);
+      toast({
+        variant: "destructive",
+        title: "Sync Failed",
+        description: "An error occurred while recalculating vault metadata.",
+      });
+    } finally {
+      setIsSyncing(false);
+      setTimeout(() => setSyncStatus(null), 3000);
+    }
   };
 
   if (isAdmin === null) {
@@ -84,13 +145,62 @@ export default function AdminDashboardPage() {
               <ShieldCheck className="w-5 h-5 text-primary" />
               <span className="text-xs font-bold uppercase tracking-widest text-primary">Administrative Access</span>
             </div>
-            <h1 className="text-4xl font-headline font-bold text-white">Pass Management</h1>
-            <p className="text-muted-foreground mt-1">Generate and monitor temporary vault entrance codes.</p>
+            <h1 className="text-4xl font-headline font-bold text-white">Maintenance & Security</h1>
+            <p className="text-muted-foreground mt-1">Manage entrance codes and synchronize vault metadata.</p>
           </div>
           <Button variant="outline" onClick={logout} className="border-white/10 text-destructive hover:bg-destructive/10 hover:border-destructive/20 h-12 px-6 font-bold">
             Sign Out Admin
           </Button>
         </header>
+
+        {/* VAULT MAINTENANCE SECTION */}
+        <section className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+            <div className="space-y-2">
+              <h3 className="text-xl font-bold text-white flex items-center gap-3">
+                <RefreshCw className={cn("w-5 h-5 text-primary", isSyncing && "animate-spin")} />
+                Vault Metadata Synchronization
+              </h3>
+              <p className="text-sm text-muted-foreground max-w-xl">
+                Recalculate all album file quantities. This fixes albums showing "0 Files" or getting stuck in loading if the database was out of sync.
+              </p>
+            </div>
+            <Button 
+              onClick={handleSyncMediaCounts}
+              disabled={isSyncing}
+              className={cn(
+                "h-12 px-8 font-bold transition-all",
+                isSyncing ? "bg-white/10" : "bg-white/5 hover:bg-white/10 border border-white/10"
+              )}
+            >
+              {isSyncing ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Syncing {syncStatus?.processed || 0}/{syncStatus?.total || '?'}
+                </span>
+              ) : (
+                "Refresh All File Quantities"
+              )}
+            </Button>
+          </div>
+          
+          {syncStatus && (
+            <div className="mt-6 flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+              <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-primary transition-all duration-300" 
+                  style={{ width: `${(syncStatus.processed / syncStatus.total) * 100}%` }}
+                />
+              </div>
+              <span className="text-[10px] font-bold text-primary uppercase tabular-nums">
+                {Math.round((syncStatus.processed / syncStatus.total) * 100)}%
+              </span>
+            </div>
+          )}
+
+          {/* Decorative background glow */}
+          <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+        </section>
 
         <section className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl">
           <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
@@ -189,8 +299,4 @@ export default function AdminDashboardPage() {
       </div>
     </DashboardLayout>
   );
-}
-
-function cn(...classes: string[]) {
-  return classes.filter(Boolean).join(' ');
 }
