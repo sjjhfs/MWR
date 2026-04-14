@@ -38,7 +38,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   
   // Directly use the mediaCount field stored on the album document
   const albumMediaCount = album.mediaCount ?? 0;
-  // FORCE FULL RESOLUTION: Use high-resolution coverUrl if available
+  // FORCE FULL RESOLUTION: Use high-resolution cover source
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/1200/1200`;
 
   const handleDelete = () => {

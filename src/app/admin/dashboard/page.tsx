@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, query, orderBy, getDocs, writeBatch } from 'firebase/firestore';
 import { setDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Key, Plus, Trash2, Clock, ShieldCheck, Loader2, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Key, Plus, Trash2, Clock, ShieldCheck, Loader2, RefreshCw, CheckCircle2, AlertTriangle, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { cn } from '@/lib/utils';
@@ -25,6 +25,7 @@ export default function AdminDashboardPage() {
   const [duration, setDuration] = useState('60'); // Minutes
   const [isCreating, setIsCreating] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isUpgrading, setIsUpgrading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<{ processed: number, total: number } | null>(null);
 
   const passesQuery = useMemoFirebase(() => {
@@ -70,6 +71,73 @@ export default function AdminDashboardPage() {
     if (!db) return;
     const passRef = doc(db, 'temporary_passes', id);
     deleteDocumentNonBlocking(passRef);
+  };
+
+  const handleUpgradeHighRes = async () => {
+    if (!db) return;
+    setIsUpgrading(true);
+    setSyncStatus(null);
+
+    try {
+      const artistsSnap = await getDocs(collection(db, 'artists'));
+      let total = 0;
+      let processed = 0;
+
+      for (const artistDoc of artistsSnap.docs) {
+        const albumsSnap = await getDocs(collection(db, 'artists', artistDoc.id, 'albums'));
+        total += albumsSnap.size;
+
+        for (const albumDoc of albumsSnap.docs) {
+          const mediaSnap = await getDocs(collection(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media'));
+          total += mediaSnap.size;
+
+          // Update Album Cover to Full Res
+          const albumData = albumDoc.data();
+          if (albumData.coverUrl && albumData.coverMediaId) {
+            const coverMediaRef = doc(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media', albumData.coverMediaId);
+            const coverMediaSnap = await getDocs(query(collection(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media'), orderBy('createdAt')));
+            const coverMedia = coverMediaSnap.docs.find(d => d.id === albumData.coverMediaId);
+            
+            if (coverMedia?.data().url) {
+              updateDocumentNonBlocking(doc(db, 'artists', artistDoc.id, 'albums', albumDoc.id), {
+                coverUrl: coverMedia.data().url,
+                updatedAt: new Date().toISOString()
+              });
+            }
+          }
+
+          // Update Media Thumbnails to Full Res
+          for (const mediaDoc of mediaSnap.docs) {
+            const mData = mediaDoc.data();
+            if (mData.url && mData.thumbnailUrl !== mData.url) {
+              updateDocumentNonBlocking(doc(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media', mediaDoc.id), {
+                thumbnailUrl: mData.url,
+                updatedAt: new Date().toISOString()
+              });
+            }
+            processed++;
+            setSyncStatus({ processed, total });
+          }
+          processed++;
+          setSyncStatus({ processed, total });
+        }
+      }
+
+      toast({
+        title: "High-Res Sync Complete",
+        description: "All existing thumbnails have been upgraded to full resolution.",
+      });
+    } catch (error) {
+      console.error("Upgrade Error:", error);
+      toast({
+        variant: "destructive",
+        title: "Upgrade Failed",
+        description: "An error occurred during high-res synchronization.",
+      });
+    } finally {
+      setIsUpgrading(false);
+      setSyncStatus(null);
+    }
   };
 
   const handleSyncMediaCounts = async () => {
@@ -154,53 +222,59 @@ export default function AdminDashboardPage() {
         </header>
 
         {/* VAULT MAINTENANCE SECTION */}
-        <section className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-            <div className="space-y-2">
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative">
+            <div className="space-y-4 relative z-10">
               <h3 className="text-xl font-bold text-white flex items-center gap-3">
                 <RefreshCw className={cn("w-5 h-5 text-primary", isSyncing && "animate-spin")} />
-                Vault Metadata Synchronization
+                Metadata Sync
               </h3>
-              <p className="text-sm text-muted-foreground max-w-xl">
-                Recalculate all album file quantities. This fixes albums showing "0 Files" or getting stuck in loading if the database was out of sync.
+              <p className="text-sm text-muted-foreground">
+                Recalculate all album file quantities to fix inconsistent "0 Files" indicators.
               </p>
+              <Button 
+                onClick={handleSyncMediaCounts}
+                disabled={isSyncing || isUpgrading}
+                className="w-full h-12 font-bold bg-white/5 hover:bg-white/10 border border-white/10"
+              >
+                {isSyncing ? "Syncing..." : "Refresh File Counts"}
+              </Button>
             </div>
-            <Button 
-              onClick={handleSyncMediaCounts}
-              disabled={isSyncing}
-              className={cn(
-                "h-12 px-8 font-bold transition-all",
-                isSyncing ? "bg-white/10" : "bg-white/5 hover:bg-white/10 border border-white/10"
-              )}
-            >
-              {isSyncing ? (
-                <span className="flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Syncing {syncStatus?.processed || 0}/{syncStatus?.total || '?'}
-                </span>
-              ) : (
-                "Refresh All File Quantities"
-              )}
-            </Button>
           </div>
-          
-          {syncStatus && (
-            <div className="mt-6 flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
-              <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-primary transition-all duration-300" 
-                  style={{ width: `${(syncStatus.processed / syncStatus.total) * 100}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-bold text-primary uppercase tabular-nums">
-                {Math.round((syncStatus.processed / syncStatus.total) * 100)}%
-              </span>
-            </div>
-          )}
 
-          {/* Decorative background glow */}
-          <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+          <div className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative">
+            <div className="space-y-4 relative z-10">
+              <h3 className="text-xl font-bold text-white flex items-center gap-3">
+                <Sparkles className={cn("w-5 h-5 text-secondary", isUpgrading && "animate-pulse")} />
+                High-Res Upgrade
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Upgrade all existing thumbnails and album covers to their original full-resolution quality.
+              </p>
+              <Button 
+                onClick={handleUpgradeHighRes}
+                disabled={isSyncing || isUpgrading}
+                className="w-full h-12 font-bold bg-secondary/10 hover:bg-secondary/20 border border-secondary/20 text-secondary"
+              >
+                {isUpgrading ? "Upgrading..." : "Sync High-Res Assets"}
+              </Button>
+            </div>
+          </div>
         </section>
+        
+        {syncStatus && (
+          <div className="flex items-center gap-3 animate-in fade-in slide-in-from-top-2 bg-mwr-card p-4 rounded-2xl border border-white/5">
+            <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-primary transition-all duration-300" 
+                style={{ width: `${(syncStatus.processed / syncStatus.total) * 100}%` }}
+              />
+            </div>
+            <span className="text-[10px] font-bold text-primary uppercase tabular-nums">
+              {Math.round((syncStatus.processed / syncStatus.total) * 100)}% Complete
+            </span>
+          </div>
+        )}
 
         <section className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl">
           <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">

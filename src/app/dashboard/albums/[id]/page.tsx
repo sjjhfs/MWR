@@ -202,8 +202,8 @@ export default function AlbumDetailPage() {
       if (file.type.startsWith('image/')) {
         // Create full resolution version (preserving max possible quality within 1MB)
         optimizedPreview = await processImageForVault(base64Data, undefined, 0.98);
-        // For full resolution everywhere, the thumbnail is exactly the same as the optimized preview
-        thumbnail = optimizedPreview;
+        // For full resolution everywhere, we only store the preview to save database space
+        thumbnail = ''; 
       } else if (file.type.startsWith('video/')) {
         thumbnail = await generateVideoThumbnail(file);
       }
@@ -293,7 +293,7 @@ export default function AlbumDetailPage() {
         filename: item.manualName,
         mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
         url: item.preview, 
-        thumbnailUrl: item.thumbnail,
+        thumbnailUrl: item.thumbnail || item.preview,
         fileSize: item.file.size,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -304,13 +304,13 @@ export default function AlbumDetailPage() {
       if (index === 0 && (!albumData?.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
         updateDocumentNonBlocking(albumRef, {
           coverMediaId: mediaId,
-          coverUrl: item.thumbnail,
+          coverUrl: item.preview,
           updatedAt: new Date().toISOString()
         });
 
         const artistRef = doc(db, 'artists', artistId);
         updateDocumentNonBlocking(artistRef, {
-          artistCoverImageUrl: item.thumbnail,
+          artistCoverImageUrl: item.preview,
           updatedAt: new Date().toISOString()
         });
       }
@@ -468,7 +468,7 @@ export default function AlbumDetailPage() {
                     item.isTooLarge ? "bg-destructive/5 border-destructive/20" : "bg-white/5 border-white/5"
                   )}>
                     <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black shadow-inner">
-                      <img src={item.thumbnail} className="object-cover w-full h-full" alt="preview" />
+                      <img src={item.thumbnail || item.preview} className="object-cover w-full h-full" alt="preview" />
                       {item.status === 'analyzing' && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
                           <Loader2 className="w-4 h-4 text-primary animate-spin" />
