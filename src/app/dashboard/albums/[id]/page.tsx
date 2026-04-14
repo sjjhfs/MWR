@@ -28,9 +28,11 @@ interface PendingUpload {
   isTooLarge: boolean;
 }
 
-const MAX_FIRESTORE_SIZE = Infinity; // Removed artificial size limit
-
-async function compressImage(dataUrl: string, maxWidth = 1000, quality = 0.6): Promise<string> {
+/**
+ * Compresses an image to target specific dimensions and quality.
+ * Used for both thumbnails and "Full Res" versions to stay under the 1MB Firestore limit.
+ */
+async function compressImage(dataUrl: string, maxWidth = 1600, quality = 0.8): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
     img.src = dataUrl;
@@ -72,7 +74,7 @@ async function generateVideoThumbnail(file: File): Promise<string> {
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const thumbnail = canvas.toDataURL('image/jpeg', 0.5);
+      const thumbnail = canvas.toDataURL('image/jpeg', 0.6);
       URL.revokeObjectURL(url);
       resolve(thumbnail);
     };
@@ -176,21 +178,25 @@ export default function AlbumDetailPage() {
 
       let base64Data = await promise;
       let thumbnail = '';
+      let optimizedPreview = base64Data;
 
       if (file.type.startsWith('image/')) {
-        thumbnail = await compressImage(base64Data, 300, 0.5);
+        // Create high-quality thumbnail (600px)
+        thumbnail = await compressImage(base64Data, 600, 0.7);
+        // Create safe-size Full Res version (1600px) to ensure it fits in Firestore 1MB limit
+        optimizedPreview = await compressImage(base64Data, 1600, 0.85);
       } else if (file.type.startsWith('video/')) {
         thumbnail = await generateVideoThumbnail(file);
       }
 
       return {
         file,
-        preview: base64Data,
-        thumbnail: thumbnail || base64Data,
+        preview: optimizedPreview,
+        thumbnail: thumbnail || optimizedPreview,
         suggestedName: '',
         manualName: file.name,
         status: 'analyzing' as const,
-        isTooLarge: false // No size limit restriction anymore
+        isTooLarge: false 
       };
     }));
 
@@ -436,7 +442,7 @@ export default function AlbumDetailPage() {
                         </span>
                         <div className="flex items-center gap-3">
                           <span className="text-[10px] font-mono text-white/40">
-                            {(item.file.size / 1024).toFixed(0)}KB
+                            {(item.file.size / (1024 * 1024)).toFixed(2)}MB
                           </span>
                         </div>
                       </div>
