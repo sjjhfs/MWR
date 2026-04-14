@@ -17,6 +17,7 @@ import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/no
 import { Badge } from '@/components/ui/badge';
 import { RenameAlbumDialog } from '@/components/vault/RenameAlbumDialog';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 interface PendingUpload {
   file: File;
@@ -54,10 +55,12 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       
       let result = canvas.toDataURL('image/jpeg', quality);
       
-      // If we are over the 1MB limit, recursively downsample slightly until we fit
-      // Base64 is roughly 33% larger than binary, so 1MB limit is ~750KB binary.
-      if (result.length > 1000000 && quality > 0.1) {
-        resolve(processImageForVault(dataUrl, targetWidth || width * 0.9, quality - 0.1));
+      // Base64 is roughly 33% larger than binary. Firestore doc limit is 1MB.
+      // 1,000,000 chars is a safe limit for a 1,048,576 byte document.
+      if (result.length > 1000000 && (quality > 0.1 || (targetWidth && targetWidth > 400))) {
+        const nextQuality = quality > 0.3 ? quality - 0.2 : quality - 0.05;
+        const nextWidth = targetWidth ? targetWidth * 0.7 : width * 0.7;
+        resolve(processImageForVault(dataUrl, nextWidth, nextQuality));
       } else {
         resolve(result);
       }
@@ -102,6 +105,7 @@ export default function AlbumDetailPage() {
   const router = useRouter();
   const db = useFirestore();
   const { user } = useUser();
+  const { toast } = useToast();
   const artistId = searchParams.get('artistId');
   const searchQuery = searchParams.get('q')?.toLowerCase() || '';
 
@@ -191,12 +195,13 @@ export default function AlbumDetailPage() {
       let optimizedPreview = base64Data;
 
       if (file.type.startsWith('image/')) {
-        // Create high-resolution thumbnail (1200px) for sharp grid views and covers
+        // Create high-resolution thumbnail (1200px)
         thumbnail = await processImageForVault(base64Data, 1200, 0.9);
-        // Create Full Res version, only compressing if it exceeds Firestore's 1MB limit
+        // Create Full Res version, attempting to stay under 1MB
         optimizedPreview = await processImageForVault(base64Data, undefined, 0.95);
       } else if (file.type.startsWith('video/')) {
         thumbnail = await generateVideoThumbnail(file);
+        // Videos aren't compressed by processImageForVault, so they likely exceed 1MB if original is > 750KB
       }
 
       return {
@@ -204,7 +209,7 @@ export default function AlbumDetailPage() {
         preview: optimizedPreview,
         thumbnail: thumbnail || optimizedPreview,
         suggestedName: '',
-        manualName: file.name,
+        manualName: file.name.toLowerCase().replace(/\s/g, '_'),
         status: 'analyzing' as const,
         isTooLarge: optimizedPreview.length > 1000000 
       };
@@ -258,10 +263,24 @@ export default function AlbumDetailPage() {
 
   const handleSaveUploads = () => {
     if (!db || !artistId || !id) return;
+
+    // Filter out files that definitely won't fit in Firestore
+    const validUploads = pendingUploads.filter(item => item.preview.length <= 1048576);
+    const tooLargeCount = pendingUploads.length - validUploads.length;
+
+    if (tooLargeCount > 0) {
+      toast({
+        variant: "destructive",
+        title: "Files Too Large",
+        description: `${tooLargeCount} file(s) exceed the 1MB database limit and cannot be saved.`,
+      });
+      if (validUploads.length === 0) return;
+    }
+
     const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
     const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
 
-    pendingUploads.forEach((item, index) => {
+    validUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
       const mediaData = {
         id: mediaId,
@@ -279,6 +298,7 @@ export default function AlbumDetailPage() {
 
       addDocumentNonBlocking(mediaCol, mediaData);
 
+      // Set cover image if none exists
       if (index === 0 && (!albumData?.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
         updateDocumentNonBlocking(albumRef, {
           coverMediaId: mediaId,
@@ -295,8 +315,13 @@ export default function AlbumDetailPage() {
     });
     
     updateDocumentNonBlocking(albumRef, {
-      mediaCount: increment(pendingUploads.length),
+      mediaCount: increment(validUploads.length),
       updatedAt: new Date().toISOString()
+    });
+
+    toast({
+      title: "Upload Started",
+      description: `Saving ${validUploads.length} assets to the vault.`,
     });
 
     setPendingUploads([]);
@@ -316,7 +341,7 @@ export default function AlbumDetailPage() {
   if (!albumData) {
     return (
       <DashboardLayout>
-        <div className="p-12 text-center text-white">Album not found. Ensure you access albums via the artist gallery.</div>
+        <div className="p-12 text-center text-white">Album not found.</div>
       </DashboardLayout>
     );
   }
@@ -436,7 +461,10 @@ export default function AlbumDetailPage() {
 
               <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
                 {pendingUploads.map((item, idx) => (
-                  <div key={idx} className="flex gap-4 p-3 md:p-4 rounded-2xl border bg-white/5 border-white/5 transition-all items-center">
+                  <div key={idx} className={cn(
+                    "flex gap-4 p-3 md:p-4 rounded-2xl border transition-all items-center",
+                    item.isTooLarge ? "bg-destructive/5 border-destructive/20" : "bg-white/5 border-white/5"
+                  )}>
                     <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black shadow-inner">
                       <img src={item.thumbnail} className="object-cover w-full h-full" alt="preview" />
                       {item.status === 'analyzing' && (
@@ -451,7 +479,7 @@ export default function AlbumDetailPage() {
                           {item.file.type.startsWith('video/') ? 'Video Asset' : 'Outfit Filename'}
                         </span>
                         <div className="flex items-center gap-3">
-                          <span className="text-[10px] font-mono text-white/40">
+                          <span className={cn("text-[10px] font-mono", item.isTooLarge ? "text-destructive" : "text-white/40")}>
                             {(item.file.size / (1024 * 1024)).toFixed(2)}MB
                           </span>
                         </div>
@@ -467,8 +495,8 @@ export default function AlbumDetailPage() {
                           placeholder="fashion_title.jpg"
                         />
                         {item.isTooLarge && (
-                          <span className="text-[9px] text-amber-500 font-bold uppercase tracking-tighter flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Asset exceeds 1MB. High-quality compression applied for vault storage.
+                          <span className="text-[9px] text-destructive font-bold uppercase tracking-tighter flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3" /> Exceeds 1MB database limit. File will not be saved.
                           </span>
                         )}
                       </div>
@@ -489,11 +517,11 @@ export default function AlbumDetailPage() {
                 <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }} className="text-white order-2 sm:order-1">Cancel</Button>
                 <Button 
                   onClick={handleSaveUploads} 
-                  disabled={pendingUploads.length === 0}
+                  disabled={pendingUploads.length === 0 || pendingUploads.every(i => i.isTooLarge)}
                   className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[150px] order-1 sm:order-2 font-bold"
                 >
                   <Check className="w-4 h-4 mr-2" />
-                  Finalize {pendingUploads.length} Assets
+                  Finalize {pendingUploads.filter(i => !i.isTooLarge).length} Assets
                 </Button>
               </div>
             </div>
