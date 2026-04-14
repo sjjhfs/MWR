@@ -31,9 +31,9 @@ interface PendingUpload {
 
 /**
  * Compresses an image to fit within specific byte size limits (1MB for Firestore).
- * If no limit is hit, it preserves high resolution.
+ * Prioritizes maximum resolution and quality.
  */
-async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.9): Promise<string> {
+async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.95): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
     img.src = dataUrl;
@@ -42,7 +42,7 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       let width = img.width;
       let height = img.height;
 
-      // If a specific width is requested (like for thumbnails)
+      // Only resize if a targetWidth is explicitly provided AND the image is larger.
       if (targetWidth && width > targetWidth) {
         height = (targetWidth / width) * height;
         width = targetWidth;
@@ -55,12 +55,17 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       
       let result = canvas.toDataURL('image/jpeg', quality);
       
-      // Base64 is roughly 33% larger than binary. Firestore doc limit is 1MB.
-      // 1,000,000 chars is a safe limit for a 1,048,576 byte document.
-      if (result.length > 1000000 && (quality > 0.1 || (targetWidth && targetWidth > 400))) {
-        const nextQuality = quality > 0.3 ? quality - 0.2 : quality - 0.05;
-        const nextWidth = targetWidth ? targetWidth * 0.7 : width * 0.7;
-        resolve(processImageForVault(dataUrl, nextWidth, nextQuality));
+      // Firestore doc limit is 1,048,576 bytes. 
+      // Base64 string length is a good proxy. 1,000,000 chars is safe.
+      if (result.length > 1020000) {
+        if (quality > 0.6) {
+          // Try reducing quality first
+          resolve(processImageForVault(dataUrl, targetWidth, quality - 0.1));
+        } else {
+          // If quality is already low, reduce resolution slightly
+          const newWidth = (targetWidth || width) * 0.8;
+          resolve(processImageForVault(dataUrl, newWidth, 0.9));
+        }
       } else {
         resolve(result);
       }
@@ -87,7 +92,7 @@ async function generateVideoThumbnail(file: File): Promise<string> {
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const thumbnail = canvas.toDataURL('image/jpeg', 0.8);
+      const thumbnail = canvas.toDataURL('image/jpeg', 0.9);
       URL.revokeObjectURL(url);
       resolve(thumbnail);
     };
@@ -195,13 +200,12 @@ export default function AlbumDetailPage() {
       let optimizedPreview = base64Data;
 
       if (file.type.startsWith('image/')) {
-        // Create high-resolution thumbnail (1200px)
-        thumbnail = await processImageForVault(base64Data, 1200, 0.9);
-        // Create Full Res version, attempting to stay under 1MB
+        // Create high-resolution version (True Full Res if under 1MB)
         optimizedPreview = await processImageForVault(base64Data, undefined, 0.95);
+        // Thumbnail matches full res for maximum grid sharpness
+        thumbnail = await processImageForVault(base64Data, 1600, 0.95);
       } else if (file.type.startsWith('video/')) {
         thumbnail = await generateVideoThumbnail(file);
-        // Videos aren't compressed by processImageForVault, so they likely exceed 1MB if original is > 750KB
       }
 
       return {
@@ -211,7 +215,7 @@ export default function AlbumDetailPage() {
         suggestedName: '',
         manualName: file.name.toLowerCase().replace(/\s/g, '_'),
         status: 'analyzing' as const,
-        isTooLarge: optimizedPreview.length > 1000000 
+        isTooLarge: optimizedPreview.length > 1040000 
       };
     }));
 
@@ -264,15 +268,14 @@ export default function AlbumDetailPage() {
   const handleSaveUploads = () => {
     if (!db || !artistId || !id) return;
 
-    // Filter out files that definitely won't fit in Firestore
-    const validUploads = pendingUploads.filter(item => item.preview.length <= 1048576);
+    const validUploads = pendingUploads.filter(item => !item.isTooLarge);
     const tooLargeCount = pendingUploads.length - validUploads.length;
 
     if (tooLargeCount > 0) {
       toast({
         variant: "destructive",
-        title: "Files Too Large",
-        description: `${tooLargeCount} file(s) exceed the 1MB database limit and cannot be saved.`,
+        title: "Files Exceed Limit",
+        description: `${tooLargeCount} file(s) are over 1MB and cannot be saved to the vault.`,
       });
       if (validUploads.length === 0) return;
     }
@@ -298,7 +301,6 @@ export default function AlbumDetailPage() {
 
       addDocumentNonBlocking(mediaCol, mediaData);
 
-      // Set cover image if none exists
       if (index === 0 && (!albumData?.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
         updateDocumentNonBlocking(albumRef, {
           coverMediaId: mediaId,
@@ -320,8 +322,8 @@ export default function AlbumDetailPage() {
     });
 
     toast({
-      title: "Upload Started",
-      description: `Saving ${validUploads.length} assets to the vault.`,
+      title: "Sync Started",
+      description: `Saving ${validUploads.length} high-res assets.`,
     });
 
     setPendingUploads([]);
@@ -496,7 +498,7 @@ export default function AlbumDetailPage() {
                         />
                         {item.isTooLarge && (
                           <span className="text-[9px] text-destructive font-bold uppercase tracking-tighter flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Exceeds 1MB database limit. File will not be saved.
+                            <AlertTriangle className="w-3 h-3" /> Over 1MB limit. File cannot be saved.
                           </span>
                         )}
                       </div>

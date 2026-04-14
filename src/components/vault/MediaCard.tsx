@@ -65,14 +65,15 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
 
   const isVideo = media.mediaType === 'video';
   const isTemporary = media.url?.startsWith('blob:');
-  const previewUrl = media.thumbnailUrl || media.url;
+  // Prefer the primary URL for maximum quality, falling back to thumbnail
+  const displayUrl = media.url || media.thumbnailUrl;
 
   return (
     <>
       <div className="group relative aspect-square bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300 shadow-lg">
         <div className="w-full h-full relative cursor-pointer" onClick={() => !isTemporary && onView(index)}>
           <img 
-            src={previewUrl}
+            src={displayUrl}
             alt={media.filename}
             className={cn("w-full h-full object-cover", isTemporary && "opacity-40 grayscale")}
             loading="lazy"
