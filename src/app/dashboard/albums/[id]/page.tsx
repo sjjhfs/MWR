@@ -56,7 +56,6 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       
       // If we are over the 1MB limit, recursively downsample slightly until we fit
       // Base64 is roughly 33% larger than binary, so 1MB limit is ~750KB binary.
-      // 1MB string length is ~1,000,000 chars.
       if (result.length > 1000000 && quality > 0.1) {
         resolve(processImageForVault(dataUrl, targetWidth || width * 0.9, quality - 0.1));
       } else {
@@ -192,8 +191,8 @@ export default function AlbumDetailPage() {
       let optimizedPreview = base64Data;
 
       if (file.type.startsWith('image/')) {
-        // Create high-quality thumbnail (800px)
-        thumbnail = await processImageForVault(base64Data, 800, 0.8);
+        // Create high-resolution thumbnail (1200px) for sharp grid views and covers
+        thumbnail = await processImageForVault(base64Data, 1200, 0.9);
         // Create Full Res version, only compressing if it exceeds Firestore's 1MB limit
         optimizedPreview = await processImageForVault(base64Data, undefined, 0.95);
       } else if (file.type.startsWith('video/')) {
