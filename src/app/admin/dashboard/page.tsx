@@ -106,10 +106,11 @@ export default function AdminDashboardPage() {
             }
           }
 
-          // Update Media Thumbnails to Full Res
+          // Update Media Thumbnails to Full Res (SKIP VIDEOS)
           for (const mediaDoc of mediaSnap.docs) {
             const mData = mediaDoc.data();
-            if (mData.url && mData.thumbnailUrl !== mData.url) {
+            // Critical: Only upgrade if it's an image. Videos must keep their generated thumbnails.
+            if (mData.mediaType === 'image' && mData.url && mData.thumbnailUrl !== mData.url) {
               updateDocumentNonBlocking(doc(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media', mediaDoc.id), {
                 thumbnailUrl: mData.url,
                 updatedAt: new Date().toISOString()
@@ -125,7 +126,7 @@ export default function AdminDashboardPage() {
 
       toast({
         title: "High-Res Sync Complete",
-        description: "All existing thumbnails have been upgraded to full resolution.",
+        description: "All existing image thumbnails have been upgraded to full resolution.",
       });
     } catch (error) {
       console.error("Upgrade Error:", error);
@@ -146,12 +147,10 @@ export default function AdminDashboardPage() {
     setSyncStatus(null);
     
     try {
-      // 1. Get all artists
       const artistsSnap = await getDocs(collection(db, 'artists'));
       let albumTotal = 0;
       let albumProcessed = 0;
 
-      // First pass: count total albums to sync
       const artistIds = artistsSnap.docs.map(d => d.id);
       
       for (const artistId of artistIds) {
@@ -160,12 +159,10 @@ export default function AdminDashboardPage() {
         
         setSyncStatus({ processed: albumProcessed, total: albumTotal });
 
-        // 2. For each album, count its media
         for (const albumDoc of albumsSnap.docs) {
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumDoc.id, 'media'));
           const actualCount = mediaSnap.size;
           
-          // 3. Update the album's mediaCount field
           const albumRef = doc(db, 'artists', artistId, 'albums', albumDoc.id);
           updateDocumentNonBlocking(albumRef, {
             mediaCount: actualCount,
@@ -221,7 +218,6 @@ export default function AdminDashboardPage() {
           </Button>
         </header>
 
-        {/* VAULT MAINTENANCE SECTION */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative">
             <div className="space-y-4 relative z-10">
@@ -249,7 +245,7 @@ export default function AdminDashboardPage() {
                 High-Res Upgrade
               </h3>
               <p className="text-sm text-muted-foreground">
-                Upgrade all existing thumbnails and album covers to their original full-resolution quality.
+                Upgrade all existing image thumbnails and album covers to their original full-resolution quality.
               </p>
               <Button 
                 onClick={handleUpgradeHighRes}

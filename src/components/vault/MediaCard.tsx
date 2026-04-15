@@ -65,8 +65,10 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
 
   const isVideo = media.mediaType === 'video';
   const isTemporary = media.url?.startsWith('blob:');
-  // FORCE FULL RESOLUTION: Use the primary high-res URL for grid view
-  const displayUrl = media.url || media.thumbnailUrl;
+  
+  // LOGIC: Videos MUST use thumbnailUrl (as url is a video file). 
+  // Images use url (for full resolution).
+  const displayUrl = isVideo ? (media.thumbnailUrl || media.url) : (media.url || media.thumbnailUrl);
 
   return (
     <>
@@ -83,15 +85,15 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
           />
           {isVideo && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/10 group-hover:bg-black/30 transition-colors">
-              <div className="w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center border border-white/20">
-                <Play className="w-5 h-5 text-white ml-0.5" />
+              <div className="w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center border border-white/20 shadow-2xl">
+                <Play className="w-5 h-5 text-white ml-0.5 fill-current" />
               </div>
             </div>
           )}
         </div>
         
         {isTemporary && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-black/60">
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-black/60 backdrop-blur-sm">
             <AlertCircle className="w-8 h-8 text-destructive mb-2" />
             <Badge variant="destructive" className="font-bold">Broken Link</Badge>
             <p className="text-[10px] text-white/60 mt-2 font-medium">This file was too large or temporary and has expired.</p>

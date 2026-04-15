@@ -32,6 +32,7 @@ interface PendingUpload {
 
 /**
  * Compresses an image to fit within specific byte size limits (1MB for Firestore).
+ * Prioritizes maximum quality.
  */
 async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.98): Promise<string> {
   return new Promise((resolve) => {
@@ -42,6 +43,7 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       let width = img.width;
       let height = img.height;
 
+      // Only downscale if targetWidth provided or extremely large
       if (targetWidth && width > targetWidth) {
         height = (targetWidth / width) * height;
         width = targetWidth;
@@ -54,10 +56,12 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       
       let result = canvas.toDataURL('image/jpeg', quality);
       
+      // If still too large for Firestore (1MB limit), try lowering quality first
       if (result.length > 1020000) {
         if (quality > 0.7) {
           resolve(processImageForVault(dataUrl, targetWidth, quality - 0.05));
         } else {
+          // If quality lowering isn't enough, downscale dimensions slightly
           const newWidth = Math.floor((targetWidth || width) * 0.9);
           resolve(processImageForVault(dataUrl, newWidth, 0.9));
         }
@@ -68,6 +72,9 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
   });
 }
 
+/**
+ * Generates a visual thumbnail for a video file.
+ */
 async function generateVideoThumbnail(file: File): Promise<string> {
   return new Promise((resolve) => {
     const video = document.createElement('video');
@@ -78,7 +85,7 @@ async function generateVideoThumbnail(file: File): Promise<string> {
     video.src = url;
     
     video.onloadedmetadata = () => {
-      video.currentTime = 1;
+      video.currentTime = 1; // Seek to 1s to avoid black frame
     };
 
     video.onseeked = () => {
@@ -198,14 +205,15 @@ export default function AlbumDetailPage() {
 
       if (file.type.startsWith('image/')) {
         optimizedPreview = await processImageForVault(base64Data, undefined, 0.98);
-        thumbnail = ''; 
+        thumbnail = ''; // For images, url acts as high-res thumbnail
         if (optimizedPreview.length > 1048576) {
           isTooLarge = true;
           sizeLimitType = 'firestore';
         }
       } else if (file.type.startsWith('video/')) {
+        // GENERATE VIDEO THUMBNAIL
         thumbnail = await generateVideoThumbnail(file);
-        // Exception: 1GB limit for videos
+        // Exception: 1GB limit for videos requested by user
         if (file.size > 1024 * 1024 * 1024) {
           isTooLarge = true;
           sizeLimitType = 'video_exception';
@@ -273,6 +281,7 @@ export default function AlbumDetailPage() {
   const handleSaveUploads = () => {
     if (!db || !artistId || !id) return;
 
+    // Filter out items that are truly blocked by size exceptions
     const validUploads = pendingUploads.filter(item => !item.isTooLarge);
     if (validUploads.length === 0) {
       toast({
@@ -287,10 +296,10 @@ export default function AlbumDetailPage() {
     const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
     const baseTime = Date.now();
 
-    // Preserve order by processing sequentially with minor timestamp offsets
+    // Preserve exact order by processing in sequence with micro-timestamp offsets
     validUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
-      // Ensure strict ordering by offsetting timestamps backwards for the list
+      // Offset timestamps forward to maintain visual registry order (Top to Bottom)
       const timestamp = new Date(baseTime + (index * 10)).toISOString();
       
       const mediaData = {
