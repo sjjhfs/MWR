@@ -3,10 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- COLLECTION GROUP RULES ---
-    // Hardened recursive wildcard for collection group matching.
-    // Deployment Trigger: 2024-05-24-11-CollectionGroupHardened
-    
+    // Allow authenticated users to manage all media and albums
     match /{path=**}/media/{mediaId} {
       allow read, write: if request.auth != null;
     }
@@ -15,16 +12,14 @@ service cloud.firestore {
       allow read, write: if request.auth != null;
     }
 
-    // --- PATH-BASED RULES ---
-
     match /artists/{artistId} {
-      allow read, list, write: if request.auth != null;
+      allow read, write: if request.auth != null;
 
       match /albums/{albumId} {
-        allow read, list, write: if request.auth != null;
+        allow read, write: if request.auth != null;
 
         match /media/{mediaDocId} {
-          allow read, list, write: if request.auth != null;
+          allow read, write: if request.auth != null;
         }
       }
     }

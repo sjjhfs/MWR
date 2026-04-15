@@ -27,14 +27,12 @@ interface PendingUpload {
   manualName: string;
   status: 'pending' | 'analyzing' | 'ready';
   isTooLarge: boolean;
-  sizeLimitType: 'firestore' | 'video_exception' | 'none';
 }
 
 /**
  * Compresses an image to fit within specific byte size limits (1MB for Firestore).
- * Prioritizes maximum quality.
  */
-async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.98): Promise<string> {
+async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.95): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
     img.src = dataUrl;
@@ -43,7 +41,6 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       let width = img.width;
       let height = img.height;
 
-      // Only downscale if targetWidth provided or extremely large
       if (targetWidth && width > targetWidth) {
         height = (targetWidth / width) * height;
         width = targetWidth;
@@ -56,14 +53,13 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       
       let result = canvas.toDataURL('image/jpeg', quality);
       
-      // If still too large for Firestore (1MB limit), try lowering quality first
+      // If still too large for Firestore (1MB limit), try lowering quality/size
       if (result.length > 1020000) {
-        if (quality > 0.7) {
-          resolve(processImageForVault(dataUrl, targetWidth, quality - 0.05));
+        if (quality > 0.6) {
+          resolve(processImageForVault(dataUrl, targetWidth, quality - 0.1));
         } else {
-          // If quality lowering isn't enough, downscale dimensions slightly
-          const newWidth = Math.floor((targetWidth || width) * 0.9);
-          resolve(processImageForVault(dataUrl, newWidth, 0.9));
+          const newWidth = Math.floor((targetWidth || width) * 0.8);
+          resolve(processImageForVault(dataUrl, newWidth, 0.7));
         }
       } else {
         resolve(result);
@@ -85,7 +81,7 @@ async function generateVideoThumbnail(file: File): Promise<string> {
     video.src = url;
     
     video.onloadedmetadata = () => {
-      video.currentTime = 1; // Seek to 1s to avoid black frame
+      video.currentTime = 1;
     };
 
     video.onseeked = () => {
@@ -94,7 +90,7 @@ async function generateVideoThumbnail(file: File): Promise<string> {
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const thumbnail = canvas.toDataURL('image/jpeg', 0.95);
+      const thumbnail = canvas.toDataURL('image/jpeg', 0.9);
       URL.revokeObjectURL(url);
       resolve(thumbnail);
     };
@@ -130,7 +126,7 @@ export default function AlbumDetailPage() {
     return doc(db, 'artists', artistId, 'albums', id as string);
   }, [db, artistId, id]);
 
-  const { data: albumData, isLoading: loadingAlbum } = useDoc(albumRef);
+  const { data: albumData } = useDoc(albumRef);
 
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !artistId || !id || !user) return null;
@@ -145,7 +141,6 @@ export default function AlbumDetailPage() {
 
   const analyzeIndividual = useCallback(async (idx: number, preview: string, fileName: string) => {
     setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, status: 'analyzing' } : p));
-    
     try {
       const res = await suggestImageFilename({ imageDataUri: preview });
       setPendingUploads(prev => prev.map((p, i) => 
@@ -153,7 +148,7 @@ export default function AlbumDetailPage() {
       ));
     } catch (e) {
       setPendingUploads(prev => prev.map((p, i) => 
-        i === idx ? { ...p, suggestedName: fileName, manualName: fileName, status: 'ready' } : p
+        i === idx ? { ...p, manualName: fileName, status: 'ready' } : p
       ));
     }
   }, []);
@@ -163,13 +158,10 @@ export default function AlbumDetailPage() {
     const mediaForBatch = items
       .filter(item => item.file.type.startsWith('image/'))
       .slice(0, 4)
-      .map(item => ({
-        url: item.preview,
-        contentType: item.file.type
-      }));
+      .map(item => ({ url: item.preview, contentType: item.file.type }));
 
     if (mediaForBatch.length === 0) {
-      setBatchSuggestion('Mixed Collection');
+      setBatchSuggestion('Mixed Assets');
       setIsAnalyzingBatch(false);
       return;
     }
@@ -186,9 +178,7 @@ export default function AlbumDetailPage() {
 
   const processFiles = useCallback(async (files: File[]) => {
     if (files.length === 0) return;
-    
     setIsUploading(true);
-    setBatchSuggestion('');
     
     const processedFiles = await Promise.all(files.map(async (file) => {
       const reader = new FileReader();
@@ -201,23 +191,15 @@ export default function AlbumDetailPage() {
       let optimizedPreview = base64Data;
       let thumbnail = '';
       let isTooLarge = false;
-      let sizeLimitType: 'firestore' | 'video_exception' | 'none' = 'none';
 
       if (file.type.startsWith('image/')) {
-        optimizedPreview = await processImageForVault(base64Data, undefined, 0.98);
-        thumbnail = ''; // For images, url acts as high-res thumbnail
-        if (optimizedPreview.length > 1048576) {
-          isTooLarge = true;
-          sizeLimitType = 'firestore';
-        }
+        optimizedPreview = await processImageForVault(base64Data);
+        if (optimizedPreview.length > 1048576) isTooLarge = true;
       } else if (file.type.startsWith('video/')) {
-        // GENERATE VIDEO THUMBNAIL
         thumbnail = await generateVideoThumbnail(file);
-        // Exception: 1GB limit for videos requested by user
-        if (file.size > 1024 * 1024 * 1024) {
-          isTooLarge = true;
-          sizeLimitType = 'video_exception';
-        }
+        // Note: Real video files cannot be stored in Firestore if >1MB
+        // We warn the user, but still try to save the thumbnail/metadata
+        if (file.size > 1024 * 1024) isTooLarge = true;
       }
 
       return {
@@ -227,8 +209,7 @@ export default function AlbumDetailPage() {
         suggestedName: '',
         manualName: file.name.toLowerCase().replace(/\s/g, '_'),
         status: 'analyzing' as const,
-        isTooLarge,
-        sizeLimitType
+        isTooLarge
       };
     }));
 
@@ -242,64 +223,24 @@ export default function AlbumDetailPage() {
       }
     });
 
-    if (files.length > 1) {
-      analyzeBatch(processedFiles);
-    }
+    if (files.length > 1) analyzeBatch(processedFiles);
   }, [analyzeIndividual, analyzeBatch]);
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    processFiles(files);
-  };
-
-  const handleDragOver = (e: React.DragOverEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const files = Array.from(e.dataTransfer.files);
-    processFiles(files);
-  };
-
-  const applyBatchTheme = () => {
-    if (!batchSuggestion) return;
-    const baseName = batchSuggestion.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
-    setPendingUploads(prev => prev.map((item, idx) => ({
-      ...item,
-      manualName: `${baseName}_${idx + 1}.${item.file.type.split('/')[1] || 'jpg'}`
-    })));
-  };
 
   const handleSaveUploads = () => {
     if (!db || !artistId || !id) return;
 
-    // Filter out items that are truly blocked by size exceptions
     const validUploads = pendingUploads.filter(item => !item.isTooLarge);
     if (validUploads.length === 0) {
-      toast({
-        variant: "destructive",
-        title: "Upload Blocked",
-        description: "All selected files exceed size limits.",
-      });
+      toast({ variant: "destructive", title: "Upload Blocked", description: "All selected files exceed the 1MB vault limit." });
       return;
     }
 
     const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
-    const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
+    const albumDocRef = doc(db, 'artists', artistId, 'albums', id as string);
     const baseTime = Date.now();
 
-    // Preserve exact order by processing in sequence with micro-timestamp offsets
     validUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
-      // Offset timestamps forward to maintain visual registry order (Top to Bottom)
       const timestamp = new Date(baseTime + (index * 10)).toISOString();
       
       const mediaData = {
@@ -310,7 +251,7 @@ export default function AlbumDetailPage() {
         filename: item.manualName,
         mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
         url: item.preview, 
-        thumbnailUrl: item.thumbnail || item.preview,
+        thumbnailUrl: item.thumbnail,
         fileSize: item.file.size,
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -318,32 +259,21 @@ export default function AlbumDetailPage() {
 
       addDocumentNonBlocking(mediaCol, mediaData);
 
-      // Set cover only if it's the first file and no cover exists
-      if (index === 0 && (!albumData?.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
-        updateDocumentNonBlocking(albumRef, {
+      if (index === 0 && (!albumData?.coverUrl)) {
+        updateDocumentNonBlocking(albumDocRef, {
           coverMediaId: mediaId,
-          coverUrl: item.preview,
-          updatedAt: timestamp
-        });
-
-        const artistRef = doc(db, 'artists', artistId);
-        updateDocumentNonBlocking(artistRef, {
-          artistCoverImageUrl: item.preview,
+          coverUrl: item.thumbnail,
           updatedAt: timestamp
         });
       }
     });
     
-    updateDocumentNonBlocking(albumRef, {
+    updateDocumentNonBlocking(albumDocRef, {
       mediaCount: increment(validUploads.length),
       updatedAt: new Date().toISOString()
     });
 
-    toast({
-      title: "Sync Started",
-      description: `Saving ${validUploads.length} assets in sequence.`,
-    });
-
+    toast({ title: "Sync Started", description: `Saving ${validUploads.length} assets to vault.` });
     setPendingUploads([]);
     setIsUploading(false);
   };
@@ -351,10 +281,10 @@ export default function AlbumDetailPage() {
   return (
     <DashboardLayout>
       <div 
-        className="relative min-h-[calc(100vh-12rem)] space-y-6 md:space-y-8"
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
+        className="relative min-h-[calc(100vh-12rem)] space-y-8"
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(e) => { e.preventDefault(); setIsDragging(false); processFiles(Array.from(e.dataTransfer.files)); }}
       >
         {isDragging && (
           <div className="fixed inset-0 z-[60] bg-primary/10 backdrop-blur-sm border-4 border-dashed border-primary m-4 rounded-3xl flex items-center justify-center pointer-events-none transition-all">
@@ -367,11 +297,7 @@ export default function AlbumDetailPage() {
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="flex items-center gap-3">
-            <Button 
-              variant="ghost" 
-              onClick={() => router.back()}
-              className="w-10 h-10 p-0 rounded-full hover:bg-white/5"
-            >
+            <Button variant="ghost" onClick={() => router.back()} className="w-10 h-10 p-0 rounded-full hover:bg-white/5">
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div className="group cursor-pointer" onClick={() => setShowRenameDialog(true)}>
@@ -379,7 +305,7 @@ export default function AlbumDetailPage() {
                 <span>Vault Collection</span>
               </div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl md:text-4xl font-headline font-bold text-white tracking-tight truncate max-w-[200px] sm:max-w-md">
+                <h1 className="text-2xl md:text-4xl font-headline font-bold text-white tracking-tight">
                   {albumData?.name || 'Loading...'}
                 </h1>
                 <Edit2 className="w-4 h-4 text-white/20 group-hover:text-primary transition-colors" />
@@ -387,125 +313,51 @@ export default function AlbumDetailPage() {
             </div>
           </div>
           <div className="sm:ml-auto">
-            <Button 
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
-            >
+            <Button onClick={() => fileInputRef.current?.click()} className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2">
               <Upload className="w-4 h-4" />
               Upload Assets
             </Button>
-            <input 
-              type="file" 
-              multiple 
-              className="hidden" 
-              ref={fileInputRef} 
-              onChange={handleFileSelect}
-              accept="image/*,video/*"
-            />
+            <input type="file" multiple className="hidden" ref={fileInputRef} onChange={(e) => processFiles(Array.from(e.target.files || []))} accept="image/*,video/*" />
           </div>
         </div>
 
         {isUploading && (
-          <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-4 md:p-8">
-            <div className="bg-mwr-card border border-white/10 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-              <div className="p-4 md:p-6 border-b border-white/5 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-                    <Sparkles className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg md:text-xl font-bold text-white">Finalize Batch</h3>
-                    <p className="text-[10px] md:text-xs text-muted-foreground">Order: Top to Bottom (Sequential Processing)</p>
-                  </div>
-                </div>
+          <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-8">
+            <div className="bg-mwr-card border border-white/10 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl">
+              <div className="p-6 border-b border-white/5 flex items-center justify-between">
+                <h3 className="text-xl font-bold text-white">Finalize Upload Order</h3>
                 <Button variant="ghost" size="icon" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>
                   <X className="w-5 h-5 text-white" />
                 </Button>
               </div>
 
-              {pendingUploads.length > 1 && (
-                <div className="px-4 md:px-6 py-4 bg-primary/5 border-b border-white/5 flex flex-col sm:flex-row items-center gap-4">
-                  <div className="flex-1 flex items-center gap-3">
-                    <Wand2 className="w-5 h-5 text-primary shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1">Theme Suggestion</p>
-                      <h4 className="text-white font-bold truncate">"{batchSuggestion || 'Analyzing...'}"</h4>
-                    </div>
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    disabled={!batchSuggestion || isAnalyzingBatch}
-                    onClick={applyBatchTheme}
-                    className="border-primary/20 hover:bg-primary/10 text-primary font-bold text-xs"
-                  >
-                    Apply Theme to All
-                  </Button>
-                </div>
-              )}
-
-              <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
                 {pendingUploads.map((item, idx) => (
                   <div key={idx} className={cn(
-                    "flex gap-4 p-3 md:p-4 rounded-2xl border transition-all items-center",
+                    "flex gap-4 p-4 rounded-2xl border transition-all items-center",
                     item.isTooLarge ? "bg-destructive/5 border-destructive/20" : "bg-white/5 border-white/5"
                   )}>
-                    <div className="relative w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black shadow-inner">
-                      <img src={item.thumbnail || item.preview} className="object-cover w-full h-full" alt="preview" />
-                      {item.status === 'analyzing' && (
-                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                          <Loader2 className="w-4 h-4 text-primary animate-spin" />
-                        </div>
-                      )}
+                    <div className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black">
+                      <img src={item.thumbnail} className="object-cover w-full h-full" alt="preview" />
+                      {item.status === 'analyzing' && <div className="absolute inset-0 bg-black/60 flex items-center justify-center"><Loader2 className="w-4 h-4 text-primary animate-spin" /></div>}
                     </div>
-                    <div className="flex-1 space-y-1 md:space-y-2">
+                    <div className="flex-1 space-y-2">
                       <div className="flex justify-between items-center">
                         <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">
-                          {item.file.type.startsWith('video/') ? 'Video Asset' : 'Image Asset'}
+                          {item.file.type.startsWith('video/') ? 'Video' : 'Image'} • {(item.file.size / (1024 * 1024)).toFixed(2)}MB
                         </span>
-                        <div className="flex items-center gap-3">
-                          <span className={cn("text-[10px] font-mono", item.isTooLarge ? "text-destructive" : "text-white/40")}>
-                            {(item.file.size / (1024 * 1024)).toFixed(2)}MB
-                          </span>
-                        </div>
                       </div>
-                      <Input 
-                        value={item.manualName}
-                        onChange={(e) => {
-                          const val = e.target.value.toLowerCase().replace(/\s/g, '_');
-                          setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
-                        }}
-                        className="bg-black/20 border-white/10 text-white h-9 text-sm"
-                        placeholder="asset_name.ext"
-                      />
-                      {item.isTooLarge && (
-                        <span className="text-[9px] text-destructive font-bold uppercase tracking-tighter flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3" /> 
-                          {item.sizeLimitType === 'video_exception' ? 'Video exceeds 1GB limit.' : 'Image exceeds 1MB vault limit.'}
-                        </span>
-                      )}
+                      <Input value={item.manualName} onChange={(e) => setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: e.target.value.toLowerCase().replace(/\s/g, '_') } : p))} className="bg-black/20 border-white/10 text-white" />
+                      {item.isTooLarge && <span className="text-[9px] text-destructive font-bold uppercase flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> Exceeds 1MB vault limit.</span>}
                     </div>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      onClick={() => setPendingUploads(prev => prev.filter((_, i) => i !== idx))}
-                      className="text-white/20 hover:text-destructive"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
                   </div>
                 ))}
               </div>
 
-              <div className="p-4 md:p-6 border-t border-white/5 bg-white/[0.02] flex flex-col sm:flex-row justify-end gap-3">
-                <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }} className="text-white order-2 sm:order-1">Cancel</Button>
-                <Button 
-                  onClick={handleSaveUploads} 
-                  disabled={pendingUploads.length === 0 || pendingUploads.every(i => i.isTooLarge)}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground min-w-[150px] order-1 sm:order-2 font-bold"
-                >
-                  <Check className="w-4 h-4 mr-2" />
-                  Finalize {pendingUploads.filter(i => !i.isTooLarge).length} Assets
+              <div className="p-6 border-t border-white/5 flex justify-end gap-3">
+                <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>Cancel</Button>
+                <Button onClick={handleSaveUploads} disabled={pendingUploads.length === 0 || pendingUploads.every(i => i.isTooLarge)} className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold">
+                  <Check className="w-4 h-4 mr-2" /> Finalize Assets
                 </Button>
               </div>
             </div>
@@ -513,62 +365,23 @@ export default function AlbumDetailPage() {
         )}
 
         {isMediaLoading ? (
-          <div className="flex justify-center p-12">
-            <Loader2 className="w-6 h-6 text-primary animate-spin" />
-          </div>
+          <div className="flex justify-center p-12"><Loader2 className="w-6 h-6 text-primary animate-spin" /></div>
         ) : !albumMedia || albumMedia.length === 0 ? (
-          <div 
-            className={cn(
-              "min-h-[40vh] flex flex-col items-center justify-center border-2 border-dashed rounded-3xl p-6 md:p-12 text-center group cursor-pointer transition-all",
-              isDragging ? "border-primary bg-primary/5" : "border-white/10 hover:border-primary/30"
-            )}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/5 flex items-center justify-center mb-4 md:mb-6 group-hover:scale-110 transition-transform">
-              <FileUp className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg md:text-xl font-bold mb-2 text-white">Empty Vault</h3>
-            <p className="text-sm text-muted-foreground max-w-sm">Upload assets here. Videos up to 1GB accepted.</p>
-          </div>
-        ) : filteredMedia && filteredMedia.length === 0 ? (
-          <div className="h-[40vh] flex flex-col items-center justify-center text-center">
-            <SearchX className="w-12 h-12 text-white/10 mb-4" />
-            <p className="text-muted-foreground">No matches found.</p>
+          <div className="min-h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center" onClick={() => fileInputRef.current?.click()}>
+            <FileUp className="w-8 h-8 text-muted-foreground mb-4" />
+            <h3 className="text-xl font-bold mb-2 text-white">Empty Vault</h3>
+            <p className="text-sm text-muted-foreground">Upload images or videos (max 1MB) to begin.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
             {filteredMedia?.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((item, index) => (
-              <MediaCard 
-                key={item.id} 
-                media={item} 
-                artistId={artistId!}
-                isCover={albumData?.coverMediaId === item.id}
-                index={index}
-                onView={setViewerIndex}
-              />
+              <MediaCard key={item.id} media={item} artistId={artistId!} isCover={albumData?.coverMediaId === item.id} index={index} onView={setViewerIndex} />
             ))}
           </div>
         )}
 
-        <MediaViewer 
-          isOpen={viewerIndex !== null}
-          onClose={() => setViewerIndex(null)}
-          mediaList={filteredMedia || []}
-          currentIndex={viewerIndex || 0}
-          onIndexChange={setViewerIndex}
-        />
-
-        {albumData && artistId && (
-          <RenameAlbumDialog 
-            open={showRenameDialog} 
-            onOpenChange={setShowRenameDialog} 
-            album={{
-              id: id as string,
-              name: albumData.name,
-              artistId: artistId
-            }} 
-          />
-        )}
+        <MediaViewer isOpen={viewerIndex !== null} onClose={() => setViewerIndex(null)} mediaList={filteredMedia || []} currentIndex={viewerIndex || 0} onIndexChange={setViewerIndex} />
+        {albumData && artistId && <RenameAlbumDialog open={showRenameDialog} onOpenChange={setShowRenameDialog} album={{ id: id as string, name: albumData.name, artistId: artistId }} />}
       </div>
     </DashboardLayout>
   );
