@@ -27,11 +27,11 @@ interface PendingUpload {
   manualName: string;
   status: 'pending' | 'analyzing' | 'ready';
   isTooLarge: boolean;
+  sizeLimitType: 'firestore' | 'video_exception' | 'none';
 }
 
 /**
  * Compresses an image to fit within specific byte size limits (1MB for Firestore).
- * Prioritizes maximum resolution and quality.
  */
 async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.98): Promise<string> {
   return new Promise((resolve) => {
@@ -42,7 +42,6 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       let width = img.width;
       let height = img.height;
 
-      // Only resize if a targetWidth is explicitly provided AND the image is larger.
       if (targetWidth && width > targetWidth) {
         height = (targetWidth / width) * height;
         width = targetWidth;
@@ -55,14 +54,10 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       
       let result = canvas.toDataURL('image/jpeg', quality);
       
-      // Firestore doc limit is 1,048,576 bytes. 
-      // Base64 string length is a good proxy. 1,000,000 chars is safe.
       if (result.length > 1020000) {
         if (quality > 0.7) {
-          // Try reducing quality first
           resolve(processImageForVault(dataUrl, targetWidth, quality - 0.05));
         } else {
-          // If quality is already low, reduce resolution slightly
           const newWidth = Math.floor((targetWidth || width) * 0.9);
           resolve(processImageForVault(dataUrl, newWidth, 0.9));
         }
@@ -83,7 +78,7 @@ async function generateVideoThumbnail(file: File): Promise<string> {
     video.src = url;
     
     video.onloadedmetadata = () => {
-      video.currentTime = 1; // Seek to 1 second
+      video.currentTime = 1;
     };
 
     video.onseeked = () => {
@@ -198,14 +193,23 @@ export default function AlbumDetailPage() {
       let base64Data = await promise;
       let optimizedPreview = base64Data;
       let thumbnail = '';
+      let isTooLarge = false;
+      let sizeLimitType: 'firestore' | 'video_exception' | 'none' = 'none';
 
       if (file.type.startsWith('image/')) {
-        // Create full resolution version (preserving max possible quality within 1MB)
         optimizedPreview = await processImageForVault(base64Data, undefined, 0.98);
-        // For full resolution everywhere, we only store the preview to save database space
         thumbnail = ''; 
+        if (optimizedPreview.length > 1048576) {
+          isTooLarge = true;
+          sizeLimitType = 'firestore';
+        }
       } else if (file.type.startsWith('video/')) {
         thumbnail = await generateVideoThumbnail(file);
+        // Exception: 1GB limit for videos
+        if (file.size > 1024 * 1024 * 1024) {
+          isTooLarge = true;
+          sizeLimitType = 'video_exception';
+        }
       }
 
       return {
@@ -215,7 +219,8 @@ export default function AlbumDetailPage() {
         suggestedName: '',
         manualName: file.name.toLowerCase().replace(/\s/g, '_'),
         status: 'analyzing' as const,
-        isTooLarge: optimizedPreview.length > 1040000 
+        isTooLarge,
+        sizeLimitType
       };
     }));
 
@@ -269,22 +274,25 @@ export default function AlbumDetailPage() {
     if (!db || !artistId || !id) return;
 
     const validUploads = pendingUploads.filter(item => !item.isTooLarge);
-    const tooLargeCount = pendingUploads.length - validUploads.length;
-
-    if (tooLargeCount > 0) {
+    if (validUploads.length === 0) {
       toast({
         variant: "destructive",
-        title: "Files Exceed Limit",
-        description: `${tooLargeCount} file(s) are over 1MB and cannot be saved to the vault.`,
+        title: "Upload Blocked",
+        description: "All selected files exceed size limits.",
       });
-      if (validUploads.length === 0) return;
+      return;
     }
 
     const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
     const albumRef = doc(db, 'artists', artistId, 'albums', id as string);
+    const baseTime = Date.now();
 
+    // Preserve order by processing sequentially with minor timestamp offsets
     validUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
+      // Ensure strict ordering by offsetting timestamps backwards for the list
+      const timestamp = new Date(baseTime + (index * 10)).toISOString();
+      
       const mediaData = {
         id: mediaId,
         artistId: artistId,
@@ -295,23 +303,24 @@ export default function AlbumDetailPage() {
         url: item.preview, 
         thumbnailUrl: item.thumbnail || item.preview,
         fileSize: item.file.size,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: timestamp,
+        updatedAt: timestamp,
       };
 
       addDocumentNonBlocking(mediaCol, mediaData);
 
+      // Set cover only if it's the first file and no cover exists
       if (index === 0 && (!albumData?.coverUrl || albumData.coverUrl.startsWith('blob:'))) {
         updateDocumentNonBlocking(albumRef, {
           coverMediaId: mediaId,
           coverUrl: item.preview,
-          updatedAt: new Date().toISOString()
+          updatedAt: timestamp
         });
 
         const artistRef = doc(db, 'artists', artistId);
         updateDocumentNonBlocking(artistRef, {
           artistCoverImageUrl: item.preview,
-          updatedAt: new Date().toISOString()
+          updatedAt: timestamp
         });
       }
     });
@@ -323,30 +332,12 @@ export default function AlbumDetailPage() {
 
     toast({
       title: "Sync Started",
-      description: `Saving ${validUploads.length} high-res assets.`,
+      description: `Saving ${validUploads.length} assets in sequence.`,
     });
 
     setPendingUploads([]);
     setIsUploading(false);
   };
-
-  if (loadingAlbum) {
-    return (
-      <DashboardLayout>
-        <div className="h-[50vh] flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  if (!albumData) {
-    return (
-      <DashboardLayout>
-        <div className="p-12 text-center text-white">Album not found.</div>
-      </DashboardLayout>
-    );
-  }
 
   return (
     <DashboardLayout>
@@ -380,7 +371,7 @@ export default function AlbumDetailPage() {
               </div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl md:text-4xl font-headline font-bold text-white tracking-tight truncate max-w-[200px] sm:max-w-md">
-                  {albumData.name}
+                  {albumData?.name || 'Loading...'}
                 </h1>
                 <Edit2 className="w-4 h-4 text-white/20 group-hover:text-primary transition-colors" />
               </div>
@@ -392,7 +383,7 @@ export default function AlbumDetailPage() {
               className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2"
             >
               <Upload className="w-4 h-4" />
-              Upload Outfit Assets
+              Upload Assets
             </Button>
             <input 
               type="file" 
@@ -414,8 +405,8 @@ export default function AlbumDetailPage() {
                     <Sparkles className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-lg md:text-xl font-bold text-white">Fashion AI Analysis</h3>
-                    <p className="text-[10px] md:text-xs text-muted-foreground">Generating outfit-based filenames and union themes.</p>
+                    <h3 className="text-lg md:text-xl font-bold text-white">Finalize Batch</h3>
+                    <p className="text-[10px] md:text-xs text-muted-foreground">Order: Top to Bottom (Sequential Processing)</p>
                   </div>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>
@@ -428,25 +419,8 @@ export default function AlbumDetailPage() {
                   <div className="flex-1 flex items-center gap-3">
                     <Wand2 className="w-5 h-5 text-primary shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between mb-1">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Union Name Suggestion</p>
-                        {!isAnalyzingBatch && (
-                          <button 
-                            onClick={() => analyzeBatch(pendingUploads)}
-                            className="text-[10px] text-white/40 hover:text-primary flex items-center gap-1 transition-colors"
-                          >
-                            <RotateCcw className="w-3 h-3" /> Regenerate Union
-                          </button>
-                        )}
-                      </div>
-                      {isAnalyzingBatch ? (
-                        <div className="flex items-center gap-2">
-                          <Loader2 className="w-3 h-3 animate-spin text-white/40" />
-                          <span className="text-sm text-white/40 italic">Synthesizing collection theme...</span>
-                        </div>
-                      ) : (
-                        <h4 className="text-white font-bold truncate">"{batchSuggestion || 'Analyzing...'}"</h4>
-                      )}
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-primary mb-1">Theme Suggestion</p>
+                      <h4 className="text-white font-bold truncate">"{batchSuggestion || 'Analyzing...'}"</h4>
                     </div>
                   </div>
                   <Button 
@@ -454,9 +428,9 @@ export default function AlbumDetailPage() {
                     size="sm" 
                     disabled={!batchSuggestion || isAnalyzingBatch}
                     onClick={applyBatchTheme}
-                    className="border-primary/20 hover:bg-primary/10 text-primary font-bold gap-2 text-xs"
+                    className="border-primary/20 hover:bg-primary/10 text-primary font-bold text-xs"
                   >
-                    Apply Union Name to All
+                    Apply Theme to All
                   </Button>
                 </div>
               )}
@@ -478,7 +452,7 @@ export default function AlbumDetailPage() {
                     <div className="flex-1 space-y-1 md:space-y-2">
                       <div className="flex justify-between items-center">
                         <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">
-                          {item.file.type.startsWith('video/') ? 'Video Asset' : 'Outfit Filename'}
+                          {item.file.type.startsWith('video/') ? 'Video Asset' : 'Image Asset'}
                         </span>
                         <div className="flex items-center gap-3">
                           <span className={cn("text-[10px] font-mono", item.isTooLarge ? "text-destructive" : "text-white/40")}>
@@ -486,22 +460,21 @@ export default function AlbumDetailPage() {
                           </span>
                         </div>
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <Input 
-                          value={item.manualName}
-                          onChange={(e) => {
-                            const val = e.target.value.toLowerCase().replace(/\s/g, '_');
-                            setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
-                          }}
-                          className="bg-black/20 border-white/10 text-white h-9 text-sm"
-                          placeholder="fashion_title.jpg"
-                        />
-                        {item.isTooLarge && (
-                          <span className="text-[9px] text-destructive font-bold uppercase tracking-tighter flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Over 1MB limit. File cannot be saved.
-                          </span>
-                        )}
-                      </div>
+                      <Input 
+                        value={item.manualName}
+                        onChange={(e) => {
+                          const val = e.target.value.toLowerCase().replace(/\s/g, '_');
+                          setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: val } : p));
+                        }}
+                        className="bg-black/20 border-white/10 text-white h-9 text-sm"
+                        placeholder="asset_name.ext"
+                      />
+                      {item.isTooLarge && (
+                        <span className="text-[9px] text-destructive font-bold uppercase tracking-tighter flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3" /> 
+                          {item.sizeLimitType === 'video_exception' ? 'Video exceeds 1GB limit.' : 'Image exceeds 1MB vault limit.'}
+                        </span>
+                      )}
                     </div>
                     <Button 
                       variant="ghost" 
@@ -545,33 +518,22 @@ export default function AlbumDetailPage() {
             <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/5 flex items-center justify-center mb-4 md:mb-6 group-hover:scale-110 transition-transform">
               <FileUp className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground" />
             </div>
-            <h3 className="text-lg md:text-xl font-bold mb-2 text-white">Empty Vault Album</h3>
-            <p className="text-sm text-muted-foreground max-w-sm">Tap or drop outfit assets here to begin AI analysis.</p>
+            <h3 className="text-lg md:text-xl font-bold mb-2 text-white">Empty Vault</h3>
+            <p className="text-sm text-muted-foreground max-w-sm">Upload assets here. Videos up to 1GB accepted.</p>
           </div>
         ) : filteredMedia && filteredMedia.length === 0 ? (
           <div className="h-[40vh] flex flex-col items-center justify-center text-center">
             <SearchX className="w-12 h-12 text-white/10 mb-4" />
-            <p className="text-muted-foreground mb-4">No assets matching "{searchQuery}"</p>
-            <Button 
-              variant="link"
-              onClick={() => {
-                const params = new URLSearchParams(searchParams);
-                params.delete('q');
-                router.replace(`${window.location.pathname}?${params.toString()}`);
-              }}
-              className="text-primary font-bold uppercase tracking-widest text-xs"
-            >
-              Clear Filter
-            </Button>
+            <p className="text-muted-foreground">No matches found.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-6">
-            {filteredMedia?.map((item, index) => (
+            {filteredMedia?.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((item, index) => (
               <MediaCard 
                 key={item.id} 
                 media={item} 
                 artistId={artistId!}
-                isCover={albumData.coverMediaId === item.id}
+                isCover={albumData?.coverMediaId === item.id}
                 index={index}
                 onView={setViewerIndex}
               />
