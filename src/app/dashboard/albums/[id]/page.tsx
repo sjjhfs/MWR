@@ -26,10 +26,12 @@ interface PendingUpload {
   base64Length: number;
 }
 
-const MAX_FIRESTORE_SIZE = 1000000; // 1MB safety limit for Base64 strings
+// 800KB safety limit to account for document metadata and Base64 overhead
+const MAX_FIRESTORE_SIZE = 800000; 
 
 /**
  * Compresses an image strictly to fit within Firestore's 1MB document limit.
+ * Uses a safe threshold of 800KB.
  */
 async function processImageForVault(dataUrl: string, targetWidth?: number, quality = 0.9): Promise<string> {
   return new Promise((resolve) => {
@@ -40,8 +42,8 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       let width = img.width;
       let height = img.height;
 
-      // Start with a high-res ceiling
-      const MAX_SIDE = 2000;
+      // Start with a high-res ceiling for the vault
+      const MAX_SIDE = 1800;
       if (width > MAX_SIDE || height > MAX_SIDE) {
         if (width > height) {
           height = (MAX_SIDE / width) * height;
@@ -64,14 +66,14 @@ async function processImageForVault(dataUrl: string, targetWidth?: number, quali
       
       let result = canvas.toDataURL('image/jpeg', quality);
       
-      // Strict recursion to stay under 1MB
+      // Strict recursion to stay under safety limit
       if (result.length > MAX_FIRESTORE_SIZE) {
-        if (quality > 0.4) {
-          // Try lowering quality first
-          resolve(processImageForVault(dataUrl, width, quality - 0.1));
+        if (quality > 0.3) {
+          // Lower quality first
+          resolve(processImageForVault(dataUrl, width, quality - 0.15));
         } else {
-          // Then start reducing dimensions more aggressively
-          const nextWidth = Math.floor(width * 0.8);
+          // Then reduce dimensions
+          const nextWidth = Math.floor(width * 0.75);
           resolve(processImageForVault(dataUrl, nextWidth, 0.5));
         }
       } else {
@@ -103,7 +105,7 @@ async function generateVideoThumbnail(file: File): Promise<string> {
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
       ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const thumbnail = canvas.toDataURL('image/jpeg', 0.85);
+      const thumbnail = canvas.toDataURL('image/jpeg', 0.8);
       URL.revokeObjectURL(url);
       resolve(thumbnail);
     };
@@ -170,12 +172,12 @@ export default function AlbumDetailPage() {
         optimizedPreview = await processImageForVault(base64Data);
       } else if (file.type.startsWith('video/')) {
         thumbnail = await generateVideoThumbnail(file);
-        // Videos > 1MB cannot be stored as base64 in Firestore documents
+        // Videos are treated as metadata-only if source is > 1MB
         if (file.size > MAX_FIRESTORE_SIZE) isTooLarge = true;
       }
 
-      // Final check: Base64 string must be under 1MB total
-      if (optimizedPreview.length > MAX_FIRESTORE_SIZE) {
+      // Final check for the safety limit
+      if (optimizedPreview.length > MAX_FIRESTORE_SIZE && file.type.startsWith('image/')) {
         isTooLarge = true;
       }
 
@@ -196,24 +198,25 @@ export default function AlbumDetailPage() {
   const handleSaveUploads = () => {
     if (!db || !artistId || !id) return;
 
-    const validUploads = pendingUploads.filter(item => !item.isTooLarge);
+    // Filter out items that physically cannot be saved to Firestore
+    const validUploads = pendingUploads.filter(item => !item.isTooLarge || item.file.type.startsWith('video/'));
+    
     if (validUploads.length === 0) {
       toast({ 
         variant: "destructive", 
         title: "Sync Blocked", 
-        description: "Files exceed the 1MB database limit and cannot be saved." 
+        description: "Assets exceed the physical 1MB limit. Please compress them further." 
       });
       return;
     }
 
     const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
     const albumDocRef = doc(db, 'artists', artistId, 'albums', id as string);
-    
-    // Ensure sequential ordering by creating millisecond offsets
     const baseTimestamp = Date.now();
 
     validUploads.forEach((item, index) => {
       const mediaId = Math.random().toString(36).substr(2, 9);
+      // Ensure sequential order with millisecond offsets
       const uniqueTimestamp = new Date(baseTimestamp + index).toISOString();
       
       const mediaData = {
@@ -223,17 +226,17 @@ export default function AlbumDetailPage() {
         originalFilename: item.file.name,
         filename: item.manualName,
         mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
-        url: item.preview, 
+        // For large videos, we save the thumbnail as the URL to keep the entry visible
+        url: item.isTooLarge && item.file.type.startsWith('video/') ? item.thumbnail : item.preview, 
         thumbnailUrl: item.thumbnail,
         fileSize: item.file.size,
         createdAt: uniqueTimestamp,
         updatedAt: uniqueTimestamp,
       };
 
-      // Direct write to ensure it hits the server
       addDocumentNonBlocking(mediaCol, mediaData);
 
-      // Set album cover if it's the first image and album has no cover
+      // Set album cover if first image and none exists
       if (index === 0 && (!albumData?.coverUrl)) {
         updateDocumentNonBlocking(albumDocRef, {
           coverMediaId: mediaId,
@@ -248,7 +251,7 @@ export default function AlbumDetailPage() {
       updatedAt: new Date().toISOString()
     });
 
-    toast({ title: "Sync Started", description: `Archiving ${validUploads.length} assets to the vault.` });
+    toast({ title: "Archiving Started", description: `Persisting ${validUploads.length} assets to the vault.` });
     setPendingUploads([]);
     setIsUploading(false);
   };
@@ -302,7 +305,7 @@ export default function AlbumDetailPage() {
               <div className="p-6 border-b border-white/5 flex items-center justify-between bg-black/20">
                 <div>
                   <h3 className="text-xl font-bold text-white">Finalize Vault Assets</h3>
-                  <p className="text-xs text-muted-foreground">Order and naming will be preserved in the archive.</p>
+                  <p className="text-xs text-muted-foreground">Ordering is strictly preserved during archival.</p>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>
                   <X className="w-5 h-5 text-white" />
@@ -321,11 +324,16 @@ export default function AlbumDetailPage() {
                     <div className="flex-1 space-y-3">
                       <div className="flex justify-between items-center">
                         <span className="text-[10px] uppercase tracking-widest font-bold text-white/40">
-                          {item.file.type.startsWith('video/') ? 'Video Asset' : 'Image Asset'} • {(item.base64Length / 1024).toFixed(0)}KB
+                          {item.file.type.startsWith('video/') ? 'Video Metadata' : 'Image Asset'} • {(item.base64Length / 1024).toFixed(0)}KB
                         </span>
-                        {item.isTooLarge && (
+                        {item.isTooLarge && item.file.type.startsWith('image/') && (
                           <span className="text-[9px] text-destructive font-bold uppercase flex items-center gap-1 bg-destructive/10 px-2 py-0.5 rounded-full border border-destructive/20">
-                            <AlertTriangle className="w-3 h-3" /> Exceeds 1MB limit
+                            <AlertTriangle className="w-3 h-3" /> Exceeds Database Limit
+                          </span>
+                        )}
+                        {item.isTooLarge && item.file.type.startsWith('video/') && (
+                          <span className="text-[9px] text-secondary font-bold uppercase flex items-center gap-1 bg-secondary/10 px-2 py-0.5 rounded-full border border-secondary/20">
+                            <Sparkles className="w-3 h-3" /> Metadata Only
                           </span>
                         )}
                       </div>
@@ -343,7 +351,7 @@ export default function AlbumDetailPage() {
                 <Button variant="ghost" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>Discard All</Button>
                 <Button 
                   onClick={handleSaveUploads} 
-                  disabled={pendingUploads.length === 0 || pendingUploads.every(i => i.isTooLarge)} 
+                  disabled={pendingUploads.length === 0} 
                   className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8"
                 >
                   <Check className="w-4 h-4 mr-2" /> Sync to Vault
@@ -358,12 +366,12 @@ export default function AlbumDetailPage() {
         ) : !albumMedia || albumMedia.length === 0 ? (
           <div className="min-h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center hover:border-primary/20 transition-all cursor-pointer" onClick={() => fileInputRef.current?.click()}>
             <FileUp className="w-10 h-10 text-muted-foreground mb-4" />
-            <h3 className="text-xl font-bold mb-2 text-white">Empty Collection</h3>
-            <p className="text-sm text-muted-foreground max-w-xs">Upload images or videos (max 1MB) to begin archiving this session.</p>
+            <h3 className="text-xl font-bold mb-2 text-white">Empty Archive</h3>
+            <p className="text-sm text-muted-foreground max-w-xs">Upload assets to begin secure archival. Sequential ordering is guaranteed.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-            {filteredMedia?.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((item, index) => (
+            {filteredMedia?.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()).map((item, index) => (
               <MediaCard 
                 key={item.id} 
                 media={item} 

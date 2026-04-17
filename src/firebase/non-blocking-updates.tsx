@@ -18,7 +18,6 @@ import { FirestorePermissionError } from '@/firebase/errors';
  */
 export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions = {}) {
   setDoc(docRef, data, options).catch(error => {
-    console.error("Firestore Set Error:", error);
     if (error.code === 'permission-denied') {
       errorEmitter.emit(
         'permission-error',
@@ -28,8 +27,10 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
           requestResourceData: data,
         })
       );
-    } else if (error.code === 'resource-exhausted') {
-      console.error("Document size limit exceeded (1MB). Record will not persist.");
+    } else if (error.code === 'resource-exhausted' || error.message?.includes('too large')) {
+      console.error("CRITICAL: Document exceeds 1MB Firestore limit. Record was REJECTED by server.");
+    } else {
+      console.error("Firestore Set Error:", error);
     }
   });
 }
@@ -39,7 +40,6 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
  */
 export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
   return addDoc(colRef, data).catch(error => {
-    console.error("Firestore Add Error:", error);
     if (error.code === 'permission-denied') {
       errorEmitter.emit(
         'permission-error',
@@ -49,8 +49,10 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
           requestResourceData: data,
         })
       );
-    } else if (error.code === 'resource-exhausted') {
-      console.error("Document size limit exceeded (1MB). Record will not persist.");
+    } else if (error.code === 'resource-exhausted' || error.message?.includes('too large')) {
+      console.error("CRITICAL: Document exceeds 1MB Firestore limit. Record was REJECTED by server.");
+    } else {
+      console.error("Firestore Add Error:", error);
     }
   });
 }
@@ -60,7 +62,6 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
  */
 export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
   updateDoc(docRef, data).catch(error => {
-    console.error("Firestore Update Error:", error);
     if (error.code === 'permission-denied') {
       errorEmitter.emit(
         'permission-error',
@@ -70,6 +71,8 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
           requestResourceData: data,
         })
       );
+    } else {
+      console.error("Firestore Update Error:", error);
     }
   });
 }
@@ -79,7 +82,6 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
  */
 export function deleteDocumentNonBlocking(docRef: DocumentReference) {
   deleteDoc(docRef).catch(error => {
-    console.error("Firestore Delete Error:", error);
     if (error.code === 'permission-denied') {
       errorEmitter.emit(
         'permission-error',
@@ -88,6 +90,8 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
           operation: 'delete',
         })
       );
+    } else {
+      console.error("Firestore Delete Error:", error);
     }
   });
 }
