@@ -36,10 +36,8 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
-  // Directly use the mediaCount field stored on the album document
   const albumMediaCount = album.mediaCount ?? 0;
-  // FORCE FULL RESOLUTION: Use high-resolution cover source
-  const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/1200/1200`;
+  const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/800/800`;
 
   const handleDelete = () => {
     if (db) {
@@ -57,10 +55,8 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
               src={coverImage}
               alt={album.name}
               fill
-              loading="lazy"
               className="object-cover transition-transform duration-500 group-hover:scale-105"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              data-ai-hint="album cover"
               unoptimized={coverImage.startsWith('data:')}
             />
             <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors" />
@@ -74,11 +70,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
               <div className="flex items-center gap-2 text-white/50 text-xs mt-2">
                 <ImageIcon className="w-3.5 h-3.5" />
                 <span className="font-medium tracking-wide uppercase">
-                  {isLoading ? (
-                    <span className="flex items-center gap-1"><Loader2 className="w-2.5 h-2.5 animate-spin" /> Loading...</span>
-                  ) : (
-                    `${albumMediaCount} ${albumMediaCount === 1 ? 'File' : 'Files'}`
-                  )}
+                  {isLoading ? "..." : `${albumMediaCount} ${albumMediaCount === 1 ? 'File' : 'Files'}`}
                 </span>
               </div>
             </div>
@@ -94,20 +86,14 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">
               <DropdownMenuItem 
-                onClick={(e) => { 
-                  e.stopPropagation(); 
-                  setShowRenameDialog(true); 
-                }} 
+                onClick={(e) => { e.stopPropagation(); setShowRenameDialog(true); }} 
                 className="gap-2 focus:bg-primary/20"
               >
                 <Edit2 className="w-4 h-4" />
                 Rename Album
               </DropdownMenuItem>
               <DropdownMenuItem 
-                onClick={(e) => { 
-                  e.stopPropagation(); 
-                  setShowDeleteDialog(true); 
-                }}
+                onClick={(e) => { e.stopPropagation(); setShowDeleteDialog(true); }}
                 className="gap-2 focus:bg-destructive/20 text-destructive"
               >
                 <Trash2 className="w-4 h-4" />
@@ -118,11 +104,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
         </div>
       </div>
 
-      <RenameAlbumDialog 
-        open={showRenameDialog} 
-        onOpenChange={setShowRenameDialog} 
-        album={album} 
-      />
+      <RenameAlbumDialog open={showRenameDialog} onOpenChange={setShowRenameDialog} album={album} />
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent className="bg-mwr-card border-white/10">
@@ -134,12 +116,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-white/5 border-white/10">Cancel</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={handleDelete}
-              className="bg-destructive hover:bg-destructive/90"
-            >
-              Delete
-            </AlertDialogAction>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

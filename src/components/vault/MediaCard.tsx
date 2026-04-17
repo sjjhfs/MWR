@@ -56,7 +56,7 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
   };
 
   const isVideo = media.mediaType === 'video';
-  const displayUrl = media.thumbnailUrl || media.url;
+  const displayUrl = isVideo ? (media.thumbnailUrl || media.url) : media.url;
 
   return (
     <>
@@ -98,7 +98,7 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
             <p className="text-[10px] text-white/70 font-medium truncate mb-1">{media.filename}</p>
             <Button size="sm" variant="outline" className="w-full h-8 gap-2 text-[10px] uppercase tracking-wider font-bold border-white/20 hover:bg-white/10 text-white" onClick={() => onView(index)}>
               <Eye className="w-3 h-3" />
-              View {isVideo ? 'Video' : 'Media'}
+              View Asset
             </Button>
           </div>
         </div>
