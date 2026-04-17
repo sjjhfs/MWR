@@ -2,20 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, HardDrive, Settings, Lock, AlertCircle } from 'lucide-react';
+import { Home, HardDrive, Settings, Lock, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { useSidebar, Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { logout } = useVaultAuth();
+  const { logout, isAdmin } = useVaultAuth();
   const { setOpenMobile } = useSidebar();
 
   const navItems = [
     { name: 'Home', href: '/dashboard', icon: Home },
     { name: 'Storage', href: '/dashboard/storage', icon: HardDrive },
     { name: 'Settings', href: '/dashboard/settings', icon: Settings },
+    ...(isAdmin ? [{ name: 'Admin', href: '/admin/dashboard', icon: ShieldCheck }] : []),
   ];
 
   return (
