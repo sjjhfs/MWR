@@ -14,7 +14,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
- * Initiates a setDoc operation.
+ * Initiates a setDoc operation. Handles size limit and permission errors.
  */
 export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions = {}) {
   setDoc(docRef, data, options).catch(error => {
@@ -28,12 +28,14 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
           requestResourceData: data,
         })
       );
+    } else if (error.code === 'resource-exhausted') {
+      console.error("Document size limit exceeded (1MB). Record will not persist.");
     }
   });
 }
 
 /**
- * Initiates an addDoc operation.
+ * Initiates an addDoc operation. Handles size limit and permission errors.
  */
 export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
   return addDoc(colRef, data).catch(error => {
@@ -47,6 +49,8 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
           requestResourceData: data,
         })
       );
+    } else if (error.code === 'resource-exhausted') {
+      console.error("Document size limit exceeded (1MB). Record will not persist.");
     }
   });
 }
