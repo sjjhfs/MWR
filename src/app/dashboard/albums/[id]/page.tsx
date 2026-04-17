@@ -367,7 +367,6 @@ export default function AlbumDetailPage() {
           <div className="min-h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center hover:border-primary/20 transition-all cursor-pointer" onClick={() => fileInputRef.current?.click()}>
             <FileUp className="w-10 h-10 text-muted-foreground mb-4" />
             <h3 className="text-xl font-bold mb-2 text-white">Empty Archive</h3>
-            <p className="text-sm text-muted-foreground max-w-xs">Upload assets to begin secure archival. Sequential ordering is guaranteed.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
