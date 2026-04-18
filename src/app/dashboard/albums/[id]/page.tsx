@@ -6,7 +6,7 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, AlertTriangle, Info } from 'lucide-react';
+import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, AlertTriangle, Info, HardDrive } from 'lucide-react';
 import { useState, useRef, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { useCollection, useFirestore, useMemoFirebase, useDoc, useUser } from '@/firebase';
@@ -304,6 +304,19 @@ export default function AlbumDetailPage() {
               </div>
 
               <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                <div className="bg-blue-500/10 border border-blue-500/20 rounded-2xl p-4 flex gap-4 items-start mb-6">
+                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                    <HardDrive className="w-5 h-5 text-blue-400" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-blue-400 uppercase tracking-wider">Pro Tip: Moving to Cloud Storage</h4>
+                    <p className="text-xs text-blue-300/70 leading-relaxed">
+                      You are currently using Firestore for storage, which has a 1MB limit per file. 
+                      To upload 4K images and videos without compression, switch to <strong>Firebase Storage</strong> and use the <strong>Resize Images</strong> extension.
+                    </p>
+                  </div>
+                </div>
+
                 {pendingUploads.some(u => u.isTooLarge) && (
                   <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-2xl mb-4">
                     <AlertTriangle className="h-4 w-4" />
@@ -366,7 +379,7 @@ export default function AlbumDetailPage() {
             <p className="text-xs text-muted-foreground max-w-xs">Start building your collection by uploading assets under 1MB.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
             {filteredMedia?.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()).map((item, index) => (
               <MediaCard 
                 key={item.id} 
