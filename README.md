@@ -3,17 +3,14 @@
 This private archive is built using NextJS, Firestore, and Genkit AI.
 
 ## ⚠️ Firestore vs. Firebase Storage
-The vault currently stores media as **Base64 strings** directly inside Firestore documents. This is a "Database-Only" approach suitable for small prototypes.
+The vault currently stores media as **Base64 strings** directly inside Firestore documents. Understanding the limits is key to a stable archive.
 
-### 1. Firestore (Current)
-- **Purpose**: Stores text, numbers, and small strings.
-- **Limit**: Strictly **1MB per document**.
-- **Impact**: Images are compressed significantly, and videos may be rejected if too large.
-
-### 2. Firebase Storage (Recommended for Scaling)
-- **Purpose**: A dedicated "Cloud Bucket" for binary files (Images, Videos, PDFs).
-- **Limit**: Up to **5TB per file**.
-- **Strategy**: You upload the file to Storage, and store only the "Download URL" in Firestore.
+| Feature | Firestore (Current) | Firebase Storage (Recommended) |
+| :--- | :--- | :--- |
+| **Total Free Space** | 1 GB (Database Total) | 5 GB (Bucket Total) |
+| **Max Size Per File** | **1 MB** (Hard Limit) | **5 TB** (Individual File) |
+| **Best For** | Text, Names, Dates | Photos, 4K Video, PDFs |
+| **Current Impact** | Images are compressed | No compression needed |
 
 ## 🚀 Recommended Extensions
 If you enable **Firebase Storage**, we recommend these extensions:
@@ -23,4 +20,4 @@ If you enable **Firebase Storage**, we recommend these extensions:
 3. **Delete User Data**: Ensures that if an artist or album is deleted, all associated binary files in Storage are wiped automatically.
 
 ## 🛠 Pro Tip: Handling the 1MB Limit
-Until you move to Storage, the app uses **Strict Guardian Compression**. If an image still exceeds 1MB after multiple compression passes, the app will reject the upload to prevent database errors.
+Until you move to Storage, the app uses **Strict Guardian Compression**. If an image still exceeds 1MB after multiple compression passes, the app will reject the upload to prevent database errors. This is usually why files "disappear" after a reload—they were never saved because they were too large for the database.

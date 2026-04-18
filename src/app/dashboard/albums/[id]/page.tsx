@@ -309,10 +309,10 @@ export default function AlbumDetailPage() {
                     <HardDrive className="w-5 h-5 text-blue-400" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-blue-400 uppercase tracking-wider">Pro Tip: Moving to Cloud Storage</h4>
+                    <h4 className="text-sm font-bold text-blue-400 uppercase tracking-wider">Pro Tip: 1GB vs 5TB Storage</h4>
                     <p className="text-xs text-blue-300/70 leading-relaxed">
-                      You are currently using Firestore for storage, which has a 1MB limit per file. 
-                      To upload 4K images and videos without compression, switch to <strong>Firebase Storage</strong> and use the <strong>Resize Images</strong> extension.
+                      You are currently using <strong>Firestore</strong>, which has a 1GB total free limit and a <strong>1MB per file</strong> limit. 
+                      Switch to <strong>Firebase Storage</strong> for 5GB total free space and support for files up to <strong>5TB each</strong> (ideal for 4K video).
                     </p>
                   </div>
                 </div>
