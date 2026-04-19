@@ -1,12 +1,11 @@
 
 "use client";
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
-import { UploadMediaDialog } from '@/components/vault/UploadMediaDialog';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { 
@@ -17,15 +16,12 @@ import {
   Info,
   Calendar,
   Upload,
-  CheckCircle2,
-  AlertCircle
 } from 'lucide-react';
 import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, increment } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
 export default function AlbumDetailPage() {
   const { id: albumId } = useParams();
@@ -34,6 +30,7 @@ export default function AlbumDetailPage() {
   const router = useRouter();
   const db = useFirestore();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -222,6 +219,15 @@ export default function AlbumDetailPage() {
         onDragLeave={onDragLeave}
         onDrop={onDrop}
       >
+        <input 
+          type="file"
+          ref={fileInputRef}
+          className="hidden"
+          multiple
+          accept="image/*"
+          onChange={(e) => e.target.files && handleUpload(e.target.files)}
+        />
+
         {/* Progress Notification */}
         {uploadState.isUploading && (
           <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] w-full max-w-md px-4 animate-in slide-in-from-top-4 duration-300">
@@ -278,22 +284,19 @@ export default function AlbumDetailPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <UploadMediaDialog 
-              artistId={artistId as string} 
-              albumId={albumId as string}
-              albumName={album.name}
+            <Button 
+              onClick={() => fileInputRef.current?.click()}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-12 px-8 rounded-xl gap-2 shadow-lg shadow-primary/20"
             >
-              <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-12 px-8 rounded-xl gap-2 shadow-lg shadow-primary/20">
-                <Plus className="w-5 h-5" />
-                Select Media
-              </Button>
-            </UploadMediaDialog>
+              <Plus className="w-5 h-5" />
+              Select Media
+            </Button>
           </div>
         </header>
 
         {isMediaLoading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {[...Array(12)].map((_, i) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5 xl:grid-cols-5 gap-4">
+            {[...Array(10)].map((_, i) => (
               <div key={i} className="aspect-square bg-white/5 rounded-2xl animate-pulse" />
             ))}
           </div>
@@ -303,15 +306,13 @@ export default function AlbumDetailPage() {
             <h3 className="text-xl font-bold text-white mb-2">Drag Assets Here</h3>
             <p className="text-muted-foreground mb-8 max-w-xs">Drop image files directly onto this page to start archiving into the vault.</p>
             <div className="flex items-center gap-3">
-              <UploadMediaDialog 
-                artistId={artistId as string} 
-                albumId={albumId as string}
-                albumName={album.name}
+              <Button 
+                variant="outline" 
+                onClick={() => fileInputRef.current?.click()}
+                className="h-12 px-8 rounded-xl font-bold border-white/10 hover:bg-white/5"
               >
-                <Button variant="outline" className="h-12 px-8 rounded-xl font-bold border-white/10 hover:bg-white/5">
-                  Manual Select
-                </Button>
-              </UploadMediaDialog>
+                Manual Select
+              </Button>
             </div>
           </div>
         ) : (
