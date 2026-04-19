@@ -1,22 +1,20 @@
-# MWR VAULT - Architecture & Storage Guidelines
 
-This private archive is built using NextJS, Firebase Storage, and Genkit AI.
+# MWR VAULT - Local Base64 Architecture
 
-## ⚠️ Cloud Architecture
-The vault now uses **Firebase Storage** as the primary engine, which syncs directly to **Google Drive**.
+This private archive is built using NextJS, Firestore, and Genkit AI.
+
+## ⚠️ Database Architecture
+The vault uses **Firestore** for both metadata and media storage via Base64 strings.
 
 ### 1. The Pipeline
-- **Upload**: Files are uploaded to Firebase Storage (Artists -> Albums).
-- **Processing**: The "Resize Images" extension creates thumbnails automatically.
-- **Sync**: The "Export to Google Drive" extension mirrors every file to your Drive.
+- **Upload**: Files are read locally and converted to Data URIs.
+- **Compression**: The client-side "Strict Guardian" engine resizes and optimizes images to stay under the 1MB Firestore document limit.
+- **Persistence**: Assets are stored directly in the `media` subcollection.
 
-### 2. Google Drive Configuration
-To ensure your files appear in Google Drive:
-1.  Go to **Firebase Console** > **Extensions**.
-2.  Select **Export to Google Drive**.
-3.  **Cloud Storage paths to watch**: Set this to `artists`.
-4.  **Destination Folder**: Choose your folder name (e.g., `MWR_VAULT_ARCHIVE`).
-5.  **OAuth Setup**: Ensure you have completed the Google Cloud Console steps (Client ID/Secret) as required by the extension.
+### 2. Constraints
+- **Document Limit**: Firestore has a strict 1,048,576 byte limit per document.
+- **Optimization**: All images are automatically resized to a maximum dimension of 1600px and JPEG quality is adjusted dynamically to ensure successful archiving.
+- **Videos**: Large videos are incompatible with this storage mode. Only small clips (<800KB) should be archived.
 
 ## 🛠 Maintenance
-If files aren't appearing in Drive, check the "Extension Logs" in the Firebase Console to ensure the OAuth token is valid.
+If uploads fail with "insufficient permissions" or "size exceeded", ensure the file isn't a large video and that the project's Firestore rules allow writes.

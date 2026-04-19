@@ -49,14 +49,14 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
       const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
       updateDocumentNonBlocking(albumRef, { 
         coverMediaId: media.id,
-        coverUrl: media.thumbnailUrl || media.url, 
+        coverUrl: media.url, 
         updatedAt: new Date().toISOString() 
       });
     }
   };
 
   const isVideo = media.mediaType === 'video';
-  const displayUrl = isVideo ? (media.thumbnailUrl || media.url) : media.url;
+  const displayUrl = media.url; // url contains the base64 string
 
   return (
     <>
@@ -114,7 +114,7 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
         <AlertDialogContent className="bg-mwr-card border-white/10 text-white">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this media?</AlertDialogTitle>
-            <AlertDialogDescription className="text-white/60">This action cannot be undone.</AlertDialogDescription>
+            <AlertDialogDescription className="text-white/60">This action cannot be undone and will remove the Base64 data from the vault.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-white/5 border-white/10 text-white">Cancel</AlertDialogCancel>
