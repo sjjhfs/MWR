@@ -48,7 +48,7 @@ export default function StoragePage() {
         <div className="flex justify-between items-start">
           <div>
             <h2 className="text-3xl font-headline font-bold mb-2 text-white">Vault Storage</h2>
-            <p className="text-muted-foreground">Monitor your cloud archive usage and extensions.</p>
+            <p className="text-muted-foreground">Monitor your cloud archive and Google Drive synchronization.</p>
           </div>
           <Button 
             variant="outline" 
@@ -120,8 +120,11 @@ export default function StoragePage() {
           <div className="flex items-center gap-4 pt-4 border-t border-white/5 relative z-10">
             <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-xl border border-white/5">
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-xs font-bold text-white/60 uppercase tracking-widest">Synced Folder: /MWR_VAULT_BACKUP</span>
+              <span className="text-xs font-bold text-white/60 uppercase tracking-widest">Destination: Google Drive Archive</span>
             </div>
+            <p className="text-[10px] text-muted-foreground max-w-[200px]">
+              Files are synced automatically from your cloud bucket to Drive.
+            </p>
           </div>
         </section>
 
@@ -138,14 +141,14 @@ export default function StoragePage() {
 
           <div className="grid grid-cols-2 gap-8 pt-4 border-t border-white/5">
             <div>
-              <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Status</p>
+              <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Vault Status</p>
               <p className={cn("font-bold flex items-center gap-2", isQuotaExceeded || isPermissionDenied ? "text-amber-500" : "text-green-400")}>
                 <span className={cn("w-2 h-2 rounded-full", isQuotaExceeded || isPermissionDenied ? "bg-amber-500" : "bg-green-400 animate-pulse")} />
-                {isQuotaExceeded ? 'Quota Limited' : isPermissionDenied ? 'Initializing' : 'Vault Healthy'}
+                {isQuotaExceeded ? 'Quota Limited' : isPermissionDenied ? 'Initializing' : 'Healthy & Synced'}
               </p>
             </div>
             <div>
-              <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Sync Engine</p>
+              <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Primary Storage</p>
               <p className="text-white/80 font-medium">
                 Cloud Bucket + Drive Sync
               </p>
