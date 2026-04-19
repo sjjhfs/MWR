@@ -8,18 +8,24 @@ import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { UploadMediaDialog } from '@/components/vault/UploadMediaDialog';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { 
   ArrowLeft, 
   Loader2, 
   Plus, 
   Images, 
-  SearchX,
+  Info,
   Calendar,
-  Info
+  Upload,
+  CheckCircle2,
+  AlertCircle
 } from 'lucide-react';
 import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, orderBy } from 'firebase/firestore';
+import { doc, collection, query, orderBy, increment } from 'firebase/firestore';
+import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 export default function AlbumDetailPage() {
   const { id: albumId } = useParams();
@@ -27,8 +33,21 @@ export default function AlbumDetailPage() {
   const artistId = searchParams.get('artistId');
   const router = useRouter();
   const db = useFirestore();
+  const { toast } = useToast();
 
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadState, setUploadState] = useState<{
+    isUploading: boolean;
+    progress: number;
+    total: number;
+    current: number;
+  }>({
+    isUploading: false,
+    progress: 0,
+    total: 0,
+    current: 0
+  });
 
   // 1. Fetch Album Metadata
   const albumRef = useMemoFirebase(() => {
@@ -48,6 +67,129 @@ export default function AlbumDetailPage() {
   }, [db, artistId, albumId]);
 
   const { data: media, isLoading: isMediaLoading } = useCollection(mediaQuery);
+
+  // 3. Image Compression Logic
+  const compressImage = async (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target?.result as string;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+
+          const maxDim = 1600;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = (height / width) * maxDim;
+              width = maxDim;
+            } else {
+              width = (width / height) * maxDim;
+              height = maxDim;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, width, height);
+
+          let quality = 0.7;
+          let dataUrl = canvas.toDataURL('image/jpeg', quality);
+          
+          while (dataUrl.length > 800000 && quality > 0.1) {
+            quality -= 0.1;
+            dataUrl = canvas.toDataURL('image/jpeg', quality);
+          }
+
+          resolve(dataUrl);
+        };
+        img.onerror = reject;
+      };
+      reader.onerror = reject;
+    });
+  };
+
+  // 4. Handle Direct Upload
+  const handleUpload = async (files: FileList) => {
+    if (!db || !artistId || !albumId) return;
+
+    const fileList = Array.from(files).filter(f => f.type.startsWith('image/'));
+    if (fileList.length === 0) return;
+
+    setUploadState({
+      isUploading: true,
+      progress: 0,
+      total: fileList.length,
+      current: 0
+    });
+
+    for (let i = 0; i < fileList.length; i++) {
+      const file = fileList[i];
+      try {
+        const base64 = await compressImage(file);
+        const id = Math.random().toString(36).substr(2, 9);
+        const mediaRef = doc(db, 'artists', artistId as string, 'albums', albumId as string, 'media', id);
+        const albumRef = doc(db, 'artists', artistId as string, 'albums', albumId as string);
+
+        setDocumentNonBlocking(mediaRef, {
+          id,
+          artistId,
+          albumId,
+          originalFilename: file.name,
+          filename: file.name,
+          url: base64,
+          thumbnailUrl: base64,
+          mediaType: 'image',
+          fileSize: base64.length,
+          createdAt: new Date().toISOString()
+        }, { merge: true });
+
+        updateDocumentNonBlocking(albumRef, {
+          mediaCount: increment(1),
+          updatedAt: new Date().toISOString()
+        });
+
+        setUploadState(prev => ({
+          ...prev,
+          current: i + 1,
+          progress: Math.round(((i + 1) / fileList.length) * 100)
+        }));
+      } catch (err) {
+        console.error("Upload error:", err);
+      }
+    }
+
+    setTimeout(() => {
+      setUploadState(prev => ({ ...prev, isUploading: false }));
+      toast({
+        title: "Archive Complete",
+        description: `Successfully optimized and saved ${fileList.length} assets.`
+      });
+    }, 1000);
+  };
+
+  // 5. Drag Events
+  const onDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const onDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files) {
+      handleUpload(e.dataTransfer.files);
+    }
+  };
 
   if (isAlbumLoading) {
     return (
@@ -74,7 +216,42 @@ export default function AlbumDetailPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
+      <div 
+        className="min-h-[calc(100vh-12rem)] space-y-8 relative"
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+      >
+        {/* Progress Notification */}
+        {uploadState.isUploading && (
+          <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] w-full max-w-md px-4 animate-in slide-in-from-top-4 duration-300">
+            <div className="bg-mwr-card border border-primary/20 rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 text-primary animate-spin" />
+                  <span className="text-xs font-bold uppercase tracking-widest text-white">Archiving Assets</span>
+                </div>
+                <span className="text-xs font-mono font-bold text-primary">{uploadState.progress}%</span>
+              </div>
+              <Progress value={uploadState.progress} className="h-2 bg-white/5" />
+              <p className="text-[10px] text-white/40 uppercase tracking-tighter">
+                Processing {uploadState.current} of {uploadState.total} files...
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Drag Overlay */}
+        {isDragging && (
+          <div className="fixed inset-0 z-[60] bg-primary/10 backdrop-blur-sm border-4 border-dashed border-primary/50 m-4 rounded-3xl pointer-events-none flex flex-col items-center justify-center animate-in fade-in duration-200">
+            <div className="bg-mwr-dark p-8 rounded-full border border-primary/20 shadow-2xl scale-110">
+              <Upload className="w-16 h-16 text-primary animate-bounce" />
+            </div>
+            <h2 className="text-3xl font-headline font-bold text-white mt-8 tracking-tighter">Drop Assets to Archive</h2>
+            <p className="text-primary font-bold uppercase tracking-widest text-xs mt-2">Release to sync to vault</p>
+          </div>
+        )}
+
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <Button 
@@ -108,7 +285,7 @@ export default function AlbumDetailPage() {
             >
               <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-12 px-8 rounded-xl gap-2 shadow-lg shadow-primary/20">
                 <Plus className="w-5 h-5" />
-                Upload Media
+                Select Media
               </Button>
             </UploadMediaDialog>
           </div>
@@ -123,20 +300,22 @@ export default function AlbumDetailPage() {
         ) : !media || media.length === 0 ? (
           <div className="min-h-[40vh] border-2 border-dashed border-white/5 rounded-3xl flex flex-col items-center justify-center p-12 text-center group transition-colors hover:border-white/10">
             <Images className="w-16 h-16 text-white/5 mb-6 group-hover:text-primary/20 transition-colors" />
-            <h3 className="text-xl font-bold text-white mb-2">Empty Album</h3>
-            <p className="text-muted-foreground mb-8 max-w-xs">No media files have been archived in this album yet.</p>
-            <UploadMediaDialog 
-              artistId={artistId as string} 
-              albumId={albumId as string}
-              albumName={album.name}
-            >
-              <Button variant="outline" className="h-12 px-8 rounded-xl font-bold border-white/10 hover:bg-white/5">
-                Archiving First Asset
-              </Button>
-            </UploadMediaDialog>
+            <h3 className="text-xl font-bold text-white mb-2">Drag Assets Here</h3>
+            <p className="text-muted-foreground mb-8 max-w-xs">Drop image files directly onto this page to start archiving into the vault.</p>
+            <div className="flex items-center gap-3">
+              <UploadMediaDialog 
+                artistId={artistId as string} 
+                albumId={albumId as string}
+                albumName={album.name}
+              >
+                <Button variant="outline" className="h-12 px-8 rounded-xl font-bold border-white/10 hover:bg-white/5">
+                  Manual Select
+                </Button>
+              </UploadMediaDialog>
+            </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5 xl:grid-cols-5 gap-2 md:gap-4">
             {media.map((item, index) => (
               <MediaCard 
                 key={item.id}
