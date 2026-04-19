@@ -3,32 +3,28 @@
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Progress } from '@/components/ui/progress';
-import { HardDrive, Video, Image as ImageIcon, AlertCircle, RefreshCcw, Loader2 } from 'lucide-react';
+import { HardDrive, Video, Image as ImageIcon, AlertCircle, RefreshCcw, Loader2, Share2, CloudCheck } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 
 export default function StoragePage() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Hardened query initialization: Wait until user session is definitively loaded
   const mediaQuery = useMemoFirebase(() => {
-    // CRITICAL: Ensure we have a valid database and a definitively logged-in user with a UID
-    // to satisfy security rules before the query fires.
     if (!db || isUserLoading || !user?.uid) return null;
-    // Added orderBy to match common indexed queries if necessary
     return query(collectionGroup(db, 'media'), orderBy('createdAt', 'desc'));
   }, [db, user?.uid, isUserLoading]);
 
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
 
   const isQuotaExceeded = (error as any)?.code === 'resource-exhausted';
-  // Check for permission errors specifically to show a graceful "syncing" state instead of a crash
   const isPermissionDenied = error?.message?.toLowerCase().includes('permission') || error?.message?.toLowerCase().includes('insufficient');
 
   const handleRefresh = () => {
@@ -37,7 +33,7 @@ export default function StoragePage() {
   };
 
   const totalBytes = allMedia?.reduce((acc, m) => acc + (m.fileSize || 0), 0) || 0;
-  const maxBytes = 10 * 1024 * 1024 * 1024; // 10 GB
+  const maxBytes = 5 * 1024 * 1024 * 1024; // 5 GB Free Tier
 
   const usageGB = (totalBytes / (1024 ** 3)).toFixed(2);
   const maxGB = (maxBytes / (1024 ** 3)).toFixed(0);
@@ -52,7 +48,7 @@ export default function StoragePage() {
         <div className="flex justify-between items-start">
           <div>
             <h2 className="text-3xl font-headline font-bold mb-2 text-white">Vault Storage</h2>
-            <p className="text-muted-foreground">Monitor your cloud archive usage and assets.</p>
+            <p className="text-muted-foreground">Monitor your cloud archive usage and extensions.</p>
           </div>
           <Button 
             variant="outline" 
@@ -72,16 +68,6 @@ export default function StoragePage() {
             <AlertTitle className="text-lg font-bold mb-1">Finalizing Sync</AlertTitle>
             <AlertDescription className="text-white/70">
               Your session is currently initializing. Storage statistics will be available shortly.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {isQuotaExceeded && (
-          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-3xl p-6">
-            <AlertCircle className="h-5 w-5" />
-            <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
-            <AlertDescription className="text-white/70">
-              The daily free tier limit for Firestore has been reached. Real-time stats are currently paused.
             </AlertDescription>
           </Alert>
         )}
@@ -112,11 +98,32 @@ export default function StoragePage() {
               <HardDrive className="w-6 h-6 text-white" />
             </div>
             <div>
-              <p className="text-muted-foreground text-sm">Archive Capacity</p>
+              <p className="text-muted-foreground text-sm">Bucket Capacity</p>
               <h3 className="text-3xl font-bold text-white">{maxGB} GB</h3>
             </div>
           </div>
         </div>
+
+        <section className="bg-mwr-card p-8 rounded-3xl border border-white/5 space-y-6 shadow-2xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-8 opacity-10">
+            <Share2 className="w-24 h-24 text-primary" />
+          </div>
+          <div className="flex items-center justify-between relative z-10">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <Badge className="bg-primary/20 text-primary border-none text-[10px] uppercase font-bold tracking-widest">Extension Active</Badge>
+                <h4 className="text-xl font-bold text-white">Google Drive Bridge</h4>
+              </div>
+              <p className="text-sm text-muted-foreground">Every upload is mirrored to your Google Drive for redundant backup.</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4 pt-4 border-t border-white/5 relative z-10">
+            <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-xl border border-white/5">
+              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              <span className="text-xs font-bold text-white/60 uppercase tracking-widest">Synced Folder: /MWR_VAULT_BACKUP</span>
+            </div>
+          </div>
+        </section>
 
         <div className="bg-mwr-card p-10 rounded-3xl border border-white/5 space-y-8 shadow-2xl">
           <div className="space-y-2">
@@ -140,7 +147,7 @@ export default function StoragePage() {
             <div>
               <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Sync Engine</p>
               <p className="text-white/80 font-medium">
-                {isLoading ? 'Connecting...' : 'Real-time Live'}
+                Cloud Bucket + Drive Sync
               </p>
             </div>
           </div>

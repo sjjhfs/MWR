@@ -1,26 +1,28 @@
 # MWR VAULT - Architecture & Storage Guidelines
 
-This private archive is built using NextJS, Firestore, and Genkit AI.
+This private archive is built using NextJS, Firebase Storage, and Genkit AI.
 
-## ⚠️ Firestore vs. Firebase Storage
-The vault currently stores media as **Base64 strings** directly inside Firestore documents. This is a "Database-Only" approach suitable for small prototypes.
+## ⚠️ Cloud Architecture
+The vault now uses **Firebase Storage** for all media assets. 
 
-### 1. Firestore (Current)
-- **Purpose**: Stores text, numbers, and small strings.
-- **Limit**: Strictly **1MB per document**.
-- **Impact**: Images are compressed significantly, and videos may be rejected if too large.
+### 1. Firebase Storage (Active)
+- **Purpose**: Dedicated "Cloud Bucket" for binary files (Images, Videos).
+- **Limit**: 5GB Total Free Tier / Up to 5TB per individual file.
+- **Strategy**: Files are uploaded to `artists/{artistId}/albums/{albumId}/`.
 
-### 2. Firebase Storage (Recommended for Scaling)
-- **Purpose**: A dedicated "Cloud Bucket" for binary files (Images, Videos, PDFs).
-- **Limit**: Up to **5TB per file**.
-- **Strategy**: You upload the file to Storage, and store only the "Download URL" in Firestore.
+### 2. Google Drive Sync (New)
+If you have installed the **Export to Google Drive** extension:
+- **How it works**: It monitors your Storage bucket and copies every upload to a Google Drive folder.
+- **Configuration Path**: 
+    1. Go to Firebase Console > Extensions.
+    2. Click 'Configure' on Export to Google Drive.
+    3. Set 'Cloud Storage paths to watch' to `artists`.
+    4. Ensure you have provided the **OAuth Client ID** and **Secret** in the extension settings.
 
-## 🚀 Recommended Extensions
-If you enable **Firebase Storage**, we recommend these extensions:
+## 🚀 Active Extensions
+1. **Resize Images**: Automatically generates thumbnails in Storage.
+2. **Export to Google Drive**: Mirrors the vault to a secondary backup on Drive.
+3. **Delete User Data**: Wipes Storage files when an artist is deleted from Firestore.
 
-1. **Resize Images**: Automatically generates thumbnails (e.g., 200x200) when you upload a raw image to Storage.
-2. **Extract Image Metadata**: Automatically pulls EXIF data (GPS, camera info) to enhance your vault's search.
-3. **Delete User Data**: Ensures that if an artist or album is deleted, all associated binary files in Storage are wiped automatically.
-
-## 🛠 Pro Tip: Handling the 1MB Limit
-Until you move to Storage, the app uses **Strict Guardian Compression**. If an image still exceeds 1MB after multiple compression passes, the app will reject the upload to prevent database errors.
+## 🛠 Storage Maintenance
+If thumbnails are not appearing, ensure the **Resize Images** extension is configured to output to the same directory as the input with a suffix like `_thumb`.
