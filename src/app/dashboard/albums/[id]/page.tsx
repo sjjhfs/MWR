@@ -75,7 +75,7 @@ export default function AlbumDetailPage() {
       progress: 0
     }));
 
-    setPendingUploads(processedFiles);
+    setPendingUploads(prev => [...prev, ...processedFiles]);
   }, []);
 
   const handleSaveUploads = async () => {
@@ -84,14 +84,11 @@ export default function AlbumDetailPage() {
       return;
     }
 
-    let completedCount = 0;
+    let completedInBatch = 0;
 
     for (let i = 0; i < pendingUploads.length; i++) {
       const item = pendingUploads[i];
-      if (item.status === 'complete') {
-        completedCount++;
-        continue;
-      }
+      if (item.status === 'complete' || item.status === 'uploading') continue;
       
       try {
         setPendingUploads(prev => prev.map((p, idx) => idx === i ? { ...p, status: 'uploading', progress: 0 } : p));
@@ -105,21 +102,17 @@ export default function AlbumDetailPage() {
         // 2. Start Resumable Upload
         const uploadTask = uploadBytesResumable(storageRef, item.file);
 
-        await new Promise<void>((resolve, reject) => {
-          uploadTask.on('state_changed', 
-            (snapshot) => {
-              const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-              setPendingUploads(prev => prev.map((p, idx) => idx === i ? { ...p, progress } : p));
-            }, 
-            (error) => {
-              console.error("Firebase Storage Upload Error:", error);
-              reject(error);
-            }, 
-            () => resolve()
-          );
-        });
+        // Track progress using state_changed
+        uploadTask.on('state_changed', 
+          (snapshot) => {
+            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+            setPendingUploads(prev => prev.map((p, idx) => idx === i ? { ...p, progress } : p));
+          }
+        );
 
-        const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+        // Await the task itself for reliable completion detection
+        const snapshot = await uploadTask;
+        const downloadUrl = await getDownloadURL(snapshot.ref);
 
         // 3. Create Firestore Record
         const mediaId = Math.random().toString(36).substr(2, 9);
@@ -142,7 +135,7 @@ export default function AlbumDetailPage() {
         addDocumentNonBlocking(mediaCol, mediaData);
 
         // Update album cover if it's the first image ever in this album
-        if (!albumData?.coverUrl && completedCount === 0) {
+        if (!albumData?.coverUrl && completedInBatch === 0 && (albumMedia?.length || 0) === 0) {
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', id as string), {
             coverMediaId: mediaId,
             coverUrl: downloadUrl,
@@ -151,9 +144,9 @@ export default function AlbumDetailPage() {
         }
 
         setPendingUploads(prev => prev.map((p, idx) => idx === i ? { ...p, status: 'complete', progress: 100 } : p));
-        completedCount++;
+        completedInBatch++;
       } catch (error: any) {
-        console.error("Upload process error:", error);
+        console.error("Cloud Upload Error:", error);
         setPendingUploads(prev => prev.map((p, idx) => idx === i ? { 
           ...p, 
           status: 'error', 
@@ -162,20 +155,24 @@ export default function AlbumDetailPage() {
       }
     }
 
-    if (completedCount > 0) {
+    if (completedInBatch > 0) {
       updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', id as string), {
-        mediaCount: increment(completedCount),
+        mediaCount: increment(completedInBatch),
         updatedAt: new Date().toISOString()
       });
-      toast({ title: "Vault Synced", description: `Successfully archived ${completedCount} items.` });
+      toast({ title: "Sync Complete", description: `Archived ${completedInBatch} items to the vault.` });
     }
 
-    // Auto-close if everything is done or errors are noted
-    if (completedCount === pendingUploads.length) {
-      setTimeout(() => {
-        setIsUploading(false);
-        setPendingUploads([]);
-      }, 1500);
+    // Check if everything is finished or stalled on error
+    const anyStillUploading = pendingUploads.some(p => p.status === 'uploading');
+    if (!anyStillUploading) {
+      const allDone = pendingUploads.every(p => p.status === 'complete');
+      if (allDone) {
+        setTimeout(() => {
+          setIsUploading(false);
+          setPendingUploads([]);
+        }, 1500);
+      }
     }
   };
 
@@ -227,8 +224,8 @@ export default function AlbumDetailPage() {
             <div className="bg-mwr-card border border-white/10 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
               <div className="p-6 border-b border-white/5 flex items-center justify-between bg-black/20">
                 <div>
-                  <h3 className="text-xl font-bold text-white">Upload Assets to Cloud</h3>
-                  <p className="text-xs text-muted-foreground">Files are uploaded to Firebase Storage. 1MB limit no longer applies.</p>
+                  <h3 className="text-xl font-bold text-white">Cloud Asset Sync</h3>
+                  <p className="text-xs text-muted-foreground">High-resolution storage mode is active. Firestore 1MB limit bypassed.</p>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => { setPendingUploads([]); setIsUploading(false); }}>
                   <X className="w-5 h-5 text-white" />
@@ -236,14 +233,14 @@ export default function AlbumDetailPage() {
               </div>
 
               <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                <div className="bg-green-500/10 border border-green-500/20 rounded-2xl p-4 flex gap-4 items-start mb-6">
-                  <div className="w-10 h-10 rounded-xl bg-green-500/20 flex items-center justify-center flex-shrink-0">
-                    <HardDrive className="w-5 h-5 text-green-400" />
+                <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 flex gap-4 items-start mb-6">
+                  <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center flex-shrink-0">
+                    <HardDrive className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-green-400 uppercase tracking-wider">Cloud Storage Active</h4>
-                    <p className="text-xs text-green-300/70 leading-relaxed">
-                      Your vault is utilizing <strong>Firebase Storage</strong>. You can upload large high-res assets directly. Ensure your <strong>Storage Rules</strong> allow public read or authenticated write.
+                    <h4 className="text-sm font-bold text-primary uppercase tracking-wider">Cloud Storage Registry</h4>
+                    <p className="text-xs text-white/60 leading-relaxed">
+                      Syncing directly to <strong>Firebase Storage</strong>. If uploads fail, check your project rules or internet connection.
                     </p>
                   </div>
                 </div>
@@ -299,7 +296,7 @@ export default function AlbumDetailPage() {
                   className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8"
                 >
                   <Upload className="w-4 h-4 mr-2" /> 
-                  {pendingUploads.some(p => p.status === 'error') ? 'Retry Failed' : 'Start Cloud Sync'}
+                  {pendingUploads.some(p => p.status === 'error') ? 'Retry Failed' : 'Start Sync'}
                 </Button>
               </div>
             </div>
@@ -312,7 +309,7 @@ export default function AlbumDetailPage() {
           <div className="min-h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-12 text-center hover:border-primary/20 transition-all cursor-pointer" onClick={() => fileInputRef.current?.click()}>
             <FileUp className="w-10 h-10 text-muted-foreground mb-4" />
             <h3 className="text-xl font-bold mb-2 text-white">Empty Archive</h3>
-            <p className="text-xs text-muted-foreground max-w-xs">Start building your collection by uploading assets to the cloud.</p>
+            <p className="text-xs text-muted-foreground max-w-xs">Upload assets directly to the cloud for high-resolution storage.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
