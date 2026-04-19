@@ -230,7 +230,7 @@ export default function AlbumDetailPage() {
 
         {/* Progress Notification */}
         {uploadState.isUploading && (
-          <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[100] w-full max-w-md px-4 animate-in slide-in-from-top-4 duration-300">
+          <div className="fixed bottom-8 right-8 z-[100] w-full max-w-sm px-4 md:px-0 animate-in slide-in-from-bottom-4 fade-in duration-300">
             <div className="bg-mwr-card border border-primary/20 rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
