@@ -6,12 +6,12 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, HardDrive, Info } from 'lucide-react';
+import { ArrowLeft, Upload, FileUp, Sparkles, X, Check, Loader2, HardDrive, AlertCircle } from 'lucide-react';
 import { useState, useRef, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { useCollection, useFirestore, useMemoFirebase, useDoc, useUser, useStorage } from '@/firebase';
 import { doc, collection, increment } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { RenameAlbumDialog } from '@/components/vault/RenameAlbumDialog';
 import { cn } from '@/lib/utils';
@@ -24,6 +24,7 @@ interface PendingUpload {
   manualName: string;
   status: 'pending' | 'uploading' | 'complete' | 'error';
   progress: number;
+  errorMessage?: string;
 }
 
 export default function AlbumDetailPage() {
@@ -69,7 +70,7 @@ export default function AlbumDetailPage() {
     const processedFiles: PendingUpload[] = files.map(file => ({
       file,
       preview: URL.createObjectURL(file),
-      manualName: file.name.toLowerCase().replace(/\s/g, '_'),
+      manualName: file.name.toLowerCase().replace(/[^a-z0-9.]/g, '_'),
       status: 'pending',
       progress: 0
     }));
@@ -78,26 +79,49 @@ export default function AlbumDetailPage() {
   }, []);
 
   const handleSaveUploads = async () => {
-    if (!db || !storage || !artistId || !id) return;
+    if (!db || !storage || !artistId || !id) {
+      toast({ variant: "destructive", title: "Configuration Error", description: "Vault services are not ready." });
+      return;
+    }
 
-    const totalToUpload = pendingUploads.length;
-    let completed = 0;
+    let completedCount = 0;
 
     for (let i = 0; i < pendingUploads.length; i++) {
       const item = pendingUploads[i];
+      if (item.status === 'complete') {
+        completedCount++;
+        continue;
+      }
       
       try {
-        setPendingUploads(prev => prev.map((p, idx) => idx === i ? { ...p, status: 'uploading' } : p));
+        setPendingUploads(prev => prev.map((p, idx) => idx === i ? { ...p, status: 'uploading', progress: 0 } : p));
 
-        // 1. Upload to Firebase Storage
-        const fileExt = item.file.name.split('.').pop();
-        const storagePath = `artists/${artistId}/albums/${id}/${Date.now()}_${item.manualName}`;
+        // 1. Prepare Storage Reference
+        const timestamp = Date.now();
+        const safeName = item.manualName.replace(/[^a-z0-9.]/g, '_');
+        const storagePath = `artists/${artistId}/albums/${id}/${timestamp}_${safeName}`;
         const storageRef = ref(storage, storagePath);
         
-        await uploadBytes(storageRef, item.file);
-        const downloadUrl = await getDownloadURL(storageRef);
+        // 2. Start Resumable Upload
+        const uploadTask = uploadBytesResumable(storageRef, item.file);
 
-        // 2. Create Firestore Record
+        await new Promise<void>((resolve, reject) => {
+          uploadTask.on('state_changed', 
+            (snapshot) => {
+              const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+              setPendingUploads(prev => prev.map((p, idx) => idx === i ? { ...p, progress } : p));
+            }, 
+            (error) => {
+              console.error("Firebase Storage Upload Error:", error);
+              reject(error);
+            }, 
+            () => resolve()
+          );
+        });
+
+        const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+
+        // 3. Create Firestore Record
         const mediaId = Math.random().toString(36).substr(2, 9);
         const mediaCol = collection(db, 'artists', artistId, 'albums', id as string, 'media');
         
@@ -109,8 +133,6 @@ export default function AlbumDetailPage() {
           filename: item.manualName,
           mediaType: item.file.type.startsWith('video/') ? 'video' : 'image',
           url: downloadUrl,
-          // Note: Thumbnail URL will initially be the original. 
-          // If the 'Resize Images' extension is active, it will generate a separate file.
           thumbnailUrl: downloadUrl, 
           fileSize: item.file.size,
           createdAt: new Date().toISOString(),
@@ -119,8 +141,8 @@ export default function AlbumDetailPage() {
 
         addDocumentNonBlocking(mediaCol, mediaData);
 
-        // Update album cover if it's the first image
-        if (completed === 0 && (!albumData?.coverUrl)) {
+        // Update album cover if it's the first image ever in this album
+        if (!albumData?.coverUrl && completedCount === 0) {
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', id as string), {
             coverMediaId: mediaId,
             coverUrl: downloadUrl,
@@ -129,26 +151,32 @@ export default function AlbumDetailPage() {
         }
 
         setPendingUploads(prev => prev.map((p, idx) => idx === i ? { ...p, status: 'complete', progress: 100 } : p));
-        completed++;
-      } catch (error) {
-        console.error("Upload error:", error);
-        setPendingUploads(prev => prev.map((p, idx) => idx === i ? { ...p, status: 'error' } : p));
+        completedCount++;
+      } catch (error: any) {
+        console.error("Upload process error:", error);
+        setPendingUploads(prev => prev.map((p, idx) => idx === i ? { 
+          ...p, 
+          status: 'error', 
+          errorMessage: error.code || error.message 
+        } : p));
       }
     }
 
-    if (completed > 0) {
+    if (completedCount > 0) {
       updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', id as string), {
-        mediaCount: increment(completed),
+        mediaCount: increment(completedCount),
         updatedAt: new Date().toISOString()
       });
-      toast({ title: "Vault Updated", description: `Archived ${completed} assets successfully.` });
+      toast({ title: "Vault Synced", description: `Successfully archived ${completedCount} items.` });
     }
 
-    // Delay closing the modal if some finished
-    setTimeout(() => {
-      setIsUploading(false);
-      setPendingUploads([]);
-    }, 1500);
+    // Auto-close if everything is done or errors are noted
+    if (completedCount === pendingUploads.length) {
+      setTimeout(() => {
+        setIsUploading(false);
+        setPendingUploads([]);
+      }, 1500);
+    }
   };
 
   return (
@@ -215,13 +243,16 @@ export default function AlbumDetailPage() {
                   <div>
                     <h4 className="text-sm font-bold text-green-400 uppercase tracking-wider">Cloud Storage Active</h4>
                     <p className="text-xs text-green-300/70 leading-relaxed">
-                      Your vault is now utilizing <strong>Firebase Storage</strong>. You can upload large high-res assets, and the <strong>Resize Images</strong> extension will handle thumbnails in the background.
+                      Your vault is utilizing <strong>Firebase Storage</strong>. You can upload large high-res assets directly. Ensure your <strong>Storage Rules</strong> allow public read or authenticated write.
                     </p>
                   </div>
                 </div>
                 
                 {pendingUploads.map((item, idx) => (
-                  <div key={idx} className="flex gap-4 p-4 rounded-2xl border bg-white/5 border-white/5 items-center">
+                  <div key={idx} className={cn(
+                    "flex gap-4 p-4 rounded-2xl border transition-all",
+                    item.status === 'error' ? "bg-destructive/5 border-destructive/20" : "bg-white/5 border-white/5"
+                  )}>
                     <div className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black border border-white/10">
                       <img src={item.preview} className="object-cover w-full h-full" alt="preview" />
                       {item.status === 'uploading' && (
@@ -236,15 +267,24 @@ export default function AlbumDetailPage() {
                           {item.file.type.startsWith('video/') ? 'Video' : 'Image'} • {(item.file.size / (1024 * 1024)).toFixed(2)}MB
                         </span>
                         {item.status === 'complete' && <Check className="w-4 h-4 text-green-500" />}
+                        {item.status === 'error' && (
+                          <div className="flex items-center gap-1 text-destructive text-[10px] font-bold uppercase">
+                            <AlertCircle className="w-3 h-3" />
+                            {item.errorMessage || 'Failed'}
+                          </div>
+                        )}
                       </div>
                       <Input 
                         value={item.manualName} 
                         onChange={(e) => setPendingUploads(prev => prev.map((p, i) => i === idx ? { ...p, manualName: e.target.value } : p))} 
                         className="bg-black/40 border-white/10 text-white font-mono text-sm" 
-                        disabled={item.status === 'uploading'}
+                        disabled={item.status === 'uploading' || item.status === 'complete'}
                       />
-                      {item.status === 'uploading' && (
-                        <Progress value={item.progress} className="h-1 bg-white/5" />
+                      {(item.status === 'uploading' || item.status === 'complete') && (
+                        <div className="space-y-1">
+                          <Progress value={item.progress} className="h-1 bg-white/5" />
+                          <p className="text-[9px] text-primary/60 font-mono text-right">{Math.round(item.progress)}%</p>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -258,7 +298,8 @@ export default function AlbumDetailPage() {
                   disabled={pendingUploads.length === 0 || pendingUploads.some(p => p.status === 'uploading')} 
                   className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8"
                 >
-                  <Upload className="w-4 h-4 mr-2" /> Start Cloud Sync
+                  <Upload className="w-4 h-4 mr-2" /> 
+                  {pendingUploads.some(p => p.status === 'error') ? 'Retry Failed' : 'Start Cloud Sync'}
                 </Button>
               </div>
             </div>
