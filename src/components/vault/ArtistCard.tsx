@@ -23,7 +23,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { cn } from '@/lib/utils';
 
 interface ArtistCardProps {
   artist: any;
@@ -32,14 +33,51 @@ interface ArtistCardProps {
 export function ArtistCard({ artist }: ArtistCardProps) {
   const db = useFirestore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [currentThumbIndex, setCurrentThumbIndex] = useState(0);
   
-  // Progressive Loading: Only fetch albums for this specific artist
+  // Fetch albums for this specific artist to get thumbnails
   const albumsQuery = useMemoFirebase(() => {
     if (!db || !artist.id) return null;
     return collection(db, 'artists', artist.id, 'albums');
   }, [db, artist.id]);
 
   const { data: albums, isLoading } = useCollection(albumsQuery);
+
+  // Extract valid cover URLs from albums
+  const albumCovers = useMemo(() => {
+    if (!albums) return [];
+    return albums
+      .map(a => a.coverUrl)
+      .filter(url => !!url);
+  }, [albums]);
+
+  // Combine artist's own cover with album covers
+  const allCovers = useMemo(() => {
+    const list = [];
+    if (artist.artistCoverImageUrl) {
+      list.push(artist.artistCoverImageUrl);
+    }
+    
+    // Add album covers
+    list.push(...albumCovers);
+    
+    // Fallback if absolutely nothing is found
+    if (list.length === 0) {
+      list.push(`https://picsum.photos/seed/${artist.id}/600/800`);
+    }
+    return list;
+  }, [artist.artistCoverImageUrl, albumCovers, artist.id]);
+
+  // Rotation effect: cycles through artist cover and album covers
+  useEffect(() => {
+    if (allCovers.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setCurrentThumbIndex((prev) => (prev + 1) % allCovers.length);
+    }, 3500); // Cross-fade every 3.5 seconds
+
+    return () => clearInterval(interval);
+  }, [allCovers]);
 
   const handleEdit = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -57,29 +95,43 @@ export function ArtistCard({ artist }: ArtistCardProps) {
     }
   };
 
-  const coverImage = artist.artistCoverImageUrl || `https://picsum.photos/seed/${artist.id}/600/800`;
   const albumCount = albums ? albums.length : 0;
 
   return (
     <>
       <Link href={`/dashboard/artists/${artist.id}`}>
-        <div className="group bg-mwr-card rounded-2xl overflow-hidden border border-white/5 hover:border-primary/50 transition-all duration-300 hover:shadow-[0_10px_40px_-15px_rgba(81,161,242,0.3)]">
-          <div className="relative aspect-[3/4] overflow-hidden">
-            <Image 
-              src={coverImage}
-              alt={artist.name}
-              fill
-              className="object-cover transition-transform duration-500 group-hover:scale-110"
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-              priority={false}
-              data-ai-hint="artist portrait"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60" />
+        <div className="group bg-mwr-card rounded-2xl overflow-hidden border border-white/5 hover:border-primary/50 transition-all duration-500 hover:shadow-[0_10px_40px_-15px_rgba(81,161,242,0.3)]">
+          <div className="relative aspect-[3/4] overflow-hidden bg-black">
+            {allCovers.map((url, idx) => (
+              <div 
+                key={`${url}-${idx}`}
+                className={cn(
+                  "absolute inset-0 transition-opacity duration-1000 ease-in-out",
+                  idx === currentThumbIndex ? "opacity-100" : "opacity-0"
+                )}
+              >
+                <Image 
+                  src={url}
+                  alt={artist.name}
+                  fill
+                  className="object-cover transition-transform duration-700 group-hover:scale-110"
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                  priority={idx === 0}
+                  unoptimized={url.startsWith('data:')}
+                  data-ai-hint="artist portrait"
+                />
+              </div>
+            ))}
             
-            <div className="absolute top-4 right-4">
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-80" />
+            
+            <div className="absolute top-4 right-4 z-10">
               <DropdownMenu>
-                <DropdownMenuTrigger asChild onClick={(e) => e.preventDefault()}>
-                  <button className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white hover:bg-primary transition-colors">
+                <DropdownMenuTrigger asChild>
+                  <button 
+                    onClick={(e) => e.preventDefault()}
+                    className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white hover:bg-primary transition-colors border border-white/10"
+                  >
                     <MoreVertical className="w-4 h-4" />
                   </button>
                 </DropdownMenuTrigger>
@@ -99,13 +151,13 @@ export function ArtistCard({ artist }: ArtistCardProps) {
               </DropdownMenu>
             </div>
 
-            <div className="absolute bottom-4 left-4 right-4">
-              <h3 className="text-xl font-bold text-white truncate group-hover:text-primary transition-colors">
+            <div className="absolute bottom-6 left-6 right-6 z-10">
+              <h3 className="text-2xl font-headline font-bold text-white truncate group-hover:text-primary transition-colors tracking-tight">
                 {artist.name}
               </h3>
-              <div className="flex items-center gap-2 text-white/60 text-sm mt-1">
-                <Folder className="w-3 h-3" />
-                <span>{isLoading ? 'Loading...' : `${albumCount} ${albumCount === 1 ? 'Album' : 'Albums'}`}</span>
+              <div className="flex items-center gap-2 text-white/50 text-[10px] mt-2 uppercase font-bold tracking-widest">
+                <Folder className="w-3 h-3 text-primary" />
+                <span>{isLoading ? 'Scanning Vault...' : `${albumCount} ${albumCount === 1 ? 'Album' : 'Albums'}`}</span>
               </div>
             </div>
           </div>
@@ -117,16 +169,16 @@ export function ArtistCard({ artist }: ArtistCardProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this artist?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. All albums and media for <b>{artist.name}</b> will be permanently removed.
+              This action cannot be undone. All albums and media for <b>{artist.name}</b> will be permanently removed from the vault.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10 text-white">Cancel</AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDelete}
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
             >
-              Delete
+              Delete Artist
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
