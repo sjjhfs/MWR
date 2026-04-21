@@ -1,3 +1,4 @@
+
 "use client";
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
@@ -15,10 +16,10 @@ export default function Dashboard() {
   const searchParams = useSearchParams();
   const searchQuery = searchParams.get('q')?.toLowerCase() || '';
   
-  // Artist View Data - The main entry point is now purely for Artist Registry
+  // Artist View Data - Sorted from oldest to newest (ascending)
   const artistsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
-    return query(collection(db, 'artists'), orderBy('createdAt', 'desc'));
+    return query(collection(db, 'artists'), orderBy('createdAt', 'asc'));
   }, [db, user]);
 
   const { data: artists, isLoading: isArtistsLoading, error: artistsError } = useCollection(artistsQuery);
