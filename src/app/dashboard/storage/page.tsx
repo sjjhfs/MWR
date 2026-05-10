@@ -3,7 +3,7 @@
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Progress } from '@/components/ui/progress';
-import { HardDrive, Video, Image as ImageIcon, AlertCircle, RefreshCcw, Loader2, Database, Zap } from 'lucide-react';
+import { HardDrive, Image as ImageIcon, AlertCircle, RefreshCcw, Loader2, Database, Zap } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
@@ -40,7 +40,6 @@ export default function StoragePage() {
   const usagePercent = Math.min((totalBytes / maxBytes) * 100, 100);
 
   const imagesCount = allMedia?.filter(m => m.mediaType === 'image').length || 0;
-  const videosCount = allMedia?.filter(m => m.mediaType === 'video').length || 0;
 
   return (
     <DashboardLayout>
@@ -72,7 +71,7 @@ export default function StoragePage() {
           </Alert>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-mwr-card p-8 rounded-3xl border border-white/5 space-y-4 shadow-xl">
             <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
               <ImageIcon className="w-6 h-6 text-primary" />
@@ -80,16 +79,6 @@ export default function StoragePage() {
             <div>
               <p className="text-muted-foreground text-sm">Archived Images</p>
               <h3 className="text-3xl font-bold text-white">{isLoading ? '...' : imagesCount}</h3>
-            </div>
-          </div>
-          
-          <div className="bg-mwr-card p-8 rounded-3xl border border-white/5 space-y-4 shadow-xl">
-            <div className="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center">
-              <Video className="w-6 h-6 text-secondary" />
-            </div>
-            <div>
-              <p className="text-muted-foreground text-sm">Compressed Clips</p>
-              <h3 className="text-3xl font-bold text-white">{isLoading ? '...' : videosCount}</h3>
             </div>
           </div>
 
