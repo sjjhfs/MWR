@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -94,23 +93,23 @@ export function useCollection<T = any>(
         (err: FirestoreError) => {
           if (!isSubscribed) return;
           
+          // Set error first so UI can react
+          setError(err);
+          setData(null);
+          setIsLoading(false);
+
           // CRITICAL: Stop retrying for terminal failures to prevent "maximum backoff delay" warnings
           const terminalErrors = ['resource-exhausted', 'permission-denied', 'unauthenticated', 'failed-precondition'];
           if (terminalErrors.includes(err.code)) {
             unsubscribe(); // Immediately stop the background retry loop
           }
 
-          const contextualError = new FirestorePermissionError({
-            operation: 'list',
-            path: path,
-          });
-
-          setError(contextualError);
-          setData(null);
-          setIsLoading(false);
-
           // Emit for global catch only if it's a real permission denial
           if (err.code === 'permission-denied') {
+             const contextualError = new FirestorePermissionError({
+              operation: 'list',
+              path: path,
+            });
              errorEmitter.emit('permission-error', contextualError);
           }
         }
