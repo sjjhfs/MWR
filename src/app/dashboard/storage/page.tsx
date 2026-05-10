@@ -4,20 +4,22 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Progress } from '@/components/ui/progress';
 import { Image as ImageIcon, AlertCircle, RefreshCcw, Loader2, Database } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collectionGroup, query, orderBy } from 'firebase/firestore';
+import { collectionGroup, query } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
 export default function StoragePage() {
   const db = useFirestore();
   const { user, isUserLoading } = useUser();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  // Load all media across the vault using collectionGroup
+  // We remove orderBy to avoid requiring a composite index for this analytics query
   const mediaQuery = useMemoFirebase(() => {
     if (!db || isUserLoading || !user?.uid) return null;
-    return query(collectionGroup(db, 'media'), orderBy('createdAt', 'desc'));
+    return query(collectionGroup(db, 'media'));
   }, [db, user?.uid, isUserLoading]);
 
   const { data: allMedia, isLoading, error } = useCollection(mediaQuery);
@@ -29,15 +31,24 @@ export default function StoragePage() {
     window.location.reload();
   };
 
-  // Estimate document size (approximating overhead + base64 string length)
-  const totalBytes = allMedia?.reduce((acc, m) => acc + (m.fileSize || 0) + 1024, 0) || 0;
+  // Calculate statistics once data is available
+  const stats = useMemo(() => {
+    if (!allMedia) return { totalBytes: 0, imagesCount: 0 };
+    
+    return allMedia.reduce((acc, m) => {
+      // Approximate overhead + base64 string length
+      const size = (m.fileSize || 0) + 1024;
+      return {
+        totalBytes: acc.totalBytes + size,
+        imagesCount: acc.imagesCount + (m.mediaType === 'image' ? 1 : 0)
+      };
+    }, { totalBytes: 0, imagesCount: 0 });
+  }, [allMedia]);
+
   const maxBytes = 1 * 1024 * 1024 * 1024; // 1 GB (Approximate Firestore Free Tier capacity for docs)
-
-  const usageMB = (totalBytes / (1024 ** 2)).toFixed(2);
+  const usageMB = (stats.totalBytes / (1024 ** 2)).toFixed(2);
   const maxMB = (maxBytes / (1024 ** 2)).toFixed(0);
-  const usagePercent = Math.min((totalBytes / maxBytes) * 100, 100);
-
-  const imagesCount = allMedia?.filter(m => m.mediaType === 'image').length || 0;
+  const usagePercent = Math.min((stats.totalBytes / maxBytes) * 100, 100);
 
   return (
     <DashboardLayout>
@@ -77,7 +88,7 @@ export default function StoragePage() {
             <div>
               <p className="text-muted-foreground text-sm">Archived Images</p>
               <h3 className="text-3xl font-bold text-white min-h-[36px] flex items-center">
-                {isLoading ? <Loader2 className="w-6 h-6 animate-spin text-primary" /> : imagesCount}
+                {isLoading ? <Loader2 className="w-6 h-6 animate-spin text-primary" /> : stats.imagesCount}
               </h3>
             </div>
           </div>
@@ -98,7 +109,7 @@ export default function StoragePage() {
             <div className="flex justify-between items-end">
               <h4 className="text-xl font-bold text-white">Database Saturation</h4>
               <p className="text-muted-foreground font-medium">
-                {isLoading ? 'Scanning...' : `${usageMB} MB of ~${maxMB} MB Estimated Capacity`}
+                {isLoading ? 'Scanning Vault...' : `${usageMB} MB of ~${maxMB} MB Estimated Capacity`}
               </p>
             </div>
             <Progress value={usagePercent} className="h-4 bg-white/5" />
@@ -109,7 +120,7 @@ export default function StoragePage() {
               <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-1">Vault Health</p>
               <p className={cn("font-bold flex items-center gap-2", usagePercent > 90 ? "text-amber-500" : "text-green-400")}>
                 <span className={cn("w-2 h-2 rounded-full", usagePercent > 90 ? "bg-amber-500" : "bg-green-400 animate-pulse")} />
-                {usagePercent > 90 ? 'Saturation High' : 'Optimized'}
+                {isLoading ? 'Checking...' : (usagePercent > 90 ? 'Saturation High' : 'Optimized')}
               </p>
             </div>
             <div>
