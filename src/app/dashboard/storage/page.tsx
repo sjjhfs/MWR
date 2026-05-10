@@ -2,14 +2,13 @@
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Progress } from '@/components/ui/progress';
-import { HardDrive, Image as ImageIcon, AlertCircle, RefreshCcw, Loader2, Database, Zap } from 'lucide-react';
+import { Image as ImageIcon, AlertCircle, RefreshCcw, Loader2, Database } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup, query, orderBy } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 
 export default function StoragePage() {
   const db = useFirestore();
@@ -93,30 +92,6 @@ export default function StoragePage() {
             </div>
           </div>
         </div>
-
-        <section className="bg-mwr-card p-6 rounded-3xl border border-white/5 space-y-4 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-6 opacity-10">
-            <Zap className="w-16 h-16 text-primary" />
-          </div>
-          <div className="flex items-center justify-between relative z-10">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <Badge className="bg-primary/20 text-primary border-none text-[10px] uppercase font-bold tracking-widest">Base64 Mode Active</Badge>
-                <h4 className="text-lg font-bold text-white">Direct-to-Database Engine</h4>
-              </div>
-              <p className="text-sm text-muted-foreground">Assets are optimized locally and stored directly in your document database for instant access.</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4 pt-3 border-t border-white/5 relative z-10">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-xl border border-white/5">
-              <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-[10px] font-bold text-white/60 uppercase tracking-widest">Status: Local Optimization Active</span>
-            </div>
-            <p className="text-[10px] text-white/40 uppercase tracking-tighter">
-              Every upload triggers a compression cycle to stay under 1MB.
-            </p>
-          </div>
-        </section>
 
         <div className="bg-mwr-card p-10 rounded-3xl border border-white/5 space-y-8 shadow-2xl">
           <div className="space-y-2">
