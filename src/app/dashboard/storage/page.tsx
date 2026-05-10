@@ -1,4 +1,3 @@
-
 'use client';
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
@@ -78,7 +77,9 @@ export default function StoragePage() {
             </div>
             <div>
               <p className="text-muted-foreground text-sm">Archived Images</p>
-              <h3 className="text-3xl font-bold text-white">{isLoading ? '...' : imagesCount}</h3>
+              <h3 className="text-3xl font-bold text-white min-h-[36px] flex items-center">
+                {isLoading ? <Loader2 className="w-6 h-6 animate-spin text-primary" /> : imagesCount}
+              </h3>
             </div>
           </div>
 
