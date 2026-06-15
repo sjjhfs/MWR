@@ -170,6 +170,8 @@ export default function ArtistDetailPage() {
                       </Button>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{getSortLabel()}</p>
                   </TooltipContent>
                 </Tooltip>
                 <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white min-w-[180px]">
