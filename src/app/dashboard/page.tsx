@@ -77,12 +77,13 @@ export default function Dashboard() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8">
+          <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-6 md:gap-8 space-y-6 md:space-y-8">
             {filteredArtists?.map((artist) => (
-              <ArtistCard 
-                key={artist.id} 
-                artist={artist} 
-              />
+              <div key={artist.id} className="break-inside-avoid">
+                <ArtistCard 
+                  artist={artist} 
+                />
+              </div>
             ))}
           </div>
         )}

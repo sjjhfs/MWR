@@ -41,9 +41,9 @@ export function AlbumMediaSection({ artistId, album, onMediaLoaded, onViewMedia 
     return (
       <div className="space-y-4 animate-pulse">
         <div className="h-8 w-48 bg-white/5 rounded-lg" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="aspect-square bg-white/5 rounded-xl" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="aspect-video bg-white/5 rounded-xl" />
           ))}
         </div>
       </div>
@@ -73,7 +73,7 @@ export function AlbumMediaSection({ artistId, album, onMediaLoaded, onViewMedia 
         <ChevronRight className="w-4 h-4 text-white/10 ml-auto" />
       </div>
       
-      <div className="columns-2 sm:columns-3 lg:columns-4 xl:columns-6 gap-2">
+      <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-6 space-y-6">
         {media.map((item) => (
           <MediaCard 
             key={item.id} 

@@ -4,25 +4,25 @@
     {
       "id": "artist-1",
       "description": "Abstract creative portrait",
-      "imageUrl": "https://picsum.photos/seed/artist1/600/800",
+      "imageUrl": "https://picsum.photos/seed/artist1/1200/800",
       "imageHint": "creative portrait"
     },
     {
       "id": "artist-2",
       "description": "Street photography artist",
-      "imageUrl": "https://picsum.photos/seed/artist2/600/800",
+      "imageUrl": "https://picsum.photos/seed/artist2/1200/800",
       "imageHint": "street style"
     },
     {
       "id": "media-1",
       "description": "Aesthetic studio shot",
-      "imageUrl": "https://picsum.photos/seed/media1/800/600",
+      "imageUrl": "https://picsum.photos/seed/media1/1200/800",
       "imageHint": "studio photography"
     },
     {
       "id": "media-2",
       "description": "City night lights",
-      "imageUrl": "https://picsum.photos/seed/media2/800/600",
+      "imageUrl": "https://picsum.photos/seed/media2/1200/800",
       "imageHint": "city night"
     }
   ]
