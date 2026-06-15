@@ -2,7 +2,7 @@
 "use client";
 
 import { AppSidebar } from './Sidebar';
-import { Search, Plus, Lock, Loader2, ShieldAlert } from 'lucide-react';
+import { Search, Plus, Lock, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
@@ -42,12 +42,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(handler);
   }, [search, pathname, router, searchParams]);
 
-  // Determine if we are still waiting for the Firebase Auth handshake
-  const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && (isUserLoading || !user));
+  // Determine if we are still waiting for the Firebase Auth handshake or if we are being logged out
+  const isSyncingAuth = isAuthenticated === null || isAuthenticated === false || (isAuthenticated === true && (isUserLoading || !user));
 
   if (isSyncingAuth) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/10 backdrop-blur-md">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-mwr-dark">
         <div className="flex flex-col items-center gap-6">
           <div className="relative">
             <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -55,17 +55,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
             </div>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Graceful handling of unauthenticated state while redirect happens
-  if (isAuthenticated === false) {
-    return (
-      <div className="flex min-h-screen bg-mwr-dark items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <ShieldAlert className="w-8 h-8 text-destructive animate-bounce" />
+          <p className="text-[10px] text-white/20 font-bold uppercase tracking-widest animate-pulse">Syncing Vault Session</p>
         </div>
       </div>
     );
