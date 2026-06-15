@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from 'next/image';
@@ -50,7 +49,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
     <>
       <div className="group bg-mwr-card rounded-2xl border border-white/5 hover:border-secondary/50 transition-all duration-300 relative shadow-xl overflow-hidden">
         <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`} className="block p-4">
-          <div className="relative aspect-square rounded-xl overflow-hidden mb-4 shadow-2xl">
+          <div className="relative aspect-[9/16] rounded-xl overflow-hidden mb-4 shadow-2xl">
             <Image 
               src={coverImage}
               alt={album.name}

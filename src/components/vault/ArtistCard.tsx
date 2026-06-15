@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from 'next/image';
@@ -107,7 +106,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
     <>
       <Link href={`/dashboard/artists/${artist.id}`}>
         <div className="group bg-mwr-card rounded-2xl overflow-hidden border border-white/5 hover:border-primary/50 transition-all duration-500 hover:shadow-[0_10px_40px_-15px_rgba(81,161,242,0.3)]">
-          <div className="relative aspect-auto min-h-[240px] overflow-hidden bg-black">
+          <div className="relative aspect-[9/16] overflow-hidden bg-black">
             {allCovers.map((url, idx) => (
               <div 
                 key={`${url}-${idx}`}
@@ -119,8 +118,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
                 <img 
                   src={url}
                   alt={artist.name}
-                  className="w-full h-auto min-h-[240px] object-cover transition-transform duration-700 group-hover:scale-110"
-                  priority={idx === 0 ? "true" : undefined}
+                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
               </div>
             ))}
