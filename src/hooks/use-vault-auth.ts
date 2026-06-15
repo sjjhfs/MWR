@@ -20,6 +20,10 @@ const ADMIN_PIN = "[}|{}[\\\]abcd13254";
  */
 const PERMANENT_VAULT_PIN = "24689731";
 
+// Module-level flag to detect fresh page load/reload. 
+// This variable is reset to true whenever the browser tab is reloaded or initially opened.
+let isInitialLoad = true;
+
 export function useVaultAuth() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
@@ -53,8 +57,21 @@ export function useVaultAuth() {
   }, [auth]);
 
   useEffect(() => {
-    // Check initial auth state from localStorage
-    checkAuth();
+    // SECURITY FEATURE: Logout every time the web gets loaded or reloaded.
+    // We clear the localStorage keys on the very first mount of this hook after a reload.
+    if (isInitialLoad) {
+      localStorage.removeItem(AUTH_KEY);
+      localStorage.removeItem(ADMIN_KEY);
+      if (auth) {
+        signOut(auth);
+      }
+      isInitialLoad = false;
+      setIsAuthenticated(false);
+      setIsAdmin(false);
+    } else {
+      // Check initial auth state from localStorage for normal client-side navigation
+      checkAuth();
+    }
 
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === AUTH_KEY || e.key === ADMIN_KEY) {
@@ -64,7 +81,7 @@ export function useVaultAuth() {
 
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [checkAuth]);
+  }, [checkAuth, auth]);
 
   const loginWithPin = async (pin: string) => {
     if (!db || !auth) return false;
