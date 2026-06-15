@@ -316,7 +316,7 @@ export default function AlbumDetailPage() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-5 xl:grid-cols-5 gap-2 md:gap-4">
+          <div className="columns-2 sm:columns-3 md:columns-4 lg:columns-5 gap-4 space-y-4">
             {media.map((item, index) => (
               <MediaCard 
                 key={item.id}

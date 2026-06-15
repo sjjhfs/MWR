@@ -72,7 +72,7 @@ export function AlbumMediaSection({ artistId, album, onMediaLoaded, onViewMedia 
         <ChevronRight className="w-4 h-4 text-white/10 ml-auto" />
       </div>
       
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-1 md:gap-2">
+      <div className="columns-2 sm:columns-3 lg:columns-4 xl:columns-6 gap-2">
         {media.map((item) => (
           <MediaCard 
             key={item.id} 

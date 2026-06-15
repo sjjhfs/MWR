@@ -60,18 +60,18 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
 
   return (
     <>
-      <div className="group relative aspect-square bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300">
-        <div className="w-full h-full relative cursor-pointer" onClick={() => onView(index)}>
+      <div className="group relative break-inside-avoid mb-4 bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300 shadow-lg">
+        <div className="w-full relative cursor-pointer" onClick={() => onView(index)}>
           <img 
             src={displayUrl}
             alt={media.filename}
-            className="w-full h-full object-cover"
+            className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]"
             loading="lazy"
           />
           {isVideo && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/40 transition-colors">
-              <div className="w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center border border-white/20">
-                <Play className="w-5 h-5 text-white ml-0.5 fill-current" />
+              <div className="w-12 h-12 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center border border-white/20">
+                <Play className="w-6 h-6 text-white ml-0.5 fill-current" />
               </div>
             </div>
           )}
