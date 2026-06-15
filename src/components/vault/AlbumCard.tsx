@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Folder } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -36,7 +36,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
   const albumMediaCount = album.mediaCount ?? 0;
-  const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/800/800`;
+  const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/800/1422`;
 
   const handleDelete = () => {
     if (db) {
@@ -47,66 +47,67 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
 
   return (
     <>
-      <div className="group bg-mwr-card rounded-2xl border border-white/5 hover:border-secondary/50 transition-all duration-300 relative shadow-xl overflow-hidden">
-        <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`} className="block p-4">
-          <div className="relative aspect-[9/16] rounded-xl overflow-hidden mb-4 shadow-2xl">
+      <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`}>
+        <div className="group bg-mwr-card rounded-2xl overflow-hidden border border-white/5 hover:border-secondary/50 transition-all duration-500 hover:shadow-[0_10px_40px_-15px_rgba(247,168,38,0.3)]">
+          <div className="relative aspect-[9/16] overflow-hidden bg-black">
             <Image 
               src={coverImage}
               alt={album.name}
               fill
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              className="object-cover transition-transform duration-700 group-hover:scale-110"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               unoptimized={coverImage.startsWith('data:')}
             />
-            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors" />
-          </div>
-          
-          <div className="flex items-start justify-between">
-            <div className="flex-1 min-w-0 pr-2">
-              <h3 className="text-xl font-bold text-white truncate group-hover:text-secondary transition-colors">
+            
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-80" />
+            
+            <div className="absolute top-4 right-4 z-10">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                  <button 
+                    className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white hover:bg-secondary transition-colors border border-white/10"
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">
+                  <DropdownMenuItem 
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowRenameDialog(true); }} 
+                    className="gap-2 focus:bg-secondary/20"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                    Rename Album
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }}
+                    className="gap-2 focus:bg-destructive/20 text-destructive"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Delete Album
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <div className="absolute bottom-6 left-6 right-6 z-10">
+              <h3 className="text-2xl font-headline font-bold text-white truncate group-hover:text-secondary transition-colors tracking-tight">
                 {album.name}
               </h3>
-              <div className="flex items-center gap-2 text-white/50 text-xs mt-2">
-                <ImageIcon className="w-3.5 h-3.5" />
-                <span className="font-medium tracking-wide uppercase">
-                  {isLoading ? "..." : `${albumMediaCount} ${albumMediaCount === 1 ? 'File' : 'Files'}`}
+              <div className="flex items-center gap-2 text-white/50 text-[10px] mt-2 uppercase font-bold tracking-widest">
+                <ImageIcon className="w-3 h-3 text-secondary" />
+                <span>
+                  {isLoading ? "Scanning Vault..." : `${albumMediaCount} ${albumMediaCount === 1 ? 'File' : 'Files'}`}
                 </span>
               </div>
             </div>
           </div>
-        </Link>
-        
-        <div className="absolute bottom-4 right-4">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="p-2 text-white/40 hover:text-white transition-colors bg-white/5 rounded-xl hover:bg-white/10">
-                <MoreVertical className="w-5 h-5" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">
-              <DropdownMenuItem 
-                onClick={(e) => { e.stopPropagation(); setShowRenameDialog(true); }} 
-                className="gap-2 focus:bg-primary/20"
-              >
-                <Edit2 className="w-4 h-4" />
-                Rename Album
-              </DropdownMenuItem>
-              <DropdownMenuItem 
-                onClick={(e) => { e.stopPropagation(); setShowDeleteDialog(true); }}
-                className="gap-2 focus:bg-destructive/20 text-destructive"
-              >
-                <Trash2 className="w-4 h-4" />
-                Delete Album
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
-      </div>
+      </Link>
 
       <RenameAlbumDialog open={showRenameDialog} onOpenChange={setShowRenameDialog} album={album} />
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="bg-mwr-card border-white/10">
+        <AlertDialogContent className="bg-mwr-card border-white/10" onClick={(e) => e.stopPropagation()}>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this album?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -114,8 +115,13 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white/5 border-white/10">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+            <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10 text-white">Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleDelete} 
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+            >
+              Delete Album
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
