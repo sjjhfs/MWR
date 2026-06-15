@@ -53,9 +53,9 @@ export default function ArtistDetailPage() {
   const searchQuery = searchParams.get('q')?.toLowerCase() || '';
 
   const artistRef = useMemoFirebase(() => {
-    if (!db || !id) return null;
+    if (!db || !id || !user) return null;
     return doc(db, 'artists', id as string);
-  }, [db, id]);
+  }, [db, id, user]);
 
   const albumsQuery = useMemoFirebase(() => {
     if (!db || !id || isAuthLoading || !user?.uid) return null;
@@ -170,8 +170,6 @@ export default function ArtistDetailPage() {
                       </Button>
                     </DropdownMenuTrigger>
                   </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Sort: {getSortLabel()}</p>
                   </TooltipContent>
                 </Tooltip>
                 <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white min-w-[180px]">

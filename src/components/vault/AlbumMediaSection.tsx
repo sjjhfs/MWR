@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemoFirebase, useCollection, useFirestore } from '@/firebase';
+import { useMemoFirebase, useCollection, useFirestore, useUser } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { MediaCard } from './MediaCard';
 import { Badge } from '@/components/ui/badge';
@@ -17,15 +17,16 @@ interface AlbumMediaSectionProps {
 
 export function AlbumMediaSection({ artistId, album, onMediaLoaded, onViewMedia }: AlbumMediaSectionProps) {
   const db = useFirestore();
+  const { user } = useUser();
   const lastLoadedCount = useRef<number>(0);
 
   const mediaQuery = useMemoFirebase(() => {
-    if (!db || !artistId || !album.id) return null;
+    if (!db || !artistId || !album.id || !user) return null;
     return query(
       collection(db, 'artists', artistId, 'albums', album.id, 'media'),
       orderBy('createdAt', 'desc')
     );
-  }, [db, artistId, album.id]);
+  }, [db, artistId, album.id, user]);
 
   const { data: media, isLoading } = useCollection(mediaQuery);
 

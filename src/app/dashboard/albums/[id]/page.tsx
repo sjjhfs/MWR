@@ -17,7 +17,7 @@ import {
   Calendar,
   Upload,
 } from 'lucide-react';
-import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, query, orderBy, increment } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +29,7 @@ export default function AlbumDetailPage() {
   const artistId = searchParams.get('artistId');
   const router = useRouter();
   const db = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -48,20 +49,20 @@ export default function AlbumDetailPage() {
 
   // 1. Fetch Album Metadata
   const albumRef = useMemoFirebase(() => {
-    if (!db || !artistId || !albumId) return null;
+    if (!db || !artistId || !albumId || !user) return null;
     return doc(db, 'artists', artistId as string, 'albums', albumId as string);
-  }, [db, artistId, albumId]);
+  }, [db, artistId, albumId, user]);
 
   const { data: album, isLoading: isAlbumLoading } = useDoc(albumRef);
 
   // 2. Fetch Media Items
   const mediaQuery = useMemoFirebase(() => {
-    if (!db || !artistId || !albumId) return null;
+    if (!db || !artistId || !albumId || !user) return null;
     return query(
       collection(db, 'artists', artistId as string, 'albums', albumId as string, 'media'),
       orderBy('createdAt', 'desc')
     );
-  }, [db, artistId, albumId]);
+  }, [db, artistId, albumId, user]);
 
   const { data: media, isLoading: isMediaLoading } = useCollection(mediaQuery);
 

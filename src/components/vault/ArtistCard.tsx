@@ -4,7 +4,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { MoreVertical, Edit2, Trash2, Folder } from 'lucide-react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import {
@@ -32,14 +32,15 @@ interface ArtistCardProps {
 
 export function ArtistCard({ artist }: ArtistCardProps) {
   const db = useFirestore();
+  const { user } = useUser();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [currentThumbIndex, setCurrentThumbIndex] = useState(0);
   
   // Fetch albums for this specific artist to get thumbnails
   const albumsQuery = useMemoFirebase(() => {
-    if (!db || !artist.id) return null;
+    if (!db || !artist.id || !user) return null;
     return collection(db, 'artists', artist.id, 'albums');
-  }, [db, artist.id]);
+  }, [db, artist.id, user]);
 
   const { data: albums, isLoading } = useCollection(albumsQuery);
 
