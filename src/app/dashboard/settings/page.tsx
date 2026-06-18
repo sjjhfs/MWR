@@ -1,4 +1,3 @@
-
 "use client";
 
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
@@ -47,7 +46,7 @@ export default function SettingsPage() {
                   className="border-white/10 hover:bg-primary/20 hover:border-primary/50 transition-all font-bold"
                   onClick={() => router.push('/admin/dashboard')}
                 >
-                  Enter Admin Page
+                  Enter Page
                 </Button>
               </div>
             </div>
