@@ -146,8 +146,8 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-black/40 backdrop-blur-3xl border-white/10 overflow-hidden flex flex-col shadow-2xl">
-        <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-black/40 z-50">
+      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-black/10 backdrop-blur-3xl border-white/10 overflow-hidden flex flex-col shadow-2xl">
+        <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-transparent z-50">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
             {media.filename}
             {processType === 'enhanced' && <Badge className="ml-2 bg-primary text-[10px] uppercase font-bold tracking-widest border-none">Enhanced</Badge>}
@@ -174,7 +174,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               disabled={currentIndex === 0}
               onClick={handlePrevious}
               className={cn(
-                "w-12 h-12 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
+                "w-12 h-12 rounded-full bg-black/20 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
                 currentIndex === 0 ? "opacity-0" : "hover:bg-primary hover:border-primary shadow-xl"
               )}
             >
@@ -186,7 +186,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               disabled={currentIndex === mediaList.length - 1}
               onClick={handleNext}
               className={cn(
-                "w-12 h-12 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
+                "w-12 h-12 rounded-full bg-black/20 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
                 currentIndex === mediaList.length - 1 ? "opacity-0" : "hover:bg-primary hover:border-primary shadow-xl"
               )}
             >
@@ -199,7 +199,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               variant="ghost" 
               size="sm" 
               onClick={toggleFullscreen} 
-              className="absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/80 text-white rounded-xl px-4 h-10 border border-white/10 pointer-events-auto gap-2 font-bold uppercase tracking-widest text-[10px] shadow-2xl"
+              className="absolute top-4 right-4 z-50 bg-black/30 hover:bg-black/60 text-white rounded-xl px-4 h-10 border border-white/10 pointer-events-auto gap-2 font-bold uppercase tracking-widest text-[10px] shadow-2xl"
             >
               <Minimize className="w-4 h-4" />
               Exit Fullscreen
@@ -248,7 +248,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           </div>
         </div>
 
-        <div className="p-4 border-t border-white/10 bg-black/40 flex justify-between items-center shrink-0 z-50">
+        <div className="p-4 border-t border-white/10 bg-transparent flex justify-between items-center shrink-0 z-50">
           <div className="text-[10px] md:text-xs text-white/50 flex items-center gap-4">
             <span className="uppercase tracking-widest font-bold hidden sm:inline text-white/20">Metadata</span>
             <span className="tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
