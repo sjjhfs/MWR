@@ -5,14 +5,17 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Shield, Smartphone, Monitor, Database } from 'lucide-react';
+import { Shield, Smartphone, Monitor, Database, ShieldCheck } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
+  const router = useRouter();
+
   return (
     <DashboardLayout>
       <div className="max-w-2xl space-y-12">
         <div>
-          <h2 className="text-3xl font-headline font-bold mb-2">Vault Settings</h2>
+          <h2 className="text-3xl font-headline font-bold mb-2 text-white">Vault Settings</h2>
           <p className="text-muted-foreground">Configure your private archive experience.</p>
         </div>
 
@@ -32,13 +35,20 @@ export default function SettingsPage() {
               </div>
               <div className="p-6 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <Smartphone className="w-5 h-5 text-muted-foreground" />
+                  <ShieldCheck className="w-5 h-5 text-muted-foreground" />
                   <div>
-                    <Label className="text-base font-bold">Mobile Optimization</Label>
-                    <p className="text-sm text-muted-foreground">Enable swipe gestures in media grid</p>
+                    <Label className="text-base font-bold">Administrative Access</Label>
+                    <p className="text-sm text-muted-foreground">Access the secure vault management gateway</p>
                   </div>
                 </div>
-                <Switch defaultChecked />
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="border-white/10 hover:bg-primary/20 hover:border-primary/50 transition-all font-bold"
+                  onClick={() => router.push('/admin/dashboard')}
+                >
+                  Enter Admin Page
+                </Button>
               </div>
             </div>
           </section>
