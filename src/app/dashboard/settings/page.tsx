@@ -1,14 +1,26 @@
 "use client";
 
+import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Shield, Smartphone, Monitor, Database, ShieldCheck } from 'lucide-react';
+import { Shield, ShieldCheck, Sun, Moon, Zap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
   const router = useRouter();
+  const [isDarkMode, setIsDarkMode] = useState(true);
+
+  // Handle theme switching by toggling the 'dark' class on the document root
+  useEffect(() => {
+    const html = document.documentElement;
+    if (isDarkMode) {
+      html.classList.add('dark');
+    } else {
+      html.classList.remove('dark');
+    }
+  }, [isDarkMode]);
 
   return (
     <DashboardLayout>
@@ -53,24 +65,37 @@ export default function SettingsPage() {
           </section>
 
           <section className="space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-widest text-primary">Media Engine</h3>
+            <h3 className="text-sm font-bold uppercase tracking-widest text-primary">System Setting</h3>
             <div className="bg-mwr-card rounded-2xl border border-white/5 divide-y divide-white/5">
               <div className="p-6 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <Monitor className="w-5 h-5 text-muted-foreground" />
+                  {isDarkMode ? (
+                    <Moon className="w-5 h-5 text-muted-foreground" />
+                  ) : (
+                    <Sun className="w-5 h-5 text-amber-500" />
+                  )}
                   <div>
-                    <Label className="text-base font-bold">High Performance Mode</Label>
-                    <p className="text-sm text-muted-foreground">Prefer smaller thumbnails for faster loading</p>
+                    <Label className="text-base font-bold">Interface Theme</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Currently using {isDarkMode ? 'Dark' : 'Light'} Mode
+                    </p>
                   </div>
                 </div>
-                <Switch defaultChecked />
+                <div className="flex items-center gap-3">
+                  <Sun className="w-4 h-4 text-white/20" />
+                  <Switch 
+                    checked={isDarkMode} 
+                    onCheckedChange={setIsDarkMode} 
+                  />
+                  <Moon className="w-4 h-4 text-white/20" />
+                </div>
               </div>
               <div className="p-6 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <Database className="w-5 h-5 text-muted-foreground" />
+                  <Zap className="w-5 h-5 text-muted-foreground" />
                   <div>
-                    <Label className="text-base font-bold">AI Filename Suggestion</Label>
-                    <p className="text-sm text-muted-foreground">Automatically analyze new uploads</p>
+                    <Label className="text-base font-bold">AI Enhancement Previews</Label>
+                    <p className="text-sm text-muted-foreground">Enable experimental AI upscaling in media viewer</p>
                   </div>
                 </div>
                 <Switch defaultChecked />
