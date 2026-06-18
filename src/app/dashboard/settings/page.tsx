@@ -12,13 +12,26 @@ export default function SettingsPage() {
   const router = useRouter();
   const [isDarkMode, setIsDarkMode] = useState(true);
 
+  // Load theme preference on mount
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('mwr_theme');
+    if (savedTheme) {
+      setIsDarkMode(savedTheme === 'dark');
+    } else {
+      // Default to dark mode as requested
+      setIsDarkMode(true);
+    }
+  }, []);
+
   // Handle theme switching by toggling the 'dark' class on the document root
   useEffect(() => {
     const html = document.documentElement;
     if (isDarkMode) {
       html.classList.add('dark');
+      localStorage.setItem('mwr_theme', 'dark');
     } else {
       html.classList.remove('dark');
+      localStorage.setItem('mwr_theme', 'light');
     }
   }, [isDarkMode]);
 
