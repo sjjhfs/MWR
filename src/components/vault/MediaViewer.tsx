@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Sparkles, Loader2, AlertCircle, Download, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Sparkles, Loader2, Download, RotateCcw } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useEffect, useCallback, useState, useRef } from 'react';
@@ -146,7 +146,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-black/5 backdrop-blur-3xl border-white/10 overflow-hidden flex flex-col shadow-2xl">
+      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-black/1 backdrop-blur-3xl border-white/10 overflow-hidden flex flex-col shadow-2xl">
         <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-transparent z-50">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
             {media.filename}
