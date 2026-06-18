@@ -1,4 +1,3 @@
-
 "use client";
 
 import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Sparkles, Loader2, AlertCircle, Download, RotateCcw } from 'lucide-react';
@@ -147,8 +146,8 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-black/95 border-white/10 overflow-hidden flex flex-col shadow-2xl">
-        <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-black z-50">
+      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-black/40 backdrop-blur-3xl border-white/10 overflow-hidden flex flex-col shadow-2xl">
+        <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-black/40 z-50">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
             {media.filename}
             {processType === 'enhanced' && <Badge className="ml-2 bg-primary text-[10px] uppercase font-bold tracking-widest border-none">Enhanced</Badge>}
@@ -164,7 +163,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
         <div 
           ref={containerRef} 
           className={cn(
-            "flex-1 relative flex items-center justify-center overflow-hidden bg-black transition-all",
+            "flex-1 relative flex items-center justify-center overflow-hidden transition-all",
             !isFullscreen ? "p-[5px]" : "p-0"
           )}
         >
@@ -249,7 +248,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           </div>
         </div>
 
-        <div className="p-4 border-t border-white/10 bg-black flex justify-between items-center shrink-0 z-50">
+        <div className="p-4 border-t border-white/10 bg-black/40 flex justify-between items-center shrink-0 z-50">
           <div className="text-[10px] md:text-xs text-white/50 flex items-center gap-4">
             <span className="uppercase tracking-widest font-bold hidden sm:inline text-white/20">Metadata</span>
             <span className="tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
