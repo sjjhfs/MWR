@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -10,7 +11,7 @@ import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
   const router = useRouter();
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
   // Load theme preference on mount
   useEffect(() => {
@@ -18,8 +19,8 @@ export default function SettingsPage() {
     if (savedTheme) {
       setIsDarkMode(savedTheme === 'dark');
     } else {
-      // Default to dark mode as requested
-      setIsDarkMode(true);
+      // Default to light mode for the light version
+      setIsDarkMode(false);
     }
   }, []);
 
@@ -39,14 +40,14 @@ export default function SettingsPage() {
     <DashboardLayout>
       <div className="max-w-2xl space-y-12">
         <div>
-          <h2 className="text-3xl font-headline font-bold mb-2 text-white">Vault Settings</h2>
+          <h2 className="text-3xl font-headline font-bold mb-2">Vault Settings</h2>
           <p className="text-muted-foreground">Configure your private archive experience.</p>
         </div>
 
         <div className="space-y-8">
           <section className="space-y-4">
             <h3 className="text-sm font-bold uppercase tracking-widest text-primary">Security</h3>
-            <div className="bg-mwr-card rounded-2xl border border-white/5 divide-y divide-white/5">
+            <div className="bg-card rounded-2xl border border-border divide-y divide-border shadow-sm">
               <div className="p-6 flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <Shield className="w-5 h-5 text-muted-foreground" />
@@ -55,7 +56,7 @@ export default function SettingsPage() {
                     <p className="text-sm text-muted-foreground">Enabled (Default 8-digit PIN)</p>
                   </div>
                 </div>
-                <Button variant="outline" size="sm" className="border-white/10">Change PIN</Button>
+                <Button variant="outline" size="sm" className="border-border">Change PIN</Button>
               </div>
               <div className="p-6 flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -68,7 +69,7 @@ export default function SettingsPage() {
                 <Button 
                   variant="outline" 
                   size="sm" 
-                  className="border-white/10 hover:bg-primary/20 hover:border-primary/50 transition-all font-bold"
+                  className="border-border hover:bg-primary/10 hover:border-primary/50 transition-all font-bold"
                   onClick={() => router.push('/admin/dashboard')}
                 >
                   Enter Page
@@ -79,7 +80,7 @@ export default function SettingsPage() {
 
           <section className="space-y-4">
             <h3 className="text-sm font-bold uppercase tracking-widest text-primary">System Setting</h3>
-            <div className="bg-mwr-card rounded-2xl border border-white/5 divide-y divide-white/5">
+            <div className="bg-card rounded-2xl border border-border divide-y divide-border shadow-sm">
               <div className="p-6 flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   {isDarkMode ? (
@@ -95,12 +96,12 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Sun className="w-4 h-4 text-white/20" />
+                  <Sun className="w-4 h-4 text-muted-foreground" />
                   <Switch 
                     checked={isDarkMode} 
                     onCheckedChange={setIsDarkMode} 
                   />
-                  <Moon className="w-4 h-4 text-white/20" />
+                  <Moon className="w-4 h-4 text-muted-foreground" />
                 </div>
               </div>
               <div className="p-6 flex items-center justify-between">
@@ -117,7 +118,7 @@ export default function SettingsPage() {
           </section>
 
           <section className="pt-8">
-            <Button variant="destructive" className="w-full h-12 rounded-xl font-bold">
+            <Button variant="destructive" className="w-full h-12 rounded-xl font-bold shadow-sm">
               Factory Reset Vault
             </Button>
             <p className="text-center text-xs text-muted-foreground mt-4">

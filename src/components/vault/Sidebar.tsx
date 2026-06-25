@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -20,7 +21,7 @@ export function AppSidebar() {
   ];
 
   return (
-    <Sidebar className="border-r border-border bg-mwr-card">
+    <Sidebar className="border-r border-border bg-card">
       <SidebarHeader className="p-6">
         <h1 className="text-2xl font-headline font-bold tracking-tight text-primary">MWR VAULT</h1>
       </SidebarHeader>
@@ -37,8 +38,8 @@ export function AppSidebar() {
                   className={cn(
                     "flex items-center gap-3 px-4 py-6 rounded-xl transition-all duration-200 group h-auto",
                     isActive 
-                      ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" 
-                      : "text-muted-foreground hover:bg-white/5 hover:text-white"
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground shadow-sm" 
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                   onClick={() => setOpenMobile(false)}
                 >
@@ -55,12 +56,12 @@ export function AppSidebar() {
 
       <SidebarFooter className="p-6 border-t border-border">
         <div className="space-y-6">
-          <div className="bg-white/5 rounded-xl p-4 border border-white/5">
+          <div className="bg-muted rounded-xl p-4 border border-border">
             <div className="flex items-center gap-2 mb-2">
               <HardDrive className="w-3 h-3 text-primary" />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-white/60">Cloud Archive</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Cloud Archive</span>
             </div>
-            <p className="text-[10px] text-white/40 leading-relaxed mb-3">
+            <p className="text-[10px] text-muted-foreground leading-relaxed mb-3">
               Manage your storage capacity and view assets.
             </p>
             <Link 
