@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -11,7 +10,7 @@ import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
   const router = useRouter();
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(true);
 
   // Load theme preference on mount
   useEffect(() => {
@@ -19,8 +18,8 @@ export default function SettingsPage() {
     if (savedTheme) {
       setIsDarkMode(savedTheme === 'dark');
     } else {
-      // Default to light mode for the light version
-      setIsDarkMode(false);
+      // Default to dark mode as requested
+      setIsDarkMode(true);
     }
   }, []);
 
