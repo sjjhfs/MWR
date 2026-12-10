@@ -2,23 +2,31 @@
 "use client";
 
 import { AppSidebar } from './Sidebar';
-import { Search, Plus, Lock, Loader2 } from 'lucide-react';
+import { Search, Plus, Lock, Loader2, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { AddArtistDialog } from './AddArtistDialog';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
+import { collection, collectionGroup, getDocs, query, doc } from 'firebase/firestore';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, logout } = useVaultAuth();
   const { user, isUserLoading } = useUser();
+  const db = useFirestore();
+  const { toast } = useToast();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  
   const [search, setSearch] = useState(searchParams.get('q') || '');
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Handle redirects when auth state changes
   useEffect(() => {
@@ -41,6 +49,60 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
     return () => clearTimeout(handler);
   }, [search, pathname, router, searchParams]);
+
+  const handleGlobalRefresh = async () => {
+    if (!db) return;
+    setIsSyncing(true);
+    
+    try {
+      // 1. Scan all media across the entire vault (collectionGroup)
+      // This looks at every file associated with artists regardless of specific album structure first
+      const mediaSnap = await getDocs(query(collectionGroup(db, 'media')));
+      
+      // 2. Build map of actual counts
+      const albumCounts: Record<string, number> = {};
+      mediaSnap.docs.forEach(mDoc => {
+        const data = mDoc.data();
+        if (data.albumId) {
+          albumCounts[data.albumId] = (albumCounts[data.albumId] || 0) + 1;
+        }
+      });
+
+      // 3. Iterate through all artists and their albums to sync counts
+      const artistsSnap = await getDocs(collection(db, 'artists'));
+      let updatedCount = 0;
+
+      for (const artistDoc of artistsSnap.docs) {
+        const albumsSnap = await getDocs(collection(db, 'artists', artistDoc.id, 'albums'));
+        for (const albumDoc of albumsSnap.docs) {
+          const actualCount = albumCounts[albumDoc.id] || 0;
+          const currentData = albumDoc.data();
+          
+          if (currentData.mediaCount !== actualCount) {
+            updateDocumentNonBlocking(doc(db, 'artists', artistDoc.id, 'albums', albumDoc.id), {
+              mediaCount: actualCount,
+              updatedAt: new Date().toISOString()
+            });
+            updatedCount++;
+          }
+        }
+      }
+
+      toast({
+        title: "Vault Refreshed",
+        description: `Checked all artists. Synchronized ${updatedCount} album counts.`,
+      });
+    } catch (err) {
+      console.error("Global Refresh Error:", err);
+      toast({
+        variant: "destructive",
+        title: "Refresh Failed",
+        description: "An error occurred while scanning the vault assets.",
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   // Determine if we are still waiting for the Firebase Auth handshake or if we are being logged out
   const isSyncingAuth = isAuthenticated === null || isAuthenticated === false || (isAuthenticated === true && (isUserLoading || !user));
@@ -81,6 +143,17 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2 md:gap-4">
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={handleGlobalRefresh}
+                disabled={isSyncing}
+                title="Refresh Vault & Sync Assets"
+                className="w-10 h-10 rounded-full hover:bg-muted"
+              >
+                <RefreshCw className={cn("w-4 h-4 text-muted-foreground", isSyncing && "animate-spin")} />
+              </Button>
+
               <AddArtistDialog>
                 <Button 
                   className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-9 md:h-10 px-3 md:px-6 gap-2 shadow-sm"
@@ -89,6 +162,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <span className="hidden sm:inline">Add Artist</span>
                 </Button>
               </AddArtistDialog>
+              
               <Button 
                 variant="outline" 
                 onClick={logout}
