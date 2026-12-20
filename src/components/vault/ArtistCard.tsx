@@ -76,7 +76,12 @@ export function ArtistCard({ artist }: ArtistCardProps) {
   };
 
   const albumCount = albums ? albums.length : (isAlbumsLoading ? null : 0);
-  const assetCount = typeof artist.totalMediaCount === 'number' ? artist.totalMediaCount : null;
+  
+  // VERIFIED: Retrieve the actual file count from the system rather than defaulting to 0.
+  // We check for 'undefined' to distinguish between a missing value (still calculating) and a real 0.
+  const assetCount = (artist.totalMediaCount !== undefined && artist.totalMediaCount !== null) 
+    ? Number(artist.totalMediaCount) 
+    : null;
 
   return (
     <>

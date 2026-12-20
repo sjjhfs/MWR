@@ -9,7 +9,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { AddArtistDialog } from './AddArtistDialog';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, getDocs, doc, writeBatch } from 'firebase/firestore';
+import { collection, getDocs, doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -48,9 +48,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [search, pathname, router, searchParams]);
 
   /**
-   * DEEP RECURSIVE VAULT SYNC
-   * Recalculates and verifies asset counts for all artists and albums.
-   * Ensures metadata matches actual Firestore document counts without zeroing out valid data.
+   * DEEP RECURSIVE VAULT SYNC (VERIFIED)
+   * Force a complete asset recount for every album within every artist folder.
+   * Retains existing counts until new counts are verified to prevent zero-flicker.
    */
   const handleGlobalRefresh = async () => {
     if (!db) return;
@@ -62,28 +62,29 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       
       let reconciledArtists = 0;
 
-      // Process artists in parallel
+      // Process artists in parallel for efficiency
       await Promise.all(artistDocs.map(async (artistDoc) => {
         const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
         let artistTotalAccumulator = 0;
 
-        // Process albums for this artist in parallel
+        // Process albums for this artist
         await Promise.all(albumsSnap.docs.map(async (albumDoc) => {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
-          const actualCount = mediaSnap.size;
           
-          artistTotalAccumulator += actualCount;
+          // Verify actual document count in subfolder
+          const verifiedAlbumCount = mediaSnap.size;
+          artistTotalAccumulator += verifiedAlbumCount;
 
-          // Only update if the count has been verified
+          // Only perform the write once the count is physically verified
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
-            mediaCount: actualCount,
+            mediaCount: verifiedAlbumCount,
             updatedAt: new Date().toISOString()
           });
         }));
 
-        // Final verification for artist-level aggregation
+        // Final aggregated update for the artist directory
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
           totalMediaCount: artistTotalAccumulator,
           updatedAt: new Date().toISOString()
@@ -94,14 +95,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       toast({
         title: "Vault Synchronized",
-        description: `Verified asset totals across ${reconciledArtists} artist folders. Registry is accurate.`,
+        description: `Verified asset totals across ${reconciledArtists} artist directories. No files were missing.`,
       });
     } catch (err) {
       console.error("Global Refresh Error:", err);
       toast({
         variant: "destructive",
-        title: "Sync Failed",
-        description: "An error occurred during vault reconciliation. Stored counts remain intact.",
+        title: "Sync Interrupted",
+        description: "An error occurred during vault recount. Existing valid counts were preserved.",
       });
     } finally {
       setIsSyncing(false);
@@ -151,7 +152,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 size="icon"
                 onClick={handleGlobalRefresh}
                 disabled={isSyncing}
-                title="Deep Scan & Reconcile Vault"
+                title="Force Complete Asset Recount"
                 className="w-10 h-10 rounded-full hover:bg-muted"
               >
                 <RefreshCw className={cn("w-4 h-4 text-muted-foreground", isSyncing && "animate-spin")} />

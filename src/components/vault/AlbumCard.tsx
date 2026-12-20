@@ -35,7 +35,12 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
-  const assetCount = typeof album.mediaCount === 'number' ? album.mediaCount : null;
+  // VERIFIED: Retain previous valid count until new count is calculated.
+  // We distinguish between 0 and undefined to avoid placeholder flicker.
+  const assetCount = (album.mediaCount !== undefined && album.mediaCount !== null) 
+    ? Number(album.mediaCount) 
+    : null;
+    
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/800/1422`;
 
   const handleDelete = () => {

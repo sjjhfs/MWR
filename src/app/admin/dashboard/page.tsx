@@ -136,6 +136,11 @@ export default function AdminDashboardPage() {
     }
   };
 
+  /**
+   * VERIFIED ASSET RECOUNT (ADMIN)
+   * Scans all artist folders and albums to retrieve the actual asset count.
+   * Retains existing counts until verified.
+   */
   const handleSyncMediaCounts = async () => {
     if (!db) return;
     setIsSyncing(true);
@@ -154,17 +159,19 @@ export default function AdminDashboardPage() {
         for (const albumDoc of albumsSnap.docs) {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
-          const actualCount = mediaSnap.size;
-          artistTotalAccumulator += actualCount;
+          
+          // VERIFIED: Retrieve the physical count from the system
+          const verifiedCount = mediaSnap.size;
+          artistTotalAccumulator += verifiedCount;
 
-          // Only update once verification for this segment is complete
+          // Update album segment with verified total
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
-            mediaCount: actualCount,
+            mediaCount: verifiedCount,
             updatedAt: new Date().toISOString()
           });
         }
 
-        // Final aggregated update
+        // Update artist directory with aggregated verified total
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
           totalMediaCount: artistTotalAccumulator,
           updatedAt: new Date().toISOString()
@@ -223,17 +230,17 @@ export default function AdminDashboardPage() {
             <div className="space-y-4 relative z-10">
               <h3 className="text-xl font-bold text-white flex items-center gap-3">
                 <RefreshCw className={cn("w-5 h-5 text-primary", isSyncing && "animate-spin")} />
-                Recursive Sync
+                Verified Recount
               </h3>
               <p className="text-sm text-muted-foreground">
-                Deep-scan every registry entry and reconcile all file quantities. Ensures metadata is perfectly synchronized.
+                Deep-scan every registry entry and reconcile all file quantities. Ensures metadata is perfectly synchronized with reality.
               </p>
               <Button 
                 onClick={handleSyncMediaCounts}
                 disabled={isSyncing || isUpgrading}
                 className="w-full h-12 font-bold bg-white/5 hover:bg-white/10 border border-white/10"
               >
-                {isSyncing ? "Syncing..." : "Reconcile All Counters"}
+                {isSyncing ? "Verifying..." : "Recount All Assets"}
               </Button>
             </div>
           </div>
@@ -267,7 +274,7 @@ export default function AdminDashboardPage() {
               />
             </div>
             <span className="text-[10px] font-bold text-primary uppercase tabular-nums">
-              {Math.round((syncStatus.processed / syncStatus.total) * 100)}% Complete
+              {Math.round((syncStatus.processed / syncStatus.total) * 100)}% Verified
             </span>
           </div>
         )}
