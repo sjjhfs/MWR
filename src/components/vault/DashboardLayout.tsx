@@ -10,7 +10,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { AddArtistDialog } from './AddArtistDialog';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, collectionGroup, getDocs, query, doc } from 'firebase/firestore';
+import { collection, getDocs, doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -55,27 +55,21 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     setIsSyncing(true);
     
     try {
-      // 1. Scan EVERY media file in the vault (Collection Group)
-      // This is the "Look at every file" part - ensuring we find orphans or miscounted files.
-      const mediaSnap = await getDocs(query(collectionGroup(db, 'media')));
-      const allMedia = mediaSnap.docs.map(d => ({ ...d.data(), id: d.id }));
-      
-      // 2. Get all Artists to map the "Artist Folders"
+      // 1. Get all Artists
       const artistsSnap = await getDocs(collection(db, 'artists'));
+      const artistDocs = artistsSnap.docs;
       let totalUpdated = 0;
 
-      for (const artistDoc of artistsSnap.docs) {
+      // 2. Parallel scan of all artists and their respective albums
+      await Promise.all(artistDocs.map(async (artistDoc) => {
         const artistId = artistDoc.id;
-        
-        // Find all files that belong to this artist, regardless of album
-        const artistFiles = allMedia.filter((m: any) => m.artistId === artistId);
-        
-        // 3. Get all Albums for this artist to reconcile the "Album Segments"
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
         
-        for (const albumDoc of albumsSnap.docs) {
+        // 3. For each album, count the media files and update metadata
+        await Promise.all(albumsSnap.docs.map(async (albumDoc) => {
           const albumId = albumDoc.id;
-          const actualCount = artistFiles.filter((m: any) => m.albumId === albumId).length;
+          const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
+          const actualCount = mediaSnap.size;
           
           const currentData = albumDoc.data();
           if (currentData.mediaCount !== actualCount) {
@@ -85,19 +79,19 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             });
             totalUpdated++;
           }
-        }
-      }
+        }));
+      }));
 
       toast({
         title: "Vault Scan Complete",
-        description: `Analyzed all artist folders. Successfully loaded and synced ${totalUpdated} archive segments.`,
+        description: `Successfully synchronized and loaded ${totalUpdated} archive segments.`,
       });
     } catch (err) {
       console.error("Global Refresh Error:", err);
       toast({
         variant: "destructive",
         title: "Refresh Failed",
-        description: "An error occurred while scanning the vault assets.",
+        description: "An error occurred while scanning the vault assets. Check console for details.",
       });
     } finally {
       setIsSyncing(false);
