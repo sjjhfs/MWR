@@ -50,7 +50,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   /**
    * RECURSIVE VAULT SCAN
    * Scans all artist folders, their sub-albums, and calculates total assets.
-   * Saves the aggregated count to the Artist entity in the background.
+   * Saves the aggregated count to both Album and Artist entities.
    */
   const handleGlobalRefresh = async () => {
     if (!db) return;
@@ -59,8 +59,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     try {
       const artistsSnap = await getDocs(collection(db, 'artists'));
       const artistDocs = artistsSnap.docs;
-      let totalUpdated = 0;
-
+      
       await Promise.all(artistDocs.map(async (artistDoc) => {
         const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
@@ -74,25 +73,18 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           
           artistTotalCount += actualAlbumCount;
 
-          const albumData = albumDoc.data();
           // Reconcile individual album count
-          if (albumData.mediaCount !== actualAlbumCount) {
-            updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
-              mediaCount: actualAlbumCount,
-              updatedAt: new Date().toISOString()
-            });
-            totalUpdated++;
-          }
+          updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
+            mediaCount: actualAlbumCount,
+            updatedAt: new Date().toISOString()
+          });
         }));
 
         // Persist aggregated total back to Artist entity
-        const artistData = artistDoc.data();
-        if (artistData.totalMediaCount !== artistTotalCount) {
-          updateDocumentNonBlocking(doc(db, 'artists', artistId), {
-            totalMediaCount: artistTotalCount,
-            updatedAt: new Date().toISOString()
-          });
-        }
+        updateDocumentNonBlocking(doc(db, 'artists', artistId), {
+          totalMediaCount: artistTotalCount,
+          updatedAt: new Date().toISOString()
+        });
       }));
 
       toast({

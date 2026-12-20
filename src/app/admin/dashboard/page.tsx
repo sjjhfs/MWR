@@ -6,9 +6,9 @@ import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, query, orderBy, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, doc, query, orderBy, getDocs } from 'firebase/firestore';
 import { setDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Key, Plus, Trash2, Clock, ShieldCheck, Loader2, RefreshCw, CheckCircle2, AlertTriangle, Sparkles } from 'lucide-react';
+import { Key, Plus, Trash2, Clock, ShieldCheck, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { cn } from '@/lib/utils';
@@ -93,7 +93,6 @@ export default function AdminDashboardPage() {
           // Update Album Cover to Full Res
           const albumData = albumDoc.data();
           if (albumData.coverUrl && albumData.coverMediaId) {
-            const coverMediaRef = doc(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media', albumData.coverMediaId);
             const coverMediaSnap = await getDocs(query(collection(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media'), orderBy('createdAt')));
             const coverMedia = coverMediaSnap.docs.find(d => d.id === albumData.coverMediaId);
             
