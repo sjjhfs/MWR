@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -69,10 +68,8 @@ export default function ArtistDetailPage() {
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
   // 3. Unified Gallery Query (for Gallery View)
-  // Scans all albums recursively and retrieves every asset for this artist
   const unifiedGalleryQuery = useMemoFirebase(() => {
     if (!db || !id || isAuthLoading || !user?.uid || viewMode !== 'gallery') return null;
-    // Uses collectionGroup for recursive media retrieval across all albums
     return query(
       collectionGroup(db, 'media'), 
       where('artistId', '==', id as string),
@@ -122,7 +119,6 @@ export default function ArtistDetailPage() {
     );
   }
 
-  // The calculated total assets for this artist registry
   const targetCount = artist.totalMediaCount || 0;
   const currentCount = allMedia?.length || 0;
   const isFullyLoaded = currentCount >= targetCount && !isGalleryLoading;
@@ -220,8 +216,6 @@ export default function ArtistDetailPage() {
               </div>
             )
           ) : (
-            // UNIFIED GALLERY VIEW
-            // Loads every asset from all albums recursively in a single flow
             <div className="space-y-6">
               <div className="flex items-center justify-between border-b border-white/5 pb-4">
                 <div className="flex items-center gap-4">

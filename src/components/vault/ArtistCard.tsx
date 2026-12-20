@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from 'next/image';
@@ -77,6 +76,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
   };
 
   const albumCount = albums ? albums.length : 0;
+  // Use the verified totalMediaCount if available, otherwise show 0
   const assetCount = artist.totalMediaCount || 0;
 
   return (

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { AppSidebar } from './Sidebar';
@@ -76,6 +75,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           artistTotalCount += actualAlbumCount;
 
           const albumData = albumDoc.data();
+          // Reconcile individual album count
           if (albumData.mediaCount !== actualAlbumCount) {
             updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
               mediaCount: actualAlbumCount,

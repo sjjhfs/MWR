@@ -108,7 +108,6 @@ export default function AdminDashboardPage() {
           // Update Media Thumbnails to Full Res (SKIP VIDEOS)
           for (const mediaDoc of mediaSnap.docs) {
             const mData = mediaDoc.data();
-            // Critical: Only upgrade if it's an image. Videos must keep their generated thumbnails.
             if (mData.mediaType === 'image' && mData.url && mData.thumbnailUrl !== mData.url) {
               updateDocumentNonBlocking(doc(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media', mediaDoc.id), {
                 thumbnailUrl: mData.url,
@@ -147,35 +146,37 @@ export default function AdminDashboardPage() {
     
     try {
       const artistsSnap = await getDocs(collection(db, 'artists'));
-      let albumTotal = 0;
-      let albumProcessed = 0;
+      let totalSteps = artistsSnap.size;
+      let currentStep = 0;
 
-      const artistIds = artistsSnap.docs.map(d => d.id);
-      
-      for (const artistId of artistIds) {
+      for (const artistDoc of artistsSnap.docs) {
+        const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
-        albumTotal += albumsSnap.size;
-        
-        setSyncStatus({ processed: albumProcessed, total: albumTotal });
+        let artistTotal = 0;
 
         for (const albumDoc of albumsSnap.docs) {
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumDoc.id, 'media'));
-          const actualCount = mediaSnap.size;
-          
-          const albumRef = doc(db, 'artists', artistId, 'albums', albumDoc.id);
-          updateDocumentNonBlocking(albumRef, {
-            mediaCount: actualCount,
+          const count = mediaSnap.size;
+          artistTotal += count;
+
+          updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumDoc.id), {
+            mediaCount: count,
             updatedAt: new Date().toISOString()
           });
-
-          albumProcessed++;
-          setSyncStatus({ processed: albumProcessed, total: albumTotal });
         }
+
+        updateDocumentNonBlocking(doc(db, 'artists', artistId), {
+          totalMediaCount: artistTotal,
+          updatedAt: new Date().toISOString()
+        });
+
+        currentStep++;
+        setSyncStatus({ processed: currentStep, total: totalSteps });
       }
 
       toast({
         title: "Vault Synced",
-        description: `Successfully recalculated file counts for ${albumProcessed} albums.`,
+        description: `Successfully reconciled metadata for ${currentStep} artist folders.`,
       });
     } catch (error) {
       console.error("Sync Error:", error);
@@ -225,14 +226,14 @@ export default function AdminDashboardPage() {
                 Metadata Sync
               </h3>
               <p className="text-sm text-muted-foreground">
-                Recalculate all album file quantities to fix inconsistent "0 Files" indicators.
+                Deep-scan and reconcile all album and artist file quantities to fix inconsistent counters.
               </p>
               <Button 
                 onClick={handleSyncMediaCounts}
                 disabled={isSyncing || isUpgrading}
                 className="w-full h-12 font-bold bg-white/5 hover:bg-white/10 border border-white/10"
               >
-                {isSyncing ? "Syncing..." : "Refresh File Counts"}
+                {isSyncing ? "Syncing..." : "Reconcile All Counters"}
               </Button>
             </div>
           </div>
