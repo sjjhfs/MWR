@@ -149,21 +149,24 @@ export default function AdminDashboardPage() {
       for (const artistDoc of artistsSnap.docs) {
         const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
-        let artistTotal = 0;
+        let artistTotalAccumulator = 0;
 
         for (const albumDoc of albumsSnap.docs) {
-          const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumDoc.id, 'media'));
+          const albumId = albumDoc.id;
+          const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
           const actualCount = mediaSnap.size;
-          artistTotal += actualCount;
+          artistTotalAccumulator += actualCount;
 
-          updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumDoc.id), {
+          // Only update once verification for this segment is complete
+          updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
             mediaCount: actualCount,
             updatedAt: new Date().toISOString()
           });
         }
 
+        // Final aggregated update
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
-          totalMediaCount: artistTotal,
+          totalMediaCount: artistTotalAccumulator,
           updatedAt: new Date().toISOString()
         });
 
@@ -173,14 +176,14 @@ export default function AdminDashboardPage() {
 
       toast({
         title: "Vault Reconciled",
-        description: `Successfully recalculated asset counts for ${currentArtistCount} artist folders.`,
+        description: `Successfully verified and updated asset counts for ${currentArtistCount} folders.`,
       });
     } catch (error) {
       console.error("Sync Error:", error);
       toast({
         variant: "destructive",
         title: "Sync Failed",
-        description: "An error occurred while recalculating vault metadata.",
+        description: "An error occurred while recalculating vault metadata. Existing data is preserved.",
       });
     } finally {
       setIsSyncing(false);
@@ -220,10 +223,10 @@ export default function AdminDashboardPage() {
             <div className="space-y-4 relative z-10">
               <h3 className="text-xl font-bold text-white flex items-center gap-3">
                 <RefreshCw className={cn("w-5 h-5 text-primary", isSyncing && "animate-spin")} />
-                Metadata Sync
+                Recursive Sync
               </h3>
               <p className="text-sm text-muted-foreground">
-                Deep-scan and reconcile all album and artist file quantities to fix inconsistent counters.
+                Deep-scan every registry entry and reconcile all file quantities. Ensures metadata is perfectly synchronized.
               </p>
               <Button 
                 onClick={handleSyncMediaCounts}

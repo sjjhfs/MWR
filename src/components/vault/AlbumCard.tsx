@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Folder } from 'lucide-react';
+import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -35,7 +35,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
-  const albumMediaCount = album.mediaCount ?? 0;
+  const assetCount = typeof album.mediaCount === 'number' ? album.mediaCount : null;
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/800/1422`;
 
   const handleDelete = () => {
@@ -96,7 +96,7 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
               <div className="flex items-center gap-2 text-white/50 text-[10px] mt-2 uppercase font-bold tracking-widest">
                 <ImageIcon className="w-3 h-3 text-secondary" />
                 <span>
-                  {isLoading ? "Scanning Vault..." : `${albumMediaCount} ${albumMediaCount === 1 ? 'File' : 'Files'}`}
+                  {assetCount !== null ? `${assetCount} ${assetCount === 1 ? 'File' : 'Files'}` : <Loader2 className="w-3 h-3 animate-spin" />}
                 </span>
               </div>
             </div>

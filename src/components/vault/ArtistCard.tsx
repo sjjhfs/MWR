@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Edit2, Trash2, Folder, Hash } from 'lucide-react';
+import { MoreVertical, Edit2, Trash2, Folder, Hash, Loader2 } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -40,7 +40,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
     return collection(db, 'artists', artist.id, 'albums');
   }, [db, artist.id, user]);
 
-  const { data: albums, isLoading } = useCollection(albumsQuery);
+  const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
   const allCovers = useMemo(() => {
     const list = [];
@@ -75,9 +75,8 @@ export function ArtistCard({ artist }: ArtistCardProps) {
     }
   };
 
-  const albumCount = albums ? albums.length : 0;
-  // Use the verified totalMediaCount if available, otherwise show 0
-  const assetCount = artist.totalMediaCount || 0;
+  const albumCount = albums ? albums.length : (isAlbumsLoading ? null : 0);
+  const assetCount = typeof artist.totalMediaCount === 'number' ? artist.totalMediaCount : null;
 
   return (
     <>
@@ -123,11 +122,15 @@ export function ArtistCard({ artist }: ArtistCardProps) {
               <div className="flex items-center gap-4 mt-2">
                 <div className="flex items-center gap-1.5 text-white/50 text-[10px] uppercase font-bold tracking-widest">
                   <Folder className="w-3 h-3 text-primary" />
-                  <span>{isLoading ? '...' : albumCount} Segments</span>
+                  <span>
+                    {albumCount !== null ? `${albumCount} Segments` : <Loader2 className="w-3 h-3 animate-spin" />}
+                  </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-white/50 text-[10px] uppercase font-bold tracking-widest">
                   <Hash className="w-3 h-3 text-secondary" />
-                  <span>{assetCount} Files</span>
+                  <span>
+                    {assetCount !== null ? `${assetCount} Files` : <Loader2 className="w-3 h-3 animate-spin" />}
+                  </span>
                 </div>
               </div>
             </div>

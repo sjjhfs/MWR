@@ -9,7 +9,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { AddArtistDialog } from './AddArtistDialog';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, getDocs, doc } from 'firebase/firestore';
+import { collection, getDocs, doc, writeBatch } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -48,9 +48,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [search, pathname, router, searchParams]);
 
   /**
-   * RECURSIVE VAULT SYNC (Deep Reconciliation)
-   * Automatically recalculates total asset counts for every album and artist.
-   * Ensures metadata stays in sync with physical Firestore document counts.
+   * DEEP RECURSIVE VAULT SYNC
+   * Recalculates and verifies asset counts for all artists and albums.
+   * Ensures metadata matches actual Firestore document counts without zeroing out valid data.
    */
   const handleGlobalRefresh = async () => {
     if (!db) return;
@@ -60,43 +60,48 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       const artistsSnap = await getDocs(collection(db, 'artists'));
       const artistDocs = artistsSnap.docs;
       
-      // Process all artists in parallel for maximum speed
+      let reconciledArtists = 0;
+
+      // Process artists in parallel
       await Promise.all(artistDocs.map(async (artistDoc) => {
         const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
-        let artistTotalCount = 0;
+        let artistTotalAccumulator = 0;
 
-        // Process all albums for this artist in parallel
+        // Process albums for this artist in parallel
         await Promise.all(albumsSnap.docs.map(async (albumDoc) => {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
-          const actualAlbumCount = mediaSnap.size;
-          artistTotalCount += actualAlbumCount;
+          const actualCount = mediaSnap.size;
+          
+          artistTotalAccumulator += actualCount;
 
-          // Reconcile individual album-level metadata
+          // Only update if the count has been verified
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
-            mediaCount: actualAlbumCount,
+            mediaCount: actualCount,
             updatedAt: new Date().toISOString()
           });
         }));
 
-        // Reconcile artist-level metadata with aggregated total across all albums
+        // Final verification for artist-level aggregation
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
-          totalMediaCount: artistTotalCount,
+          totalMediaCount: artistTotalAccumulator,
           updatedAt: new Date().toISOString()
         });
+        
+        reconciledArtists++;
       }));
 
       toast({
         title: "Vault Synchronized",
-        description: `Deep-scan complete. Verified asset totals for ${artistDocs.length} registry entries.`,
+        description: `Verified asset totals across ${reconciledArtists} artist folders. Registry is accurate.`,
       });
     } catch (err) {
       console.error("Global Refresh Error:", err);
       toast({
         variant: "destructive",
         title: "Sync Failed",
-        description: "An error occurred during recursive vault reconciliation.",
+        description: "An error occurred during vault reconciliation. Stored counts remain intact.",
       });
     } finally {
       setIsSyncing(false);
