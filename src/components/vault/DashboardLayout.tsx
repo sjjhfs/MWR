@@ -55,42 +55,42 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     setIsSyncing(true);
     
     try {
-      // 1. Scan all media across the entire vault (collectionGroup)
-      // This looks at every file associated with artists regardless of specific album structure first
+      // 1. Scan EVERY media file in the vault (Collection Group)
+      // This is the "Look at every file" part - ensuring we find orphans or miscounted files.
       const mediaSnap = await getDocs(query(collectionGroup(db, 'media')));
+      const allMedia = mediaSnap.docs.map(d => ({ ...d.data(), id: d.id }));
       
-      // 2. Build map of actual counts
-      const albumCounts: Record<string, number> = {};
-      mediaSnap.docs.forEach(mDoc => {
-        const data = mDoc.data();
-        if (data.albumId) {
-          albumCounts[data.albumId] = (albumCounts[data.albumId] || 0) + 1;
-        }
-      });
-
-      // 3. Iterate through all artists and their albums to sync counts
+      // 2. Get all Artists to map the "Artist Folders"
       const artistsSnap = await getDocs(collection(db, 'artists'));
-      let updatedCount = 0;
+      let totalUpdated = 0;
 
       for (const artistDoc of artistsSnap.docs) {
-        const albumsSnap = await getDocs(collection(db, 'artists', artistDoc.id, 'albums'));
+        const artistId = artistDoc.id;
+        
+        // Find all files that belong to this artist, regardless of album
+        const artistFiles = allMedia.filter((m: any) => m.artistId === artistId);
+        
+        // 3. Get all Albums for this artist to reconcile the "Album Segments"
+        const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
+        
         for (const albumDoc of albumsSnap.docs) {
-          const actualCount = albumCounts[albumDoc.id] || 0;
-          const currentData = albumDoc.data();
+          const albumId = albumDoc.id;
+          const actualCount = artistFiles.filter((m: any) => m.albumId === albumId).length;
           
+          const currentData = albumDoc.data();
           if (currentData.mediaCount !== actualCount) {
-            updateDocumentNonBlocking(doc(db, 'artists', artistDoc.id, 'albums', albumDoc.id), {
+            updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
               mediaCount: actualCount,
               updatedAt: new Date().toISOString()
             });
-            updatedCount++;
+            totalUpdated++;
           }
         }
       }
 
       toast({
-        title: "Vault Refreshed",
-        description: `Checked all artists. Synchronized ${updatedCount} album counts.`,
+        title: "Vault Scan Complete",
+        description: `Analyzed all artist folders. Successfully loaded and synced ${totalUpdated} archive segments.`,
       });
     } catch (err) {
       console.error("Global Refresh Error:", err);
@@ -104,8 +104,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Determine if we are still waiting for the Firebase Auth handshake or if we are being logged out
-  const isSyncingAuth = isAuthenticated === null || isAuthenticated === false || (isAuthenticated === true && (isUserLoading || !user));
+  // Determine if we are still waiting for the Firebase Auth handshake
+  const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && (isUserLoading || !user));
 
   if (isSyncingAuth) {
     return (
