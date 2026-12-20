@@ -48,9 +48,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [search, pathname, router, searchParams]);
 
   /**
-   * RECURSIVE VAULT SYNC
-   * Deep-scans every artist folder, iterates their sub-albums, counts media,
-   * and reconciles all aggregated counts across the system.
+   * RECURSIVE VAULT SYNC (Deep Reconciliation)
+   * Automatically recalculates total asset counts for every album and artist.
+   * Ensures metadata stays in sync with physical Firestore document counts.
    */
   const handleGlobalRefresh = async () => {
     if (!db) return;
@@ -60,26 +60,27 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       const artistsSnap = await getDocs(collection(db, 'artists'));
       const artistDocs = artistsSnap.docs;
       
-      // Use parallel processing for faster reconciliation
+      // Process all artists in parallel for maximum speed
       await Promise.all(artistDocs.map(async (artistDoc) => {
         const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
         let artistTotalCount = 0;
 
+        // Process all albums for this artist in parallel
         await Promise.all(albumsSnap.docs.map(async (albumDoc) => {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
           const actualAlbumCount = mediaSnap.size;
           artistTotalCount += actualAlbumCount;
 
-          // Reconcile album-level metadata
+          // Reconcile individual album-level metadata
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
             mediaCount: actualAlbumCount,
             updatedAt: new Date().toISOString()
           });
         }));
 
-        // Reconcile artist-level metadata with aggregated total
+        // Reconcile artist-level metadata with aggregated total across all albums
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
           totalMediaCount: artistTotalCount,
           updatedAt: new Date().toISOString()
@@ -88,7 +89,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       toast({
         title: "Vault Synchronized",
-        description: `Successfully verified asset integrity for ${artistDocs.length} registry entries.`,
+        description: `Deep-scan complete. Verified asset totals for ${artistDocs.length} registry entries.`,
       });
     } catch (err) {
       console.error("Global Refresh Error:", err);

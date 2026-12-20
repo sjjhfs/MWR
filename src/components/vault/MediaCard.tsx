@@ -34,10 +34,19 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
     if (db && artistId) {
       const mediaRef = doc(db, 'artists', artistId, 'albums', media.albumId, 'media', media.id);
       const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
+      const artistRef = doc(db, 'artists', artistId);
       
       deleteDocumentNonBlocking(mediaRef);
+      
+      // Atomic decrement for album
       updateDocumentNonBlocking(albumRef, {
         mediaCount: increment(-1),
+        updatedAt: new Date().toISOString()
+      });
+
+      // Atomic decrement for artist global total
+      updateDocumentNonBlocking(artistRef, {
+        totalMediaCount: increment(-1),
         updatedAt: new Date().toISOString()
       });
     }

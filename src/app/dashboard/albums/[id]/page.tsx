@@ -131,6 +131,7 @@ export default function AlbumDetailPage() {
         const id = Math.random().toString(36).substr(2, 9);
         const mediaRef = doc(db, 'artists', artistId as string, 'albums', albumId as string, 'media', id);
         const albumRef = doc(db, 'artists', artistId as string, 'albums', albumId as string);
+        const artistRef = doc(db, 'artists', artistId as string);
 
         setDocumentNonBlocking(mediaRef, {
           id,
@@ -145,8 +146,14 @@ export default function AlbumDetailPage() {
           createdAt: new Date().toISOString()
         }, { merge: true });
 
+        // Atomic increments for metadata consistency
         updateDocumentNonBlocking(albumRef, {
           mediaCount: increment(1),
+          updatedAt: new Date().toISOString()
+        });
+
+        updateDocumentNonBlocking(artistRef, {
+          totalMediaCount: increment(1),
           updatedAt: new Date().toISOString()
         });
 

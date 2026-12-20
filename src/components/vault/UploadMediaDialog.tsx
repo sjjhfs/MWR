@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useRef } from 'react';
@@ -6,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFirestore } from '@/firebase';
-import { doc, increment, serverTimestamp } from 'firebase/firestore';
+import { doc, increment } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Upload, X, Loader2, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
@@ -56,7 +55,6 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
           let height = img.height;
 
           // Aggressive Guardian Compression to stay under 1MB Firestore limit
-          // Target max resolution 1600px while maintaining aspect ratio
           const maxDim = 1600;
           if (width > maxDim || height > maxDim) {
             if (width > height) {
@@ -73,11 +71,9 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
           const ctx = canvas.getContext('2d');
           ctx?.drawImage(img, 0, 0, width, height);
 
-          // Iterate quality to ensure result is small enough (roughly 500KB safely)
           let quality = 0.7;
           let dataUrl = canvas.toDataURL('image/jpeg', quality);
           
-          // If still too large, keep reducing quality
           while (dataUrl.length > 800000 && quality > 0.1) {
             quality -= 0.1;
             dataUrl = canvas.toDataURL('image/jpeg', quality);
@@ -123,7 +119,6 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
       if (item.status === 'complete') continue;
 
       try {
-        // 1. Compression
         setFiles(prev => {
           const next = [...prev];
           next[i].status = 'compressing';
@@ -131,7 +126,6 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
         });
         const base64 = await compressImage(item.file);
         
-        // 2. AI Analysis
         setFiles(prev => {
           const next = [...prev];
           next[i].status = 'analyzing';
@@ -142,7 +136,6 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
         const aiResponse = await suggestImageFilename({ imageDataUri: base64 });
         const suggestedName = aiResponse.suggestedFilename || item.file.name;
 
-        // 3. Save to Firestore
         setFiles(prev => {
           const next = [...prev];
           next[i].status = 'uploading';
@@ -153,6 +146,7 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
         const id = Math.random().toString(36).substr(2, 9);
         const mediaRef = doc(db, 'artists', artistId, 'albums', albumId, 'media', id);
         const albumRef = doc(db, 'artists', artistId, 'albums', albumId);
+        const artistRef = doc(db, 'artists', artistId);
 
         setDocumentNonBlocking(mediaRef, {
           id,
@@ -161,14 +155,20 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
           originalFilename: item.file.name,
           filename: suggestedName,
           url: base64,
-          thumbnailUrl: base64, // Local compression handles this
+          thumbnailUrl: base64,
           mediaType: 'image',
           fileSize: base64.length,
           createdAt: new Date().toISOString()
         }, { merge: true });
 
+        // Atomic increments for consistency
         updateDocumentNonBlocking(albumRef, {
           mediaCount: increment(1),
+          updatedAt: new Date().toISOString()
+        });
+
+        updateDocumentNonBlocking(artistRef, {
+          totalMediaCount: increment(1),
           updatedAt: new Date().toISOString()
         });
 
