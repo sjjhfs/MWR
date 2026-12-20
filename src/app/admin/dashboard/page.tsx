@@ -90,11 +90,10 @@ export default function AdminDashboardPage() {
           const mediaSnap = await getDocs(collection(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media'));
           total += mediaSnap.size;
 
-          // Update Album Cover to Full Res
           const albumData = albumDoc.data();
           if (albumData.coverUrl && albumData.coverMediaId) {
-            const coverMediaSnap = await getDocs(query(collection(db, 'artists', artistDoc.id, 'albums', albumDoc.id, 'media'), orderBy('createdAt')));
-            const coverMedia = coverMediaSnap.docs.find(d => d.id === albumData.coverMediaId);
+            const mediaDocs = mediaSnap.docs;
+            const coverMedia = mediaDocs.find(d => d.id === albumData.coverMediaId);
             
             if (coverMedia?.data().url) {
               updateDocumentNonBlocking(doc(db, 'artists', artistDoc.id, 'albums', albumDoc.id), {
@@ -104,7 +103,6 @@ export default function AdminDashboardPage() {
             }
           }
 
-          // Update Media Thumbnails to Full Res (SKIP VIDEOS)
           for (const mediaDoc of mediaSnap.docs) {
             const mData = mediaDoc.data();
             if (mData.mediaType === 'image' && mData.url && mData.thumbnailUrl !== mData.url) {
@@ -145,8 +143,8 @@ export default function AdminDashboardPage() {
     
     try {
       const artistsSnap = await getDocs(collection(db, 'artists'));
-      let totalSteps = artistsSnap.size;
-      let currentStep = 0;
+      let totalArtists = artistsSnap.size;
+      let currentArtistCount = 0;
 
       for (const artistDoc of artistsSnap.docs) {
         const artistId = artistDoc.id;
@@ -155,11 +153,11 @@ export default function AdminDashboardPage() {
 
         for (const albumDoc of albumsSnap.docs) {
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumDoc.id, 'media'));
-          const count = mediaSnap.size;
-          artistTotal += count;
+          const actualCount = mediaSnap.size;
+          artistTotal += actualCount;
 
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumDoc.id), {
-            mediaCount: count,
+            mediaCount: actualCount,
             updatedAt: new Date().toISOString()
           });
         }
@@ -169,13 +167,13 @@ export default function AdminDashboardPage() {
           updatedAt: new Date().toISOString()
         });
 
-        currentStep++;
-        setSyncStatus({ processed: currentStep, total: totalSteps });
+        currentArtistCount++;
+        setSyncStatus({ processed: currentArtistCount, total: totalArtists });
       }
 
       toast({
-        title: "Vault Synced",
-        description: `Successfully reconciled metadata for ${currentStep} artist folders.`,
+        title: "Vault Reconciled",
+        description: `Successfully recalculated asset counts for ${currentArtistCount} artist folders.`,
       });
     } catch (error) {
       console.error("Sync Error:", error);

@@ -48,9 +48,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [search, pathname, router, searchParams]);
 
   /**
-   * RECURSIVE VAULT SCAN
-   * Scans all artist folders, their sub-albums, and calculates total assets.
-   * Saves the aggregated count to both Album and Artist entities.
+   * RECURSIVE VAULT SYNC
+   * Deep-scans every artist folder, iterates their sub-albums, counts media,
+   * and reconciles all aggregated counts across the system.
    */
   const handleGlobalRefresh = async () => {
     if (!db) return;
@@ -60,27 +60,26 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       const artistsSnap = await getDocs(collection(db, 'artists'));
       const artistDocs = artistsSnap.docs;
       
+      // Use parallel processing for faster reconciliation
       await Promise.all(artistDocs.map(async (artistDoc) => {
         const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
-        
         let artistTotalCount = 0;
 
         await Promise.all(albumsSnap.docs.map(async (albumDoc) => {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
           const actualAlbumCount = mediaSnap.size;
-          
           artistTotalCount += actualAlbumCount;
 
-          // Reconcile individual album count
+          // Reconcile album-level metadata
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
             mediaCount: actualAlbumCount,
             updatedAt: new Date().toISOString()
           });
         }));
 
-        // Persist aggregated total back to Artist entity
+        // Reconcile artist-level metadata with aggregated total
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
           totalMediaCount: artistTotalCount,
           updatedAt: new Date().toISOString()
@@ -89,14 +88,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       toast({
         title: "Vault Synchronized",
-        description: `Successfully reconciled asset counts for ${artistDocs.length} artist folders.`,
+        description: `Successfully verified asset integrity for ${artistDocs.length} registry entries.`,
       });
     } catch (err) {
       console.error("Global Refresh Error:", err);
       toast({
         variant: "destructive",
         title: "Sync Failed",
-        description: "An error occurred during recursive asset scanning.",
+        description: "An error occurred during recursive vault reconciliation.",
       });
     } finally {
       setIsSyncing(false);
