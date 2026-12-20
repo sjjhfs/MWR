@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Trash2, Check, Eye, Play } from 'lucide-react';
@@ -60,7 +59,7 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
 
   return (
     <>
-      <div className="group relative break-inside-avoid mb-4 bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300 shadow-lg">
+      <div className="group relative bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300 shadow-lg h-fit">
         <div className="w-full relative cursor-pointer" onClick={() => onView(index)}>
           <img 
             src={displayUrl}

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useCallback, useRef } from 'react';
@@ -296,9 +295,9 @@ export default function AlbumDetailPage() {
         </header>
 
         {isMediaLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="aspect-video bg-white/5 rounded-2xl animate-pulse" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="aspect-[3/4] bg-white/5 rounded-2xl animate-pulse" />
             ))}
           </div>
         ) : !media || media.length === 0 ? (
@@ -317,7 +316,7 @@ export default function AlbumDetailPage() {
             </div>
           </div>
         ) : (
-          <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-6 space-y-6">
+          <div dir="rtl" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {media.map((item, index) => (
               <MediaCard 
                 key={item.id}
