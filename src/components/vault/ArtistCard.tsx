@@ -1,8 +1,9 @@
+
 "use client";
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Edit2, Trash2, Folder } from 'lucide-react';
+import { MoreVertical, Edit2, Trash2, Folder, Hash } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -35,7 +36,6 @@ export function ArtistCard({ artist }: ArtistCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [currentThumbIndex, setCurrentThumbIndex] = useState(0);
   
-  // Fetch albums for this specific artist to get thumbnails
   const albumsQuery = useMemoFirebase(() => {
     if (!db || !artist.id || !user) return null;
     return collection(db, 'artists', artist.id, 'albums');
@@ -43,64 +43,41 @@ export function ArtistCard({ artist }: ArtistCardProps) {
 
   const { data: albums, isLoading } = useCollection(albumsQuery);
 
-  // Extract valid cover URLs from albums
-  const albumCovers = useMemo(() => {
-    if (!albums) return [];
-    return albums
-      .map(a => a.coverUrl)
-      .filter(url => !!url);
-  }, [albums]);
-
-  // Combine artist's own cover with album covers
   const allCovers = useMemo(() => {
     const list = [];
-    if (artist.artistCoverImageUrl) {
-      list.push(artist.artistCoverImageUrl);
+    if (artist.coverImageUrl) list.push(artist.coverImageUrl);
+    if (albums) {
+      albums.forEach(a => { if(a.coverUrl) list.push(a.coverUrl); });
     }
-    
-    // Add album covers
-    list.push(...albumCovers);
-    
-    // Fallback if absolutely nothing is found
-    if (list.length === 0) {
-      list.push(`https://picsum.photos/seed/${artist.id}/1200/800`);
-    }
+    if (list.length === 0) list.push(`https://picsum.photos/seed/${artist.id}/1200/800`);
     return list;
-  }, [artist.artistCoverImageUrl, albumCovers, artist.id]);
+  }, [artist.coverImageUrl, albums, artist.id]);
 
-  // Rotation effect: cycles through artist cover and album covers
   useEffect(() => {
     if (allCovers.length <= 1) return;
-
     const interval = setInterval(() => {
       setCurrentThumbIndex((prev) => (prev + 1) % allCovers.length);
-    }, 3500); // Cross-fade every 3.5 seconds
-
+    }, 3500);
     return () => clearInterval(interval);
   }, [allCovers]);
 
   const handleEdit = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const name = prompt("Edit artist name:", artist.name);
+    const name = prompt("Rename artist registry:", artist.name);
     if (name && db) {
-      const artistRef = doc(db, 'artists', artist.id);
-      updateDocumentNonBlocking(artistRef, { name, updatedAt: new Date().toISOString() });
+      updateDocumentNonBlocking(doc(db, 'artists', artist.id), { name, updatedAt: new Date().toISOString() });
     }
   };
 
-  const handleDelete = (e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
+  const handleDelete = () => {
     if (db) {
-      const artistRef = doc(db, 'artists', artist.id);
-      deleteDocumentNonBlocking(artistRef);
+      deleteDocumentNonBlocking(doc(db, 'artists', artist.id));
     }
   };
 
   const albumCount = albums ? albums.length : 0;
+  const assetCount = artist.totalMediaCount || 0;
 
   return (
     <>
@@ -128,24 +105,13 @@ export function ArtistCard({ artist }: ArtistCardProps) {
             <div className="absolute top-4 right-4 z-10">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                  <button 
-                    className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white hover:bg-primary transition-colors border border-white/10"
-                  >
+                  <button className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white hover:bg-primary border border-white/10">
                     <MoreVertical className="w-4 h-4" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">
-                  <DropdownMenuItem onClick={handleEdit} className="gap-2 focus:bg-primary/20">
-                    <Edit2 className="w-4 h-4" />
-                    Edit Name
-                  </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }}
-                    className="gap-2 focus:bg-destructive/20 text-destructive"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    Delete Artist
-                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleEdit}>Rename Registry</DropdownMenuItem>
+                  <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }} className="text-destructive">Delete Folder</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -154,9 +120,15 @@ export function ArtistCard({ artist }: ArtistCardProps) {
               <h3 className="text-2xl font-headline font-bold text-white truncate group-hover:text-primary transition-colors tracking-tight">
                 {artist.name}
               </h3>
-              <div className="flex items-center gap-2 text-white/50 text-[10px] mt-2 uppercase font-bold tracking-widest">
-                <Folder className="w-3 h-3 text-primary" />
-                <span>{isLoading ? 'Scanning Vault...' : `${albumCount} ${albumCount === 1 ? 'Album' : 'Albums'}`}</span>
+              <div className="flex items-center gap-4 mt-2">
+                <div className="flex items-center gap-1.5 text-white/50 text-[10px] uppercase font-bold tracking-widest">
+                  <Folder className="w-3 h-3 text-primary" />
+                  <span>{isLoading ? '...' : albumCount} Segments</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-white/50 text-[10px] uppercase font-bold tracking-widest">
+                  <Hash className="w-3 h-3 text-secondary" />
+                  <span>{assetCount} Files</span>
+                </div>
               </div>
             </div>
           </div>
@@ -164,21 +136,14 @@ export function ArtistCard({ artist }: ArtistCardProps) {
       </Link>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="bg-mwr-card border-white/10" onClick={(e) => e.stopPropagation()}>
+        <AlertDialogContent className="bg-mwr-card border-white/10">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this artist?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. All albums and media for <b>{artist.name}</b> will be permanently removed from the vault.
-            </AlertDialogDescription>
+            <AlertDialogTitle>Delete Artist Registry?</AlertDialogTitle>
+            <AlertDialogDescription>All assets and albums for <b>{artist.name}</b> will be wiped from the vault.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white/5 border-white/10 hover:bg-white/10 text-white">Cancel</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={handleDelete}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-            >
-              Delete Artist
-            </AlertDialogAction>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

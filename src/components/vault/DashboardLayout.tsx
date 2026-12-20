@@ -28,14 +28,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // Handle redirects when auth state changes
   useEffect(() => {
     if (isAuthenticated === false) {
       router.replace('/');
     }
   }, [isAuthenticated, router]);
 
-  // Handle search debouncing
   useEffect(() => {
     const handler = setTimeout(() => {
       const params = new URLSearchParams(searchParams);
@@ -50,55 +48,69 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(handler);
   }, [search, pathname, router, searchParams]);
 
+  /**
+   * RECURSIVE VAULT SCAN
+   * Scans all artist folders, their sub-albums, and calculates total assets.
+   * Saves the aggregated count to the Artist entity in the background.
+   */
   const handleGlobalRefresh = async () => {
     if (!db) return;
     setIsSyncing(true);
     
     try {
-      // 1. Get all Artists
       const artistsSnap = await getDocs(collection(db, 'artists'));
       const artistDocs = artistsSnap.docs;
       let totalUpdated = 0;
 
-      // 2. Parallel scan of all artists and their respective albums
       await Promise.all(artistDocs.map(async (artistDoc) => {
         const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
         
-        // 3. For each album, count the media files and update metadata
+        let artistTotalCount = 0;
+
         await Promise.all(albumsSnap.docs.map(async (albumDoc) => {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
-          const actualCount = mediaSnap.size;
+          const actualAlbumCount = mediaSnap.size;
           
-          const currentData = albumDoc.data();
-          if (currentData.mediaCount !== actualCount) {
+          artistTotalCount += actualAlbumCount;
+
+          const albumData = albumDoc.data();
+          if (albumData.mediaCount !== actualAlbumCount) {
             updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
-              mediaCount: actualCount,
+              mediaCount: actualAlbumCount,
               updatedAt: new Date().toISOString()
             });
             totalUpdated++;
           }
         }));
+
+        // Persist aggregated total back to Artist entity
+        const artistData = artistDoc.data();
+        if (artistData.totalMediaCount !== artistTotalCount) {
+          updateDocumentNonBlocking(doc(db, 'artists', artistId), {
+            totalMediaCount: artistTotalCount,
+            updatedAt: new Date().toISOString()
+          });
+        }
       }));
 
       toast({
-        title: "Vault Scan Complete",
-        description: `Successfully synchronized and loaded ${totalUpdated} archive segments.`,
+        title: "Vault Synchronized",
+        description: `Successfully reconciled asset counts for ${artistDocs.length} artist folders.`,
       });
     } catch (err) {
       console.error("Global Refresh Error:", err);
       toast({
         variant: "destructive",
-        title: "Refresh Failed",
-        description: "An error occurred while scanning the vault assets. Check console for details.",
+        title: "Sync Failed",
+        description: "An error occurred during recursive asset scanning.",
       });
     } finally {
       setIsSyncing(false);
     }
   };
 
-  // Determine if we are still waiting for the Firebase Auth handshake
   const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && (isUserLoading || !user));
 
   if (isSyncingAuth) {
@@ -111,7 +123,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest animate-pulse">Syncing Vault Session</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest animate-pulse">Establishing Secure Session</p>
         </div>
       </div>
     );
@@ -130,7 +142,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <Input 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search assets..." 
+                  placeholder="Scan registry..." 
                   className="pl-10 bg-muted/50 border-border focus:bg-muted transition-all h-9 md:h-10 text-sm"
                 />
               </div>
@@ -142,7 +154,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 size="icon"
                 onClick={handleGlobalRefresh}
                 disabled={isSyncing}
-                title="Refresh Vault & Sync Assets"
+                title="Deep Scan & Reconcile Vault"
                 className="w-10 h-10 rounded-full hover:bg-muted"
               >
                 <RefreshCw className={cn("w-4 h-4 text-muted-foreground", isSyncing && "animate-spin")} />

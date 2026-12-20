@@ -20,6 +20,10 @@
           "description": "URL to the image used as the artist's cover. This is often derived from one of their album covers.",
           "format": "uri"
         },
+        "totalMediaCount": {
+          "type": "number",
+          "description": "Aggregated total of all media files across all albums for this artist."
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp when the artist record was created.",
@@ -58,6 +62,10 @@
           "type": "string",
           "description": "URL to the image used as the album's cover.",
           "format": "uri"
+        },
+        "coverMediaId": {
+          "type": "string",
+          "description": "Reference to the specific Media ID used as the cover."
         },
         "mediaCount": {
           "type": "number",
@@ -109,7 +117,7 @@
         },
         "url": {
           "type": "string",
-          "description": "URL to the full-resolution media file.",
+          "description": "URL to the full-resolution media file (Base64).",
           "format": "uri"
         },
         "thumbnailUrl": {
