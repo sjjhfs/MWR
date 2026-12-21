@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -10,7 +11,6 @@ import {
   Plus, 
   ArrowLeft, 
   Loader2, 
-  SearchX, 
   LayoutGrid, 
   Images, 
   Clock,
@@ -18,7 +18,6 @@ import {
   SortAsc,
   CheckCircle2,
   Calendar,
-  ChevronRight
 } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -31,12 +30,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { MasonryGallery } from '@/components/vault/MasonryGallery';
 import { Badge } from '@/components/ui/badge';
 
@@ -55,7 +49,7 @@ export default function ArtistDetailPage() {
   
   const searchQuery = searchParams.get('q')?.toLowerCase() || '';
 
-  // 1. Artist Metadata
+  // 1. Real-time Artist Metadata
   const artistRef = useMemoFirebase(() => {
     if (!db || !id || !user) return null;
     return doc(db, 'artists', id as string);
@@ -63,7 +57,7 @@ export default function ArtistDetailPage() {
 
   const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
 
-  // 2. Album Collection (for Album View)
+  // 2. Real-time Album Collection
   const albumsQuery = useMemoFirebase(() => {
     if (!db || !id || isAuthLoading || !user?.uid) return null;
     return query(collection(db, 'artists', id as string, 'albums'), orderBy('createdAt', 'desc'));
@@ -71,7 +65,7 @@ export default function ArtistDetailPage() {
 
   const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
 
-  // 3. Unified Gallery Query (for Gallery View)
+  // 3. Real-time Unified Gallery Query (collectionGroup for high-speed streaming)
   const unifiedGalleryQuery = useMemoFirebase(() => {
     if (!db || !id || isAuthLoading || !user?.uid || viewMode !== 'gallery') return null;
     return query(
@@ -83,7 +77,7 @@ export default function ArtistDetailPage() {
 
   const { data: allMedia, isLoading: isGalleryLoading } = useCollection(unifiedGalleryQuery);
 
-  // Sorting logic for albums
+  // Sorting logic for real-time albums
   const sortedAlbums = useMemo(() => {
     if (!albums) return [];
     let result = [...albums].filter(album => 
@@ -97,7 +91,7 @@ export default function ArtistDetailPage() {
     return result;
   }, [albums, sortMode, searchQuery]);
 
-  // Group media by album for the Gallery View
+  // Group media by album for the Unified Masonry Gallery View
   const groupedMedia = useMemo(() => {
     if (!allMedia) return {};
     return allMedia.reduce((acc: any, item: any) => {
@@ -128,7 +122,7 @@ export default function ArtistDetailPage() {
   if (!artist) {
     return (
       <DashboardLayout>
-        <div className="p-12 text-center text-white/40">Archive folder not found.</div>
+        <div className="p-12 text-center text-white/40 uppercase tracking-widest font-bold">Archive registry not found.</div>
       </DashboardLayout>
     );
   }
@@ -154,7 +148,7 @@ export default function ArtistDetailPage() {
                 <h1 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tight">{artist.name}</h1>
                 <div className="flex items-center gap-3 mt-1">
                   <p className="text-muted-foreground text-[10px] uppercase tracking-widest font-bold">
-                    {isAlbumsLoading ? "Calculating Vault..." : `${albums?.length || 0} Album Segments`}
+                    {isAlbumsLoading ? "Calculating Segments..." : `${albums?.length || 0} Album Segments`}
                   </p>
                   <span className="text-white/10">•</span>
                   <p className="text-primary text-[10px] uppercase tracking-widest font-bold flex items-center gap-1.5">
@@ -207,7 +201,7 @@ export default function ArtistDetailPage() {
               </div>
 
               <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
-                <Button className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-6 rounded-xl">
+                <Button className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-6 rounded-xl shadow-lg shadow-secondary/10">
                   <Plus className="w-4 h-4 mr-2" />
                   New Album
                 </Button>
@@ -219,8 +213,8 @@ export default function ArtistDetailPage() {
             isAlbumsLoading ? (
               <div className="flex justify-center p-12"><Loader2 className="w-6 h-6 text-primary animate-spin" /></div>
             ) : sortedAlbums.length === 0 ? (
-              <div className="h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl text-center">
-                <p className="text-muted-foreground">No segments found.</p>
+              <div className="h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl text-center p-12">
+                <p className="text-muted-foreground uppercase tracking-widest font-bold text-xs opacity-50">No segments found in this registry.</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -233,21 +227,21 @@ export default function ArtistDetailPage() {
             <div className="space-y-12">
               <div className="flex items-center justify-between border-b border-white/5 pb-4">
                 <div className="flex items-center gap-4">
-                  <h3 className="text-xl font-bold text-white uppercase tracking-tighter">Unified Gallery</h3>
+                  <h3 className="text-xl font-bold text-white uppercase tracking-tighter">Unified Archive Gallery</h3>
                   {isGalleryLoading ? (
                     <div className="flex items-center gap-2 text-primary text-[10px] font-bold uppercase animate-pulse">
                       <Loader2 className="w-3 h-3 animate-spin" /> Streaming {currentCount} / {targetCount}
                     </div>
                   ) : isFullyLoaded ? (
                     <div className="flex items-center gap-2 text-green-500 text-[10px] font-bold uppercase">
-                      <CheckCircle2 className="w-3 h-3" /> Archive Verified ({currentCount})
+                      <CheckCircle2 className="w-3 h-3" /> Vault Verified ({currentCount})
                     </div>
                   ) : null}
                 </div>
               </div>
 
               {albums && albums.length > 0 ? (
-                <div className="space-y-16">
+                <div className="space-y-20">
                   {albums.map((album) => {
                     const albumMedia = groupedMedia[album.id];
                     if (!albumMedia || albumMedia.length === 0) return null;
@@ -257,7 +251,7 @@ export default function ArtistDetailPage() {
                         <div className="flex items-center gap-4 border-l-4 border-primary pl-4 py-1">
                           <div>
                             <div className="flex items-center gap-2 mb-1">
-                              <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-widest text-primary border-primary/20">Segment</Badge>
+                              <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-widest text-primary border-primary/20 bg-primary/5">Segment</Badge>
                               <span className="text-[10px] text-white/20 uppercase font-bold tracking-widest flex items-center gap-1">
                                 <Calendar className="w-3 h-3" />
                                 {new Date(album.createdAt).toLocaleDateString()}
@@ -285,11 +279,11 @@ export default function ArtistDetailPage() {
                   })}
                 </div>
               ) : isGalleryLoading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                  {[...Array(8)].map((_, i) => <div key={i} className="aspect-[3/4] bg-white/5 rounded-xl animate-pulse" />)}
+                <div className="flex gap-6">
+                  {[...Array(4)].map((_, i) => <div key={i} className="flex-1 aspect-[3/4] bg-white/5 rounded-xl animate-pulse" />)}
                 </div>
               ) : (
-                <div className="p-12 text-center text-white/20 uppercase tracking-widest font-bold">Registry Empty</div>
+                <div className="p-20 text-center text-white/10 uppercase tracking-[0.5em] font-bold text-sm">Registry Registry Empty</div>
               )}
             </div>
           )}

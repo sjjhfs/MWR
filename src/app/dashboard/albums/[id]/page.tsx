@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaViewer } from '@/components/vault/MediaViewer';
@@ -17,7 +18,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc, collection, query, orderBy, increment } from 'firebase/firestore';
+import { doc, collection, query, orderBy, increment, serverTimestamp } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -142,6 +143,7 @@ export default function AlbumDetailPage() {
           createdAt: new Date().toISOString()
         }, { merge: true });
 
+        // Atomic real-time synchronization of asset totals across vault hierarchy
         updateDocumentNonBlocking(albumDocRef, {
           mediaCount: increment(1),
           updatedAt: new Date().toISOString()
@@ -166,7 +168,7 @@ export default function AlbumDetailPage() {
       setUploadState(prev => ({ ...prev, isUploading: false }));
       toast({
         title: "Archive Complete",
-        description: `Successfully optimized and saved ${fileList.length} assets.`
+        description: `Successfully optimized and synchronized ${fileList.length} assets.`
       });
     }, 1000);
   };

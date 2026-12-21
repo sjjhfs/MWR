@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Trash2, Check, Eye, Play } from 'lucide-react';
@@ -36,7 +37,7 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
       const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
       const artistRef = doc(db, 'artists', artistId);
       
-      // Perform atomic decrement to maintain synchronized real-time totals
+      // Perform atomic decrement to maintain synchronized real-time totals without refreshes
       deleteDocumentNonBlocking(mediaRef);
       
       updateDocumentNonBlocking(albumRef, {
@@ -125,7 +126,7 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-white/5 border-white/10 text-white">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90 text-white">Delete</AlertDialogAction>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90 text-white">Delete Asset</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
