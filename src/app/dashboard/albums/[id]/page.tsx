@@ -3,8 +3,8 @@
 import { useState, useCallback, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/vault/DashboardLayout';
-import { MediaCard } from '@/components/vault/MediaCard';
 import { MediaViewer } from '@/components/vault/MediaViewer';
+import { MasonryGallery } from '@/components/vault/MasonryGallery';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { 
@@ -142,7 +142,6 @@ export default function AlbumDetailPage() {
           createdAt: new Date().toISOString()
         }, { merge: true });
 
-        // Atomic real-time synchronization of asset totals across vault hierarchy
         updateDocumentNonBlocking(albumDocRef, {
           mediaCount: increment(1),
           updatedAt: new Date().toISOString()
@@ -316,18 +315,14 @@ export default function AlbumDetailPage() {
             </div>
           </div>
         ) : (
-          <div dir="rtl" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {media.map((item, index) => (
-              <MediaCard 
-                key={item.id}
-                media={item}
-                artistId={artistId as string}
-                index={index}
-                isCover={album.coverMediaId === item.id}
-                onView={(idx) => setViewerIndex(idx)}
-              />
-            ))}
-          </div>
+          <MasonryGallery 
+            media={media} 
+            artistId={artistId as string} 
+            onView={(id) => {
+              const idx = media.findIndex(m => m.id === id);
+              if (idx !== -1) setViewerIndex(idx);
+            }} 
+          />
         )}
 
         {media && (
