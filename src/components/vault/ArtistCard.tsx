@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from 'next/image';
@@ -78,8 +77,9 @@ export function ArtistCard({ artist }: ArtistCardProps) {
 
   const albumCount = albums ? albums.length : (isAlbumsLoading ? null : 0);
   
-  // VERIFIED: Retrieve the actual file count from the system rather than defaulting to 0.
-  // We check for 'undefined' to distinguish between a missing value (still calculating) and a real 0.
+  // Real-time synchronization logic:
+  // If the field is undefined, it's either genuinely missing or in a first-load sync.
+  // We prioritize the current database value and avoid showing '0' as a temporary placeholder.
   const assetCount = (artist.totalMediaCount !== undefined && artist.totalMediaCount !== null) 
     ? Number(artist.totalMediaCount) 
     : null;

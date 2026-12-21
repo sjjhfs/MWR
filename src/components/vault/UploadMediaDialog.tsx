@@ -10,7 +10,6 @@ import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/no
 import { Upload, X, Loader2, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
 import { suggestImageFilename } from '@/ai/flows/suggest-image-filename-flow';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
 interface UploadMediaDialogProps {
   artistId: string;
@@ -54,7 +53,6 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
           let width = img.width;
           let height = img.height;
 
-          // Aggressive Guardian Compression to stay under 1MB Firestore limit
           const maxDim = 1600;
           if (width > maxDim || height > maxDim) {
             if (width > height) {
@@ -161,7 +159,7 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
           createdAt: new Date().toISOString()
         }, { merge: true });
 
-        // Atomic increments for consistency
+        // Atomic real-time synchronization of asset totals across vault hierarchy
         updateDocumentNonBlocking(albumRef, {
           mediaCount: increment(1),
           updatedAt: new Date().toISOString()
@@ -247,19 +245,8 @@ export function UploadMediaDialog({ artistId, albumId, albumName, children }: Up
                         {item.status === 'uploading' && <span className="text-[10px] text-primary uppercase font-bold flex items-center gap-1"><Loader2 className="w-2.5 h-2.5 animate-spin" /> Writing</span>}
                         {item.status === 'complete' && <span className="text-[10px] text-green-500 uppercase font-bold flex items-center gap-1"><CheckCircle2 className="w-2.5 h-2.5" /> Archived</span>}
                         {item.status === 'error' && <span className="text-[10px] text-destructive uppercase font-bold flex items-center gap-1"><AlertCircle className="w-2.5 h-2.5" /> Failed</span>}
-                        
-                        {item.suggestedName && (
-                          <Badge variant="secondary" className="h-4 text-[9px] bg-secondary/10 text-secondary border-none lowercase font-mono">
-                            {item.suggestedName}
-                          </Badge>
-                        )}
                       </div>
                     </div>
-                    {!isProcessing && item.status !== 'complete' && (
-                      <Button variant="ghost" size="icon" onClick={() => removeFile(idx)} className="text-white/20 hover:text-destructive">
-                        <X className="w-4 h-4" />
-                      </Button>
-                    )}
                   </div>
                 ))}
               </div>

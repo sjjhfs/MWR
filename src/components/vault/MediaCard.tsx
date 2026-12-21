@@ -36,15 +36,14 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
       const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
       const artistRef = doc(db, 'artists', artistId);
       
+      // Perform atomic decrement to maintain synchronized real-time totals
       deleteDocumentNonBlocking(mediaRef);
       
-      // Atomic decrement for album
       updateDocumentNonBlocking(albumRef, {
         mediaCount: increment(-1),
         updatedAt: new Date().toISOString()
       });
 
-      // Atomic decrement for artist global total
       updateDocumentNonBlocking(artistRef, {
         totalMediaCount: increment(-1),
         updatedAt: new Date().toISOString()

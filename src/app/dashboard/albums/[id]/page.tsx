@@ -46,7 +46,6 @@ export default function AlbumDetailPage() {
     current: 0
   });
 
-  // 1. Fetch Album Metadata
   const albumRef = useMemoFirebase(() => {
     if (!db || !artistId || !albumId || !user) return null;
     return doc(db, 'artists', artistId as string, 'albums', albumId as string);
@@ -54,7 +53,6 @@ export default function AlbumDetailPage() {
 
   const { data: album, isLoading: isAlbumLoading } = useDoc(albumRef);
 
-  // 2. Fetch Media Items
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !artistId || !albumId || !user) return null;
     return query(
@@ -65,7 +63,6 @@ export default function AlbumDetailPage() {
 
   const { data: media, isLoading: isMediaLoading } = useCollection(mediaQuery);
 
-  // 3. Image Compression Logic
   const compressImage = async (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -110,7 +107,6 @@ export default function AlbumDetailPage() {
     });
   };
 
-  // 4. Handle Direct Upload
   const handleUpload = async (files: FileList) => {
     if (!db || !artistId || !albumId) return;
 
@@ -130,8 +126,8 @@ export default function AlbumDetailPage() {
         const base64 = await compressImage(file);
         const id = Math.random().toString(36).substr(2, 9);
         const mediaRef = doc(db, 'artists', artistId as string, 'albums', albumId as string, 'media', id);
-        const albumRef = doc(db, 'artists', artistId as string, 'albums', albumId as string);
-        const artistRef = doc(db, 'artists', artistId as string);
+        const albumDocRef = doc(db, 'artists', artistId as string, 'albums', albumId as string);
+        const artistDocRef = doc(db, 'artists', artistId as string);
 
         setDocumentNonBlocking(mediaRef, {
           id,
@@ -146,13 +142,13 @@ export default function AlbumDetailPage() {
           createdAt: new Date().toISOString()
         }, { merge: true });
 
-        // Atomic increments for metadata consistency
-        updateDocumentNonBlocking(albumRef, {
+        // Atomic real-time synchronization of asset totals across vault hierarchy
+        updateDocumentNonBlocking(albumDocRef, {
           mediaCount: increment(1),
           updatedAt: new Date().toISOString()
         });
 
-        updateDocumentNonBlocking(artistRef, {
+        updateDocumentNonBlocking(artistDocRef, {
           totalMediaCount: increment(1),
           updatedAt: new Date().toISOString()
         });
@@ -176,7 +172,6 @@ export default function AlbumDetailPage() {
     }, 1000);
   };
 
-  // 5. Drag Events
   const onDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -235,7 +230,6 @@ export default function AlbumDetailPage() {
           onChange={(e) => e.target.files && handleUpload(e.target.files)}
         />
 
-        {/* Progress Notification */}
         {uploadState.isUploading && (
           <div className="fixed bottom-8 right-8 z-[100] w-full max-w-sm px-4 md:px-0 animate-in slide-in-from-bottom-4 fade-in duration-300">
             <div className="bg-mwr-card border border-primary/20 rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
@@ -254,7 +248,6 @@ export default function AlbumDetailPage() {
           </div>
         )}
 
-        {/* Drag Overlay */}
         {isDragging && (
           <div className="fixed inset-0 z-[60] bg-primary/10 backdrop-blur-sm border-4 border-dashed border-primary/50 m-4 rounded-3xl pointer-events-none flex flex-col items-center justify-center animate-in fade-in duration-200">
             <div className="bg-mwr-dark p-8 rounded-full border border-primary/20 shadow-2xl scale-110">

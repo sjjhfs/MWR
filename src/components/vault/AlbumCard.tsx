@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from 'next/image';
@@ -36,8 +35,9 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
-  // VERIFIED: Retain previous valid count until new count is calculated.
-  // We distinguish between 0 and undefined to avoid placeholder flicker.
+  // Real-time synchronization logic:
+  // We prioritize the persistent 'mediaCount' which is kept in sync via atomic operations.
+  // We avoid the 0-flicker by checking specifically for undefined/null states.
   const assetCount = (album.mediaCount !== undefined && album.mediaCount !== null) 
     ? Number(album.mediaCount) 
     : null;

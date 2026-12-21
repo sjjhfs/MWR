@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -28,7 +27,7 @@ export function AddAlbumDialog({ artistId, artistName, children }: AddAlbumDialo
         id,
         artistId,
         name: name.trim(),
-        mediaCount: 0, // Initialize with 0 to ensure persistent counting works from start
+        mediaCount: 0, // Initialize count to ensure real-time incrementing works immediately
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }, { merge: true });

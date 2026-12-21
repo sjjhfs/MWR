@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -6,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFirestore } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface AddArtistDialogProps {
@@ -25,6 +24,7 @@ export function AddArtistDialog({ children }: AddArtistDialogProps) {
       setDocumentNonBlocking(artistRef, {
         id,
         name: name.trim(),
+        totalMediaCount: 0, // Initialize count to ensure real-time incrementing works immediately
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }, { merge: true });
