@@ -49,9 +49,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [search, pathname, router, searchParams]);
 
   /**
-   * DEEP RECURSIVE VAULT SYNC (VERIFIED)
-   * Force a complete asset recount for every album within every artist folder.
-   * Retains existing counts until new counts are verified to prevent zero-flicker.
+   * VERIFIED DEEP RECURSIVE VAULT SYNC
+   * Recalculates asset totals by physically scanning every subfolder.
+   * Retains existing valid counts until verification is successful.
    */
   const handleGlobalRefresh = async () => {
     if (!db) return;
@@ -60,32 +60,30 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     try {
       const artistsSnap = await getDocs(collection(db, 'artists'));
       const artistDocs = artistsSnap.docs;
-      
       let reconciledArtists = 0;
 
-      // Process artists in parallel for efficiency
+      // Use parallelized processing to backfill and synchronize all counts
       await Promise.all(artistDocs.map(async (artistDoc) => {
         const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
         let artistTotalAccumulator = 0;
 
-        // Process albums for this artist
         await Promise.all(albumsSnap.docs.map(async (albumDoc) => {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
           
-          // Verify actual document count in subfolder
+          // Verified physical count
           const verifiedAlbumCount = mediaSnap.size;
           artistTotalAccumulator += verifiedAlbumCount;
 
-          // Only perform the write once the count is physically verified
+          // Push verified count to storage
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
             mediaCount: verifiedAlbumCount,
             updatedAt: new Date().toISOString()
           });
         }));
 
-        // Final aggregated update for the artist directory
+        // Final artist-level aggregation
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
           totalMediaCount: artistTotalAccumulator,
           updatedAt: new Date().toISOString()
@@ -96,14 +94,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       toast({
         title: "Vault Synchronized",
-        description: `Verified asset totals across ${reconciledArtists} artist directories. No files were missing.`,
+        description: `Verified and backfilled totals across ${reconciledArtists} artist folders.`,
       });
     } catch (err) {
       console.error("Global Refresh Error:", err);
       toast({
         variant: "destructive",
-        title: "Sync Interrupted",
-        description: "An error occurred during vault recount. Existing valid counts were preserved.",
+        title: "Sync Error",
+        description: "Recount interrupted. Valid existing metadata preserved.",
       });
     } finally {
       setIsSyncing(false);
@@ -122,7 +120,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest animate-pulse">Establishing Secure Session</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest animate-pulse">Initializing Secure Environment</p>
         </div>
       </div>
     );
@@ -141,7 +139,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <Input 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Scan registry..." 
+                  placeholder="Scan archive registry..." 
                   className="pl-10 bg-muted/50 border-border focus:bg-muted transition-all h-9 md:h-10 text-sm"
                 />
               </div>
@@ -153,7 +151,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 size="icon"
                 onClick={handleGlobalRefresh}
                 disabled={isSyncing}
-                title="Force Complete Asset Recount"
+                title="Synchronize & Reconcile All Asset Counts"
                 className="w-10 h-10 rounded-full hover:bg-muted"
               >
                 <RefreshCw className={cn("w-4 h-4 text-muted-foreground", isSyncing && "animate-spin")} />
@@ -174,7 +172,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 className="border-border hover:bg-muted h-9 md:h-10 px-3 md:px-4 gap-2"
               >
                 <Lock className="w-4 h-4" />
-                <span className="hidden sm:inline">Lock</span>
+                <span className="hidden sm:inline">Lock Vault</span>
               </Button>
             </div>
           </header>

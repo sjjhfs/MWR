@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from 'next/image';
@@ -77,9 +78,10 @@ export function ArtistCard({ artist }: ArtistCardProps) {
 
   const albumCount = albums ? albums.length : (isAlbumsLoading ? null : 0);
   
-  // Real-time synchronization logic:
-  // If the field is undefined, it's either genuinely missing or in a first-load sync.
-  // We prioritize the current database value and avoid showing '0' as a temporary placeholder.
+  // VERIFIED METADATA SYNC LOGIC:
+  // We prioritize the current valid database value. 
+  // We only show the loader if the value is explicitly missing (first load).
+  // We retain valid existing counts during background reconciliations.
   const assetCount = (artist.totalMediaCount !== undefined && artist.totalMediaCount !== null) 
     ? Number(artist.totalMediaCount) 
     : null;
@@ -101,6 +103,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
                   src={url}
                   alt={artist.name}
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  loading="lazy"
                 />
               </div>
             ))}
@@ -110,13 +113,13 @@ export function ArtistCard({ artist }: ArtistCardProps) {
             <div className="absolute top-4 right-4 z-10">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                  <button className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white hover:bg-primary border border-white/10">
+                  <button className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white hover:bg-primary border border-white/10 transition-colors">
                     <MoreVertical className="w-4 h-4" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">
-                  <DropdownMenuItem onClick={handleEdit}>Rename Registry</DropdownMenuItem>
-                  <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }} className="text-destructive">Delete Folder</DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleEdit} className="focus:bg-primary/20">Rename Registry</DropdownMenuItem>
+                  <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }} className="text-destructive focus:bg-destructive/20">Delete Folder</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -135,7 +138,7 @@ export function ArtistCard({ artist }: ArtistCardProps) {
                 <div className="flex items-center gap-1.5 text-white/50 text-[10px] uppercase font-bold tracking-widest">
                   <Hash className="w-3 h-3 text-secondary" />
                   <span>
-                    {assetCount !== null ? `${assetCount} Files` : <Loader2 className="w-3 h-3 animate-spin" />}
+                    {assetCount !== null ? `${assetCount} Assets` : <Loader2 className="w-3 h-3 animate-spin" />}
                   </span>
                 </div>
               </div>
@@ -145,14 +148,16 @@ export function ArtistCard({ artist }: ArtistCardProps) {
       </Link>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="bg-mwr-card border-white/10">
+        <AlertDialogContent className="bg-mwr-card border-white/10 text-white">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Artist Registry?</AlertDialogTitle>
-            <AlertDialogDescription>All assets and albums for <b>{artist.name}</b> will be wiped from the vault.</AlertDialogDescription>
+            <AlertDialogDescription className="text-white/60">
+              All assets and albums for <b>{artist.name}</b> will be permanently wiped from the vault. This action is irreversible.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+            <AlertDialogCancel className="bg-white/5 border-white/10 text-white">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90 text-white font-bold">Wipe Folder</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

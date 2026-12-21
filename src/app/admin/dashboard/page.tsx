@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, query, orderBy, getDocs } from 'firebase/firestore';
 import { setDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { Key, Plus, Trash2, Clock, ShieldCheck, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { Key, Plus, Trash2, Clock, ShieldCheck, Loader2, RefreshCw, Sparkles, CheckCircle2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { cn } from '@/lib/utils';
@@ -22,11 +22,11 @@ export default function AdminDashboardPage() {
   const { toast } = useToast();
   
   const [newPassCode, setNewPassCode] = useState('');
-  const [duration, setDuration] = useState('60'); // Minutes
+  const [duration, setDuration] = useState('60');
   const [isCreating, setIsCreating] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isUpgrading, setIsUpgrading] = useState(false);
-  const [syncStatus, setSyncStatus] = useState<{ processed: number, total: number } | null>(null);
+  const [syncStatus, setSyncStatus] = useState<{ processed: number, total: number, message: string } | null>(null);
 
   const passesQuery = useMemoFirebase(() => {
     if (!db) return null;
@@ -113,10 +113,10 @@ export default function AdminDashboardPage() {
               });
             }
             processed++;
-            setSyncStatus({ processed, total });
+            setSyncStatus({ processed, total, message: "Upgrading resolution..." });
           }
           processed++;
-          setSyncStatus({ processed, total });
+          setSyncStatus({ processed, total, message: "Syncing covers..." });
         }
       }
 
@@ -138,30 +138,36 @@ export default function AdminDashboardPage() {
   };
 
   /**
-   * VERIFIED ASSET RECOUNT (ADMIN)
-   * Scans all artist folders and albums to retrieve the actual asset count.
-   * Retains existing counts until verified.
+   * VERIFIED DEEP-SCAN METADATA SYNC (BACKFILL)
+   * Scans all artist registries recursively, counting every asset to fix discrepancies.
+   * Retains existing counts until new ones are physically verified.
    */
   const handleSyncMediaCounts = async () => {
     if (!db) return;
     setIsSyncing(true);
-    setSyncStatus(null);
+    setSyncStatus({ processed: 0, total: 100, message: "Initiating vault scan..." });
     
     try {
       const artistsSnap = await getDocs(collection(db, 'artists'));
-      let totalArtists = artistsSnap.size;
-      let currentArtistCount = 0;
+      const artistDocs = artistsSnap.docs;
+      let totalArtists = artistDocs.length;
+      let currentArtistProgress = 0;
 
-      for (const artistDoc of artistsSnap.docs) {
+      for (const artistDoc of artistDocs) {
         const artistId = artistDoc.id;
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
         let artistTotalAccumulator = 0;
+
+        setSyncStatus({ 
+          processed: currentArtistProgress, 
+          total: totalArtists, 
+          message: `Scanning folder: ${artistDoc.data().name}...` 
+        });
 
         for (const albumDoc of albumsSnap.docs) {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
           
-          // VERIFIED: Retrieve the physical count from the system
           const verifiedCount = mediaSnap.size;
           artistTotalAccumulator += verifiedCount;
 
@@ -178,20 +184,20 @@ export default function AdminDashboardPage() {
           updatedAt: new Date().toISOString()
         });
 
-        currentArtistCount++;
-        setSyncStatus({ processed: currentArtistCount, total: totalArtists });
+        currentArtistProgress++;
+        setSyncStatus({ processed: currentArtistProgress, total: totalArtists, message: `Reconciled ${artistDoc.data().name}` });
       }
 
       toast({
         title: "Vault Reconciled",
-        description: `Successfully verified and updated asset counts for ${currentArtistCount} folders.`,
+        description: `Successfully verified and backfilled asset counts for ${totalArtists} artist directories.`,
       });
     } catch (error) {
       console.error("Sync Error:", error);
       toast({
         variant: "destructive",
         title: "Sync Failed",
-        description: "An error occurred while recalculating vault metadata. Existing data is preserved.",
+        description: "An error occurred while recalculating archive metadata. Existing data was preserved.",
       });
     } finally {
       setIsSyncing(false);
@@ -216,74 +222,82 @@ export default function AdminDashboardPage() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <ShieldCheck className="w-5 h-5 text-primary" />
-              <span className="text-xs font-bold uppercase tracking-widest text-primary">Administrative Access</span>
+              <span className="text-xs font-bold uppercase tracking-widest text-primary">Administrative Power</span>
             </div>
-            <h1 className="text-4xl font-headline font-bold text-white">Maintenance & Security</h1>
-            <p className="text-muted-foreground mt-1">Manage entrance codes and synchronize vault metadata.</p>
+            <h1 className="text-4xl font-headline font-bold text-white">Maintenance Operations</h1>
+            <p className="text-muted-foreground mt-1">Deep-scan archive segments and synchronize vault metadata.</p>
           </div>
           <Button variant="outline" onClick={logout} className="border-white/10 text-destructive hover:bg-destructive/10 hover:border-destructive/20 h-12 px-6 font-bold">
-            Sign Out Admin
+            Terminate Admin Session
           </Button>
         </header>
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative">
+          <div className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative group">
             <div className="space-y-4 relative z-10">
               <h3 className="text-xl font-bold text-white flex items-center gap-3">
                 <RefreshCw className={cn("w-5 h-5 text-primary", isSyncing && "animate-spin")} />
-                Verified Recount
+                Verified Deep Recount
               </h3>
               <p className="text-sm text-muted-foreground">
-                Deep-scan every registry entry and reconcile all file quantities. Ensures metadata is perfectly synchronized with reality.
+                Physically count every file in every album segment to reconcile registry metadata. Fixes counters for legacy assets uploaded before real-time sync.
               </p>
               <Button 
                 onClick={handleSyncMediaCounts}
                 disabled={isSyncing || isUpgrading}
                 className="w-full h-12 font-bold bg-white/5 hover:bg-white/10 border border-white/10"
               >
-                {isSyncing ? "Verifying..." : "Recount All Assets"}
+                {isSyncing ? "Verifying Archive..." : "Initiate Full Vault Sync"}
               </Button>
             </div>
           </div>
 
-          <div className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative">
+          <div className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative group">
             <div className="space-y-4 relative z-10">
               <h3 className="text-xl font-bold text-white flex items-center gap-3">
                 <Sparkles className={cn("w-5 h-5 text-secondary", isUpgrading && "animate-pulse")} />
-                High-Res Upgrade
+                Asset Resolution Sync
               </h3>
               <p className="text-sm text-muted-foreground">
-                Upgrade all existing image thumbnails and album covers to their original full-resolution quality.
+                Force-sync all album covers and thumbnails to their original full-resolution Base64 sources across the entire artist directory.
               </p>
               <Button 
                 onClick={handleUpgradeHighRes}
                 disabled={isSyncing || isUpgrading}
                 className="w-full h-12 font-bold bg-secondary/10 hover:bg-secondary/20 border border-secondary/20 text-secondary"
               >
-                {isUpgrading ? "Upgrading..." : "Sync High-Res Assets"}
+                {isUpgrading ? "Upgrading Assets..." : "Sync High-Res Registry"}
               </Button>
             </div>
           </div>
         </section>
         
         {syncStatus && (
-          <div className="flex items-center gap-3 animate-in fade-in slide-in-from-top-2 bg-mwr-card p-4 rounded-2xl border border-white/5">
-            <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-primary transition-all duration-300" 
-                style={{ width: `${(syncStatus.processed / syncStatus.total) * 100}%` }}
-              />
+          <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 bg-mwr-card p-6 rounded-2xl border border-white/5 shadow-xl">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-primary uppercase tracking-widest flex items-center gap-2">
+                {isSyncing ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                {syncStatus.message}
+              </span>
+              <span className="text-[10px] font-bold text-white/40 uppercase tabular-nums">
+                {Math.round((syncStatus.processed / syncStatus.total) * 100)}% Complete
+              </span>
             </div>
-            <span className="text-[10px] font-bold text-primary uppercase tabular-nums">
-              {Math.round((syncStatus.processed / syncStatus.total) * 100)}% Verified
-            </span>
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-2 bg-white/5 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-primary transition-all duration-500 ease-out" 
+                  style={{ width: `${(syncStatus.processed / syncStatus.total) * 100}%` }}
+                />
+              </div>
+            </div>
           </div>
         )}
 
         <section className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl">
           <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
             <Plus className="w-5 h-5 text-primary" />
-            Generate New Pass
+            Generate Access Credential
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-2">
@@ -296,7 +310,7 @@ export default function AdminDashboardPage() {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Duration (Minutes)</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Active duration (Minutes)</label>
               <Input 
                 type="number"
                 value={duration}
@@ -310,7 +324,7 @@ export default function AdminDashboardPage() {
                 disabled={newPassCode.length < 4 || isCreating}
                 className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
               >
-                Create Access Pass
+                Activate Security Pass
               </Button>
             </div>
           </div>
@@ -320,10 +334,10 @@ export default function AdminDashboardPage() {
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-bold text-white flex items-center gap-3">
               <Key className="w-5 h-5 text-secondary" />
-              Active Pass Registry
+              Vault Access Registry
             </h3>
-            <Badge variant="outline" className="border-white/10 text-white/40">
-              {passes?.length || 0} Total
+            <Badge variant="outline" className="border-white/10 text-white/40 px-3 h-8">
+              {passes?.length || 0} Total Generated
             </Badge>
           </div>
 
@@ -333,7 +347,7 @@ export default function AdminDashboardPage() {
             </div>
           ) : !passes || passes.length === 0 ? (
             <div className="p-12 text-center border-2 border-dashed border-white/5 rounded-3xl">
-              <p className="text-muted-foreground">No access passes generated yet.</p>
+              <p className="text-muted-foreground">No active entrance passes detected.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4">
@@ -349,14 +363,15 @@ export default function AdminDashboardPage() {
                         <div className="flex items-center gap-3 mb-1">
                           <h4 className="text-2xl font-mono font-bold text-white tracking-widest">{pass.passCode}</h4>
                           {isExpired ? (
-                            <Badge variant="destructive" className="h-5 text-[10px] uppercase">Expired</Badge>
+                            <Badge variant="destructive" className="h-5 text-[10px] uppercase font-bold">Expired</Badge>
                           ) : (
-                            <Badge variant="secondary" className="bg-green-500/10 text-green-500 h-5 text-[10px] uppercase">Active</Badge>
+                            <Badge variant="secondary" className="bg-green-500/10 text-green-500 h-5 text-[10px] uppercase font-bold">Active</Badge>
                           )}
                         </div>
                         <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> Expires: {new Date(pass.expiresAt).toLocaleString()}</span>
-                          <span>• {pass.durationMinutes}m duration</span>
+                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> Expiry: {new Date(pass.expiresAt).toLocaleString()}</span>
+                          <span className="opacity-30">•</span>
+                          <span>{pass.durationMinutes}m validity</span>
                         </div>
                       </div>
                     </div>
