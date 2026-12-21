@@ -16,7 +16,9 @@ import {
   Clock,
   Hash,
   SortAsc,
-  CheckCircle2
+  CheckCircle2,
+  Calendar,
+  ChevronRight
 } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -35,6 +37,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { MasonryGallery } from '@/components/vault/MasonryGallery';
+import { Badge } from '@/components/ui/badge';
 
 type SortMode = 'name' | 'added' | 'quantity';
 
@@ -92,6 +96,16 @@ export default function ArtistDetailPage() {
     }
     return result;
   }, [albums, sortMode, searchQuery]);
+
+  // Group media by album for the Gallery View
+  const groupedMedia = useMemo(() => {
+    if (!allMedia) return {};
+    return allMedia.reduce((acc: any, item: any) => {
+      if (!acc[item.albumId]) acc[item.albumId] = [];
+      acc[item.albumId].push(item);
+      return acc;
+    }, {});
+  }, [allMedia]);
 
   const getSortIcon = () => {
     switch(sortMode) {
@@ -216,7 +230,7 @@ export default function ArtistDetailPage() {
               </div>
             )
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-12">
               <div className="flex items-center justify-between border-b border-white/5 pb-4">
                 <div className="flex items-center gap-4">
                   <h3 className="text-xl font-bold text-white uppercase tracking-tighter">Unified Gallery</h3>
@@ -232,17 +246,43 @@ export default function ArtistDetailPage() {
                 </div>
               </div>
 
-              {allMedia && allMedia.length > 0 ? (
-                <div dir="rtl" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                  {allMedia.map((item, index) => (
-                    <MediaCard 
-                      key={item.id} 
-                      media={item} 
-                      artistId={artist.id}
-                      index={index}
-                      onView={(idx) => setViewerIndex(idx)}
-                    />
-                  ))}
+              {albums && albums.length > 0 ? (
+                <div className="space-y-16">
+                  {albums.map((album) => {
+                    const albumMedia = groupedMedia[album.id];
+                    if (!albumMedia || albumMedia.length === 0) return null;
+
+                    return (
+                      <section key={album.id} className="space-y-6">
+                        <div className="flex items-center gap-4 border-l-4 border-primary pl-4 py-1">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-widest text-primary border-primary/20">Segment</Badge>
+                              <span className="text-[10px] text-white/20 uppercase font-bold tracking-widest flex items-center gap-1">
+                                <Calendar className="w-3 h-3" />
+                                {new Date(album.createdAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                            <h4 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+                              {album.name}
+                              <span className="text-white/10 text-sm font-normal">({albumMedia.length} Assets)</span>
+                            </h4>
+                          </div>
+                        </div>
+
+                        <MasonryGallery 
+                          media={albumMedia} 
+                          artistId={artist.id}
+                          onView={(id) => {
+                            const totalIndex = allMedia?.findIndex(m => m.id === id);
+                            if (totalIndex !== undefined && totalIndex !== -1) {
+                              setViewerIndex(totalIndex);
+                            }
+                          }}
+                        />
+                      </section>
+                    );
+                  })}
                 </div>
               ) : isGalleryLoading ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
