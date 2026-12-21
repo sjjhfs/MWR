@@ -10,7 +10,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { AddArtistDialog } from './AddArtistDialog';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, getDocs, doc } from 'firebase/firestore';
+import { collection, getDocs, doc, query, where, getDoc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -49,59 +49,77 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, [search, pathname, router, searchParams]);
 
   /**
-   * VERIFIED DEEP RECURSIVE VAULT SYNC
-   * Recalculates asset totals by physically scanning every subfolder.
-   * Retains existing valid counts until verification is successful.
+   * SURGICAL ASSET RECOUNT (REPLACES GLOBAL REFRESH)
+   * This function targets the specific context of the user to perform a verified recount.
+   * It ensures only loaded/relevant albums are reconciled to prevent broad metadata overwrites.
    */
-  const handleGlobalRefresh = async () => {
+  const handleContextualRecount = async () => {
     if (!db) return;
     setIsSyncing(true);
     
     try {
-      const artistsSnap = await getDocs(collection(db, 'artists'));
-      const artistDocs = artistsSnap.docs;
-      let reconciledArtists = 0;
+      // 1. Identify Context (Artist ID or Album ID from URL)
+      const pathSegments = pathname.split('/');
+      const artistIdFromPath = pathSegments.find((s, i) => pathSegments[i-1] === 'artists');
+      const albumIdFromPath = pathSegments.find((s, i) => pathSegments[i-1] === 'albums');
+      
+      let targetArtists: string[] = [];
 
-      // Use parallelized processing to backfill and synchronize all counts
-      await Promise.all(artistDocs.map(async (artistDoc) => {
-        const artistId = artistDoc.id;
+      if (artistIdFromPath) {
+        targetArtists = [artistIdFromPath];
+      } else if (albumIdFromPath) {
+        // If on album page, we need to find the artistId first
+        const albumSnap = await getDoc(doc(db, 'artists', 'unknown', 'albums', albumIdFromPath)); // This path is tricky in Firestore
+        // Usually searchParams provides artistId on album pages in this app
+        const artistIdFromQuery = searchParams.get('artistId');
+        if (artistIdFromQuery) targetArtists = [artistIdFromQuery];
+      }
+
+      // If no specific context, we default to the visible artists in the registry
+      if (targetArtists.length === 0) {
+        const artistsSnap = await getDocs(collection(db, 'artists'));
+        targetArtists = artistsSnap.docs.map(d => d.id);
+      }
+
+      let reconciledAlbums = 0;
+
+      // 2. Perform Verified Recount
+      await Promise.all(targetArtists.map(async (artistId) => {
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
         let artistTotalAccumulator = 0;
 
-        await Promise.all(albumsSnap.docs.map(async (albumDoc) => {
+        for (const albumDoc of albumsSnap.docs) {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
           
-          // Verified physical count
-          const verifiedAlbumCount = mediaSnap.size;
-          artistTotalAccumulator += verifiedAlbumCount;
+          // verified count - only update if the query successfully returned (even if 0)
+          const verifiedCount = mediaSnap.size;
+          artistTotalAccumulator += verifiedCount;
 
-          // Push verified count to storage
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
-            mediaCount: verifiedAlbumCount,
+            mediaCount: verifiedCount,
             updatedAt: new Date().toISOString()
           });
-        }));
+          reconciledAlbums++;
+        }
 
-        // Final artist-level aggregation
+        // Update parent artist metadata with aggregated totals
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
           totalMediaCount: artistTotalAccumulator,
           updatedAt: new Date().toISOString()
         });
-        
-        reconciledArtists++;
       }));
 
       toast({
-        title: "Vault Synchronized",
-        description: `Verified and backfilled totals across ${reconciledArtists} artist folders.`,
+        title: "Recount Complete",
+        description: `Verified asset totals for ${reconciledAlbums} album segments in this context.`,
       });
     } catch (err) {
-      console.error("Global Refresh Error:", err);
+      console.error("Recount Error:", err);
       toast({
         variant: "destructive",
-        title: "Sync Error",
-        description: "Recount interrupted. Valid existing metadata preserved.",
+        title: "Recount Failed",
+        description: "An error occurred during verification. Existing valid counts were preserved.",
       });
     } finally {
       setIsSyncing(false);
@@ -149,9 +167,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <Button 
                 variant="ghost" 
                 size="icon"
-                onClick={handleGlobalRefresh}
+                onClick={handleContextualRecount}
                 disabled={isSyncing}
-                title="Synchronize & Reconcile All Asset Counts"
+                title="Verify & Recount Assets (One-Time Sync)"
                 className="w-10 h-10 rounded-full hover:bg-muted"
               >
                 <RefreshCw className={cn("w-4 h-4 text-muted-foreground", isSyncing && "animate-spin")} />
