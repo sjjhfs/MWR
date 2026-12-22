@@ -1,44 +1,14 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Light Mode Variables */
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 212 88% 64%; /* #51A1F2 */
-    --primary-foreground: 210 40% 98%;
-    --secondary: 36 92% 56%; /* #F7A826 */
-    --secondary-foreground: 240 10% 4%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 212 88% 64%;
-    --radius: 0.75rem;
-
-    /* Custom MWR Semantic Tokens */
-    --mwr-dark: 0 0% 100%;
-    --mwr-card: 0 0% 98%;
-  }
-
-  .dark {
-    /* Dark Mode Variables */
-    --background: 240 10% 4%;
+    --background: 240 10% 3.9%;
     --foreground: 0 0% 98%;
-    --card: 240 10% 8%;
+    --card: 240 10% 3.9%;
     --card-foreground: 0 0% 98%;
-    --popover: 240 10% 4%;
+    --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
     --primary: 212 88% 64%;
     --primary-foreground: 210 40% 98%;
@@ -53,29 +23,105 @@
     --border: 240 10% 15%;
     --input: 240 10% 15%;
     --ring: 212 88% 64%;
-
-    /* Custom MWR Semantic Tokens */
-    --mwr-dark: 240 10% 4%;
-    --mwr-card: 240 10% 8%;
+    --radius: 1rem;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border/40;
   }
   body {
-    @apply bg-background text-foreground font-body antialiased;
+    @apply bg-background text-foreground font-body antialiased selection:bg-primary/30;
+    background: #050505;
   }
 }
 
-.glass {
-  @apply bg-opacity-10 backdrop-blur-md border border-border/10;
-  background-color: hsla(var(--mwr-card), 0.8);
+@layer components {
+  .glass {
+    @apply backdrop-blur-2xl bg-white/[0.03] border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)];
+  }
+  
+  .glass-morphism {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  }
+
+  .glass-card {
+    @apply relative overflow-hidden transition-all duration-500;
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .glass-card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.5);
+  }
 }
 
-.gradient-glow {
-  background: radial-gradient(circle at 50% 50%, rgba(81, 161, 242, 0.15) 0%, rgba(247, 168, 38, 0.05) 50%, transparent 100%);
+/* Liquid Aurora Animations */
+@keyframes aurora-1 {
+  0% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(30%, 20%) scale(1.2); }
+  66% { transform: translate(-20%, 40%) scale(0.8); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes aurora-2 {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(-30%, -20%) rotate(180deg); }
+  100% { transform: translate(0, 0) rotate(360deg); }
+}
+
+@keyframes aurora-3 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(20%, -40%) scale(1.5); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+.aurora-container {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #020202;
+  filter: blur(100px);
+  opacity: 0.6;
+}
+
+.aurora-blob {
+  position: absolute;
+  width: 60vw;
+  height: 60vw;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+}
+
+.aurora-1 {
+  background: radial-gradient(circle, rgba(81, 161, 242, 0.4) 0%, transparent 70%);
+  top: -10%;
+  left: -10%;
+  animation: aurora-1 20s infinite ease-in-out;
+}
+
+.aurora-2 {
+  background: radial-gradient(circle, rgba(247, 168, 38, 0.3) 0%, transparent 70%);
+  bottom: -10%;
+  right: -10%;
+  animation: aurora-2 25s infinite linear;
+}
+
+.aurora-3 {
+  background: radial-gradient(circle, rgba(147, 51, 234, 0.25) 0%, transparent 70%);
+  top: 40%;
+  left: 30%;
+  animation: aurora-3 30s infinite ease-in-out;
 }
 
 @keyframes shake {
@@ -86,12 +132,4 @@
 
 .animate-shake {
   animation: shake 0.2s ease-in-out 0s 2;
-}
-
-.bg-mwr-dark {
-  background-color: hsl(var(--mwr-dark));
-}
-
-.bg-mwr-card {
-  background-color: hsl(var(--mwr-card));
 }

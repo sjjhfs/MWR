@@ -1,4 +1,3 @@
-
 "use client";
 
 import { AppSidebar } from './Sidebar';
@@ -15,6 +14,16 @@ import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+
+function AuroraBackground() {
+  return (
+    <div className="aurora-container pointer-events-none">
+      <div className="aurora-blob aurora-1" />
+      <div className="aurora-blob aurora-2" />
+      <div className="aurora-blob aurora-3" />
+    </div>
+  );
+}
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, logout } = useVaultAuth();
@@ -48,42 +57,27 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(handler);
   }, [search, pathname, router, searchParams]);
 
-  /**
-   * SURGICAL ASSET RECOUNT (REPLACES GLOBAL REFRESH)
-   * This function targets the specific context of the user to perform a verified recount.
-   * It ensures only loaded/relevant albums are reconciled to prevent broad metadata overwrites.
-   */
   const handleContextualRecount = async () => {
     if (!db) return;
     setIsSyncing(true);
     
     try {
-      // 1. Identify Context (Artist ID or Album ID from URL)
       const pathSegments = pathname.split('/');
       const artistIdFromPath = pathSegments.find((s, i) => pathSegments[i-1] === 'artists');
-      const albumIdFromPath = pathSegments.find((s, i) => pathSegments[i-1] === 'albums');
+      const artistIdFromQuery = searchParams.get('artistId');
+      const targetArtistId = artistIdFromPath || artistIdFromQuery;
       
       let targetArtists: string[] = [];
 
-      if (artistIdFromPath) {
-        targetArtists = [artistIdFromPath];
-      } else if (albumIdFromPath) {
-        // If on album page, we need to find the artistId first
-        const albumSnap = await getDoc(doc(db, 'artists', 'unknown', 'albums', albumIdFromPath)); // This path is tricky in Firestore
-        // Usually searchParams provides artistId on album pages in this app
-        const artistIdFromQuery = searchParams.get('artistId');
-        if (artistIdFromQuery) targetArtists = [artistIdFromQuery];
-      }
-
-      // If no specific context, we default to the visible artists in the registry
-      if (targetArtists.length === 0) {
+      if (targetArtistId) {
+        targetArtists = [targetArtistId];
+      } else {
         const artistsSnap = await getDocs(collection(db, 'artists'));
         targetArtists = artistsSnap.docs.map(d => d.id);
       }
 
       let reconciledAlbums = 0;
 
-      // 2. Perform Verified Recount
       await Promise.all(targetArtists.map(async (artistId) => {
         const albumsSnap = await getDocs(collection(db, 'artists', artistId, 'albums'));
         let artistTotalAccumulator = 0;
@@ -92,7 +86,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           const albumId = albumDoc.id;
           const mediaSnap = await getDocs(collection(db, 'artists', artistId, 'albums', albumId, 'media'));
           
-          // verified count - only update if the query successfully returned (even if 0)
           const verifiedCount = mediaSnap.size;
           artistTotalAccumulator += verifiedCount;
 
@@ -103,7 +96,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           reconciledAlbums++;
         }
 
-        // Update parent artist metadata with aggregated totals
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
           totalMediaCount: artistTotalAccumulator,
           updatedAt: new Date().toISOString()
@@ -112,14 +104,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       toast({
         title: "Recount Complete",
-        description: `Verified asset totals for ${reconciledAlbums} album segments in this context.`,
+        description: `Verified totals for ${reconciledAlbums} segments.`,
       });
     } catch (err) {
       console.error("Recount Error:", err);
       toast({
         variant: "destructive",
         title: "Recount Failed",
-        description: "An error occurred during verification. Existing valid counts were preserved.",
+        description: "Reconciliation error occurred.",
       });
     } finally {
       setIsSyncing(false);
@@ -130,15 +122,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   if (isSyncingAuth) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-6">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050505]">
+        <AuroraBackground />
+        <div className="flex flex-col items-center gap-6 relative z-10">
           <div className="relative">
             <Loader2 className="w-12 h-12 text-primary animate-spin" />
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
             </div>
           </div>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest animate-pulse">Initializing Secure Environment</p>
+          <p className="text-[10px] text-white/40 font-bold uppercase tracking-widest animate-pulse">Initializing Secure Environment</p>
         </div>
       </div>
     );
@@ -146,38 +139,40 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen bg-background w-full text-foreground">
+      <div className="flex min-h-screen w-full text-foreground relative overflow-hidden">
+        <AuroraBackground />
+        
         <AppSidebar />
-        <SidebarInset className="flex-1 flex flex-col bg-background min-w-0">
-          <header className="h-16 md:h-20 border-b border-border bg-background/80 backdrop-blur-md flex items-center justify-between px-4 md:px-8 sticky top-0 z-40 gap-4">
-            <div className="flex items-center gap-2 flex-1 max-w-md">
+        
+        <SidebarInset className="flex-1 flex flex-col bg-transparent min-w-0">
+          <header className="h-20 flex items-center justify-between px-8 sticky top-0 z-40 gap-4 mt-4 mx-4 mb-2 rounded-2xl glass shadow-lg">
+            <div className="flex items-center gap-4 flex-1 max-w-md">
               <SidebarTrigger className="md:hidden" />
               <div className="relative w-full">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                 <Input 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Scan archive registry..." 
-                  className="pl-10 bg-muted/50 border-border focus:bg-muted transition-all h-9 md:h-10 text-sm"
+                  className="pl-12 bg-white/5 border-white/5 focus:bg-white/10 transition-all h-11 text-sm rounded-xl"
                 />
               </div>
             </div>
 
-            <div className="flex items-center gap-2 md:gap-4">
+            <div className="flex items-center gap-3">
               <Button 
                 variant="ghost" 
                 size="icon"
                 onClick={handleContextualRecount}
                 disabled={isSyncing}
-                title="Verify & Recount Assets (One-Time Sync)"
-                className="w-10 h-10 rounded-full hover:bg-muted"
+                className="w-11 h-11 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all"
               >
-                <RefreshCw className={cn("w-4 h-4 text-muted-foreground", isSyncing && "animate-spin")} />
+                <RefreshCw className={cn("w-4 h-4 text-white/60", isSyncing && "animate-spin")} />
               </Button>
 
               <AddArtistDialog>
                 <Button 
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-9 md:h-10 px-3 md:px-6 gap-2 shadow-sm"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-11 px-6 gap-2 rounded-xl shadow-lg shadow-primary/20"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="hidden sm:inline">Add Artist</span>
@@ -185,9 +180,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </AddArtistDialog>
               
               <Button 
-                variant="outline" 
+                variant="ghost" 
                 onClick={logout}
-                className="border-border hover:bg-muted h-9 md:h-10 px-3 md:px-4 gap-2"
+                className="bg-white/5 border border-white/5 hover:bg-white/10 text-white h-11 px-5 gap-2 rounded-xl"
               >
                 <Lock className="w-4 h-4" />
                 <span className="hidden sm:inline">Lock Vault</span>
@@ -195,7 +190,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="p-4 md:p-8 flex-1 relative">
+          <main className="p-8 flex-1 relative z-10">
             {children}
           </main>
         </SidebarInset>

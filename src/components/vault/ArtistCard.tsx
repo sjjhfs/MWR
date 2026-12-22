@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from 'next/image';
@@ -77,11 +76,6 @@ export function ArtistCard({ artist }: ArtistCardProps) {
   };
 
   const albumCount = albums ? albums.length : (isAlbumsLoading ? null : 0);
-  
-  // VERIFIED METADATA SYNC LOGIC:
-  // We prioritize the current valid database value. 
-  // We only show the loader if the value is explicitly missing (first load).
-  // We retain valid existing counts during background reconciliations.
   const assetCount = (artist.totalMediaCount !== undefined && artist.totalMediaCount !== null) 
     ? Number(artist.totalMediaCount) 
     : null;
@@ -89,8 +83,8 @@ export function ArtistCard({ artist }: ArtistCardProps) {
   return (
     <>
       <Link href={`/dashboard/artists/${artist.id}`}>
-        <div className="group bg-mwr-card rounded-2xl overflow-hidden border border-white/5 hover:border-primary/50 transition-all duration-500 hover:shadow-[0_10px_40px_-15px_rgba(81,161,242,0.3)]">
-          <div className="relative aspect-[9/16] overflow-hidden bg-black">
+        <div className="group glass-card rounded-[2.5rem] p-3 transition-all duration-700">
+          <div className="relative aspect-[9/16] overflow-hidden rounded-[2rem] bg-black/20">
             {allCovers.map((url, idx) => (
               <div 
                 key={`${url}-${idx}`}
@@ -102,44 +96,47 @@ export function ArtistCard({ artist }: ArtistCardProps) {
                 <img 
                   src={url}
                   alt={artist.name}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  className="w-full h-full object-cover transition-transform duration-[2000ms] group-hover:scale-125"
                   loading="lazy"
                 />
               </div>
             ))}
             
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-80" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
             
             <div className="absolute top-4 right-4 z-10">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                  <button className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white hover:bg-primary border border-white/10 transition-colors">
-                    <MoreVertical className="w-4 h-4" />
+                  <button className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-xl flex items-center justify-center text-white hover:bg-primary border border-white/10 transition-all shadow-xl">
+                    <MoreVertical className="w-5 h-5" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">
-                  <DropdownMenuItem onClick={handleEdit} className="focus:bg-primary/20">Rename Registry</DropdownMenuItem>
-                  <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }} className="text-destructive focus:bg-destructive/20">Delete Folder</DropdownMenuItem>
+                <DropdownMenuContent align="end" className="bg-black/60 backdrop-blur-2xl border-white/10 text-white rounded-xl p-2">
+                  <DropdownMenuItem onClick={handleEdit} className="rounded-lg focus:bg-primary/20 gap-2">
+                    <Edit2 className="w-4 h-4" /> Rename Registry
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }} className="rounded-lg text-destructive focus:bg-destructive/20 gap-2">
+                    <Trash2 className="w-4 h-4" /> Delete Folder
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
 
-            <div className="absolute bottom-6 left-6 right-6 z-10">
-              <h3 className="text-2xl font-headline font-bold text-white truncate group-hover:text-primary transition-colors tracking-tight">
+            <div className="absolute bottom-8 left-8 right-8 z-10">
+              <div className="inline-flex h-6 px-3 items-center rounded-full bg-primary/20 backdrop-blur-md border border-primary/30 mb-3">
+                <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Artist Folder</span>
+              </div>
+              <h3 className="text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight leading-tight">
                 {artist.name}
               </h3>
-              <div className="flex items-center gap-4 mt-2">
-                <div className="flex items-center gap-1.5 text-white/50 text-[10px] uppercase font-bold tracking-widest">
-                  <Folder className="w-3 h-3 text-primary" />
-                  <span>
-                    {albumCount !== null ? `${albumCount} Segments` : <Loader2 className="w-3 h-3 animate-spin" />}
-                  </span>
+              <div className="flex items-center gap-6 mt-4">
+                <div className="flex items-center gap-2 text-white/40 text-[10px] uppercase font-bold tracking-widest">
+                  <Folder className="w-3.5 h-3.5 text-primary/60" />
+                  <span>{albumCount ?? '--'} Segments</span>
                 </div>
-                <div className="flex items-center gap-1.5 text-white/50 text-[10px] uppercase font-bold tracking-widest">
-                  <Hash className="w-3 h-3 text-secondary" />
-                  <span>
-                    {assetCount !== null ? `${assetCount} Assets` : <Loader2 className="w-3 h-3 animate-spin" />}
-                  </span>
+                <div className="flex items-center gap-2 text-white/40 text-[10px] uppercase font-bold tracking-widest">
+                  <Hash className="w-3.5 h-3.5 text-secondary/60" />
+                  <span>{assetCount ?? '--'} Assets</span>
                 </div>
               </div>
             </div>
@@ -148,16 +145,16 @@ export function ArtistCard({ artist }: ArtistCardProps) {
       </Link>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent className="bg-mwr-card border-white/10 text-white">
+        <AlertDialogContent className="bg-black/60 backdrop-blur-3xl border-white/10 text-white rounded-[2rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Artist Registry?</AlertDialogTitle>
-            <AlertDialogDescription className="text-white/60">
-              All assets and albums for <b>{artist.name}</b> will be permanently wiped from the vault. This action is irreversible.
+            <AlertDialogTitle className="text-2xl font-bold font-headline">Wipe Artist Folder?</AlertDialogTitle>
+            <AlertDialogDescription className="text-white/40">
+              All archived data for <b className="text-white">{artist.name}</b> will be permanently purged from the vault hierarchy.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white/5 border-white/10 text-white">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90 text-white font-bold">Wipe Folder</AlertDialogAction>
+          <AlertDialogFooter className="gap-3">
+            <AlertDialogCancel className="bg-white/5 border-white/5 text-white h-12 rounded-xl">Abort</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90 text-white font-bold h-12 rounded-xl">Wipe Registry</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
