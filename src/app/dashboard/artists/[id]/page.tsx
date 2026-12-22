@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -184,7 +183,7 @@ export default function ArtistDetailPage() {
               {viewMode === 'albums' && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-10 w-10 bg-white/5 border border-white/5 hover:bg-white/10 text-white/60">
+                    <Button variant="ghost" size="icon" className="h-10 w-10 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60">
                       {getSortIcon()}
                     </Button>
                   </DropdownMenuTrigger>
@@ -196,15 +195,34 @@ export default function ArtistDetailPage() {
                 </DropdownMenu>
               )}
 
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={toggleViewMode}
-                className="h-10 w-10 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 rounded-xl transition-all"
-                title={viewMode === 'albums' ? "Switch to Gallery View" : "Switch to Album View"}
-              >
-                {viewMode === 'albums' ? <Images className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}
-              </Button>
+              <div className="flex bg-white/5 p-1 rounded-xl border border-white/10 relative h-10 w-[84px] items-center shrink-0">
+                <div 
+                  className={cn(
+                    "absolute h-8 w-9 bg-primary/10 border border-primary/20 rounded-lg transition-all duration-300 ease-out shadow-[0_0_15px_rgba(81,161,242,0.1)]",
+                    viewMode === 'albums' ? "translate-x-0" : "translate-x-[40px]"
+                  )}
+                />
+                <button
+                  onClick={() => { if(viewMode !== 'albums') toggleViewMode(); }}
+                  className={cn(
+                    "flex-1 flex items-center justify-center z-10 transition-colors duration-300 h-full",
+                    viewMode === 'albums' ? "text-primary" : "text-white/30 hover:text-white/50"
+                  )}
+                  title="Grid View"
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => { if(viewMode !== 'gallery') toggleViewMode(); }}
+                  className={cn(
+                    "flex-1 flex items-center justify-center z-10 transition-colors duration-300 h-full",
+                    viewMode === 'gallery' ? "text-primary" : "text-white/30 hover:text-white/50"
+                  )}
+                  title="Gallery View"
+                >
+                  <Images className="w-4 h-4" />
+                </button>
+              </div>
 
               <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
                 <Button className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-6 rounded-xl shadow-lg shadow-secondary/10">
