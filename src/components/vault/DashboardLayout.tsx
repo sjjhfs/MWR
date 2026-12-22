@@ -183,7 +183,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <div className="flex items-center justify-center h-11 px-0 hover:px-5 group transition-all duration-500 ease-out bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl shadow-lg shadow-primary/20 cursor-pointer overflow-hidden min-w-[44px]">
                   <Plus className="w-5 h-5 shrink-0" />
                   <span className="max-w-0 group-hover:max-w-[100px] opacity-0 group-hover:opacity-100 group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-sm">
-                    Add Artist
+                    Add
                   </span>
                 </div>
               </AddArtistDialog>
