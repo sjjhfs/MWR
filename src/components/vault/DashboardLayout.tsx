@@ -195,7 +195,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               >
                 <Lock className="w-4 h-4 shrink-0" />
                 <span className="max-w-0 group-hover:max-w-[100px] opacity-0 group-hover:opacity-100 group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-sm font-bold">
-                  Lock Session
+                  Lock
                 </span>
               </div>
             </div>
