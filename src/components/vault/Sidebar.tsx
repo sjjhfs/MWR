@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, HardDrive, Settings, Lock, ShieldCheck } from 'lucide-react';
+import { Home, HardDrive, Settings, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { useSidebar, Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from '@/components/ui/sidebar';
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { logout, isAdmin } = useVaultAuth();
+  const { isAdmin } = useVaultAuth();
   const { setOpenMobile } = useSidebar();
 
   const navItems = [
@@ -62,19 +62,6 @@ export function AppSidebar() {
         </SidebarContent>
 
         <SidebarFooter className="p-8 space-y-6">
-          <button
-            onClick={() => {
-              setOpenMobile(false);
-              logout();
-            }}
-            className="flex items-center gap-4 px-5 py-4 w-full rounded-2xl text-white/40 hover:bg-destructive/10 hover:text-destructive transition-all border border-transparent hover:border-destructive/20 group"
-          >
-            <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center group-hover:bg-destructive/20 transition-all">
-              <Lock className="w-5 h-5" />
-            </div>
-            <span className="font-bold text-sm">Lock Vault</span>
-          </button>
-          
           <div className="text-center pt-2">
             <p className="text-[10px] text-white/10 uppercase tracking-[0.3em] font-bold">
               v1.2 // Liquid
