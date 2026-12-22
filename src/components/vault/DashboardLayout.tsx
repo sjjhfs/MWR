@@ -150,14 +150,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-6 flex-1 max-w-xl">
               <SidebarTrigger className="shrink-0 text-white/60 hover:text-white" />
               
-              {/* Expanding Search Pill */}
-              <div className="relative flex items-center h-11 group transition-all duration-500 ease-out bg-white/5 border border-white/5 focus-within:bg-white/10 focus-within:border-primary/20 rounded-xl overflow-hidden px-4 w-11 hover:w-full focus-within:w-full max-w-sm">
-                <Search className="w-4 h-4 shrink-0 text-white/20 group-hover:text-primary group-focus-within:text-primary transition-colors duration-300" />
+              {/* Standard Search Bar */}
+              <div className="relative flex items-center h-11 flex-1 bg-white/5 border border-white/10 focus-within:bg-white/10 focus-within:border-primary/20 rounded-xl overflow-hidden px-4 max-w-sm transition-all duration-300">
+                <Search className="w-4 h-4 shrink-0 text-white/20" />
                 <Input 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Scan archive registry..." 
-                  className="border-none bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-full text-sm text-white placeholder:text-white/20 ml-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-500 w-full"
+                  className="border-none bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-full text-sm text-white placeholder:text-white/20 ml-2 w-full"
                 />
               </div>
             </div>
