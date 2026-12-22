@@ -146,46 +146,53 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         
         <SidebarInset className="flex-1 flex flex-col bg-transparent min-w-0">
           <header className="h-20 flex items-center justify-between px-8 sticky top-0 z-40 gap-4 mt-4 mx-4 mb-2 rounded-2xl glass shadow-lg">
-            <div className="flex items-center gap-4 flex-1 max-w-md">
-              <SidebarTrigger className="md:hidden" />
-              <div className="relative w-full">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
+            {/* Left Section: Nav & Search */}
+            <div className="flex items-center gap-6 flex-1 max-w-xl">
+              <SidebarTrigger className="shrink-0 text-white/60 hover:text-white" />
+              
+              <div className="relative w-full max-w-sm group">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-primary transition-colors duration-300" />
                 <Input 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Scan archive registry..." 
-                  className="pl-12 bg-white/5 border-white/5 focus:bg-white/10 transition-all h-11 text-sm rounded-xl"
+                  className="pl-12 bg-white/5 border-white/5 focus:bg-white/10 focus:border-primary/20 transition-all h-11 text-sm rounded-xl text-white placeholder:text-white/20"
                 />
               </div>
             </div>
 
+            {/* Right Section: Actions */}
             <div className="flex items-center gap-3">
+              {/* Refresh Sync */}
               <Button 
                 variant="ghost" 
                 size="icon"
                 onClick={handleContextualRecount}
                 disabled={isSyncing}
-                className="w-11 h-11 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all"
+                className="w-11 h-11 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all text-white/60 hover:text-white"
               >
-                <RefreshCw className={cn("w-4 h-4 text-white/60", isSyncing && "animate-spin")} />
+                <RefreshCw className={cn("w-4 h-4", isSyncing && "animate-spin")} />
               </Button>
 
+              {/* Expanding Add Artist Button */}
               <AddArtistDialog>
-                <Button 
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-11 px-6 gap-2 rounded-xl shadow-lg shadow-primary/20"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span className="hidden sm:inline">Add Artist</span>
-                </Button>
+                <div className="flex items-center justify-center h-11 px-0 hover:px-5 group transition-all duration-500 ease-out bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl shadow-lg shadow-primary/20 cursor-pointer overflow-hidden min-w-[44px]">
+                  <Plus className="w-5 h-5 shrink-0" />
+                  <span className="max-w-0 group-hover:max-w-[100px] opacity-0 group-hover:opacity-100 group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-sm">
+                    Add Artist
+                  </span>
+                </div>
               </AddArtistDialog>
               
+              {/* Lock Session */}
               <Button 
                 variant="ghost" 
+                size="icon"
                 onClick={logout}
-                className="bg-white/5 border border-white/5 hover:bg-white/10 text-white h-11 px-5 gap-2 rounded-xl"
+                className="w-11 h-11 rounded-xl bg-white/5 border border-white/5 hover:bg-destructive/10 hover:border-destructive/20 text-white/60 hover:text-destructive transition-all"
+                title="Lock Vault"
               >
                 <Lock className="w-4 h-4" />
-                <span className="hidden sm:inline">Lock Vault</span>
               </Button>
             </div>
           </header>
