@@ -112,7 +112,7 @@ export default function EntrySystem() {
       <AuroraBackground />
 
       <div className={`relative z-10 w-full max-w-md text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
-        <div className="mb-8 inline-flex items-center justify-center w-20 h-20 rounded-[2rem] glass-morphism shadow-2xl relative group">
+        <div className="mb-12 inline-flex items-center justify-center w-20 h-20 rounded-[2rem] glass-morphism shadow-2xl relative group">
           {isVerifying ? (
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           ) : (
@@ -120,10 +120,6 @@ export default function EntrySystem() {
           )}
           <div className="absolute inset-0 rounded-[2rem] bg-primary/10 animate-pulse" />
         </div>
-
-        <h1 className="text-4xl font-headline font-bold tracking-tighter text-white mb-12 bg-gradient-to-br from-white to-white/40 bg-clip-text text-transparent">
-          MWR VAULT
-        </h1>
 
         <div className="flex justify-center gap-4 mb-16">
           {[...Array(8)].map((_, i) => (
