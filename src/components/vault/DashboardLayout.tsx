@@ -122,7 +122,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   if (isSyncingAuth) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#050505]">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background">
         <AuroraBackground />
         <div className="flex flex-col items-center gap-6 relative z-10">
           <div className="relative">
@@ -131,7 +131,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
             </div>
           </div>
-          <p className="text-[10px] text-white/40 font-bold uppercase tracking-widest animate-pulse">Initializing Secure Environment</p>
+          <p className="text-[10px] text-foreground/40 font-bold uppercase tracking-widest animate-pulse">Initializing Secure Environment</p>
         </div>
       </div>
     );
@@ -148,16 +148,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <header className="h-20 flex items-center justify-between px-8 sticky top-0 z-40 gap-4 mt-4 mx-4 mb-2 rounded-2xl glass shadow-lg">
             {/* Left Section: Nav & Search */}
             <div className="flex items-center gap-6 flex-1 max-w-xl">
-              <SidebarTrigger className="shrink-0 text-white/60 hover:text-white" />
+              <SidebarTrigger className="shrink-0 text-foreground/60 hover:text-foreground" />
               
               {/* Standard Search Bar */}
-              <div className="relative flex items-center h-11 flex-1 bg-white/5 border border-white/10 focus-within:bg-white/10 focus-within:border-primary/20 rounded-xl overflow-hidden px-4 max-w-sm transition-all duration-300">
-                <Search className="w-4 h-4 shrink-0 text-white/20" />
+              <div className="relative flex items-center h-11 flex-1 bg-foreground/5 border border-foreground/10 focus-within:bg-foreground/10 focus-within:border-primary/20 rounded-xl overflow-hidden px-4 max-w-sm transition-all duration-300">
+                <Search className="w-4 h-4 shrink-0 text-foreground/20" />
                 <Input 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Scan archive registry..." 
-                  className="border-none bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-full text-sm text-white placeholder:text-white/20 ml-2 w-full"
+                  className="border-none bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-full text-sm text-foreground placeholder:text-foreground/20 ml-2 w-full"
                 />
               </div>
             </div>
@@ -168,7 +168,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div 
                 onClick={handleContextualRecount}
                 className={cn(
-                  "flex items-center justify-center h-11 px-0 hover:px-5 group transition-all duration-500 ease-out bg-white/5 border border-white/5 hover:bg-white/10 text-white/60 hover:text-white rounded-xl cursor-pointer overflow-hidden min-w-[44px]",
+                  "flex items-center justify-center h-11 px-0 hover:px-5 group transition-all duration-500 ease-out bg-foreground/5 border border-foreground/5 hover:bg-foreground/10 text-foreground/60 hover:text-foreground rounded-xl cursor-pointer overflow-hidden min-w-[44px]",
                   isSyncing && "cursor-not-allowed opacity-50"
                 )}
               >
@@ -191,7 +191,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               {/* Expanding Lock Button */}
               <div 
                 onClick={logout}
-                className="flex items-center justify-center h-11 px-0 hover:px-5 group transition-all duration-500 ease-out bg-white/5 border border-white/5 hover:bg-destructive/10 hover:border-destructive/20 text-white/60 hover:text-destructive rounded-xl cursor-pointer overflow-hidden min-w-[44px]"
+                className="flex items-center justify-center h-11 px-0 hover:px-5 group transition-all duration-500 ease-out bg-foreground/5 border border-foreground/5 hover:bg-destructive/10 hover:border-destructive/20 text-foreground/60 hover:text-destructive rounded-xl cursor-pointer overflow-hidden min-w-[44px]"
               >
                 <Lock className="w-4 h-4 shrink-0" />
                 <span className="max-w-0 group-hover:max-w-[100px] opacity-0 group-hover:opacity-100 group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-sm font-bold">

@@ -10,21 +10,24 @@ import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(true);
 
   // Load theme preference on mount
   useEffect(() => {
+    setMounted(true);
     const savedTheme = localStorage.getItem('mwr_theme');
     if (savedTheme) {
       setIsDarkMode(savedTheme === 'dark');
     } else {
-      // Default to dark mode as requested
       setIsDarkMode(true);
     }
   }, []);
 
   // Handle theme switching by toggling the 'dark' class on the document root
   useEffect(() => {
+    if (!mounted) return;
+    
     const html = document.documentElement;
     if (isDarkMode) {
       html.classList.add('dark');
@@ -33,7 +36,9 @@ export default function SettingsPage() {
       html.classList.remove('dark');
       localStorage.setItem('mwr_theme', 'light');
     }
-  }, [isDarkMode]);
+  }, [isDarkMode, mounted]);
+
+  if (!mounted) return null;
 
   return (
     <DashboardLayout>

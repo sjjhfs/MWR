@@ -4,6 +4,29 @@
 
 @layer base {
   :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 212 88% 64%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 36 92% 56%;
+    --secondary-foreground: 240 10% 4%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    --accent: 212 88% 64%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 212 88% 64%;
+    --radius: 1rem;
+  }
+
+  .dark {
     --background: 240 10% 3.9%;
     --foreground: 0 0% 98%;
     --card: 240 10% 3.9%;
@@ -23,7 +46,6 @@
     --border: 240 10% 15%;
     --input: 240 10% 15%;
     --ring: 212 88% 64%;
-    --radius: 1rem;
   }
 }
 
@@ -33,15 +55,20 @@
   }
   body {
     @apply bg-background text-foreground font-body antialiased selection:bg-primary/30;
-    background: #050505;
   }
 }
 
 @layer components {
   .glass {
-    @apply backdrop-blur-2xl bg-white/[0.03] border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)];
+    @apply backdrop-blur-2xl border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)];
+    background: rgba(255, 255, 255, 0.03);
   }
   
+  :root:not(.dark) .glass {
+    background: rgba(0, 0, 0, 0.03);
+    border-color: rgba(0, 0, 0, 0.05);
+  }
+
   .glass-morphism {
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
     backdrop-filter: blur(20px);
@@ -65,34 +92,22 @@
   }
 }
 
-/* Liquid Aurora Animations */
-@keyframes aurora-1 {
-  0% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(30%, 20%) scale(1.2); }
-  66% { transform: translate(-20%, 40%) scale(0.8); }
-  100% { transform: translate(0, 0) scale(1); }
-}
-
-@keyframes aurora-2 {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  50% { transform: translate(-30%, -20%) rotate(180deg); }
-  100% { transform: translate(0, 0) rotate(360deg); }
-}
-
-@keyframes aurora-3 {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(20%, -40%) scale(1.5); }
-  100% { transform: translate(0, 0) scale(1); }
-}
-
 .aurora-container {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: #020202;
   filter: blur(100px);
   opacity: 0.6;
+}
+
+.dark .aurora-container {
+  background: #020202;
+}
+
+:root:not(.dark) .aurora-container {
+  background: #ffffff;
+  opacity: 0.3;
 }
 
 .aurora-blob {
@@ -122,6 +137,25 @@
   top: 40%;
   left: 30%;
   animation: aurora-3 30s infinite ease-in-out;
+}
+
+@keyframes aurora-1 {
+  0% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(30%, 20%) scale(1.2); }
+  66% { transform: translate(-20%, 40%) scale(0.8); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes aurora-2 {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(-30%, -20%) rotate(180deg); }
+  100% { transform: translate(0, 0) rotate(360deg); }
+}
+
+@keyframes aurora-3 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(20%, -40%) scale(1.5); }
+  100% { transform: translate(0, 0) scale(1); }
 }
 
 @keyframes shake {

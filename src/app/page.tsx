@@ -92,7 +92,7 @@ export default function EntrySystem() {
 
   if (isSystemLoading) {
     return (
-      <main className="min-h-screen bg-[#050505] flex flex-col items-center justify-center text-center p-8 overflow-hidden">
+      <main className="min-h-screen bg-background flex flex-col items-center justify-center text-center p-8 overflow-hidden">
         <AuroraBackground />
         <div className="w-24 h-24 relative z-10">
           <div className="absolute inset-0 border-4 border-primary/20 rounded-full" />
@@ -108,7 +108,7 @@ export default function EntrySystem() {
   const keypadButtons = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'DEL'];
 
   return (
-    <main className="min-h-screen bg-[#050505] flex items-center justify-center relative overflow-hidden p-4">
+    <main className="min-h-screen bg-background flex items-center justify-center relative overflow-hidden p-4">
       <AuroraBackground />
 
       <div className={`relative z-10 w-full max-w-md text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
@@ -116,7 +116,7 @@ export default function EntrySystem() {
           {isVerifying ? (
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           ) : (
-            <Lock className="w-8 h-8 text-white group-hover:text-primary transition-colors duration-500" />
+            <Lock className="w-8 h-8 text-foreground group-hover:text-primary transition-colors duration-500" />
           )}
           <div className="absolute inset-0 rounded-[2rem] bg-primary/10 animate-pulse" />
         </div>
@@ -130,7 +130,7 @@ export default function EntrySystem() {
                   ? 'bg-primary border-primary scale-125 shadow-[0_0_25px_rgba(81,161,242,0.8)]' 
                   : error 
                     ? 'border-destructive bg-destructive/20 animate-pulse'
-                    : 'bg-white/5 border-white/20'
+                    : 'bg-foreground/5 border-foreground/20'
               }`}
             />
           ))}
@@ -151,9 +151,9 @@ export default function EntrySystem() {
                 className={`h-20 w-full rounded-[1.5rem] flex items-center justify-center text-2xl font-bold transition-all active:scale-90 disabled:opacity-50 glass border-white/5 hover:border-white/20 hover:scale-105 hover:bg-white/10 ${
                   !isNumber 
                     ? btn === 'C'
-                      ? 'text-white/40 hover:text-white'
-                      : 'text-white/40 hover:text-destructive'
-                    : 'text-white'
+                      ? 'text-foreground/40 hover:text-foreground'
+                      : 'text-foreground/40 hover:text-destructive'
+                    : 'text-foreground'
                 }`}
               >
                 {btn === 'C' ? <XCircle className="w-7 h-7" /> : btn === 'DEL' ? <Delete className="w-7 h-7" /> : btn}
@@ -167,7 +167,7 @@ export default function EntrySystem() {
             variant="ghost" 
             size="sm"
             onClick={() => router.push('/admin/login')}
-            className="text-white/20 hover:text-primary gap-2 text-[10px] uppercase tracking-[0.4em] font-bold transition-all hover:tracking-[0.5em]"
+            className="text-foreground/20 hover:text-primary gap-2 text-[10px] uppercase tracking-[0.4em] font-bold transition-all hover:tracking-[0.5em]"
           >
             <ShieldCheck className="w-3 h-3" />
             Admin Gateway
