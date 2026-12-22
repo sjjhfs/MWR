@@ -148,12 +148,12 @@ export default function ArtistDetailPage() {
                 <h1 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tight">{artist.name}</h1>
                 <div className="flex items-center gap-3 mt-1">
                   <p className="text-muted-foreground text-[10px] uppercase tracking-widest font-bold">
-                    {isAlbumsLoading ? "Calculating Segments..." : `${albums?.length || 0} Album Segments`}
+                    {isAlbumsLoading ? "Calculating..." : `${albums?.length || 0} Album`}
                   </p>
                   <span className="text-white/10">•</span>
                   <p className="text-primary text-[10px] uppercase tracking-widest font-bold flex items-center gap-1.5">
                     <Hash className="w-3 h-3" />
-                    {targetCount} Total Assets
+                    {targetCount} Assets
                   </p>
                 </div>
               </div>
