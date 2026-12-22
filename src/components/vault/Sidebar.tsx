@@ -62,23 +62,6 @@ export function AppSidebar() {
         </SidebarContent>
 
         <SidebarFooter className="p-8 space-y-6">
-          <div className="bg-white/[0.02] rounded-2xl p-5 border border-white/5 backdrop-blur-md">
-            <div className="flex items-center gap-2 mb-3">
-              <HardDrive className="w-4 h-4 text-primary" />
-              <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Vault Metrics</span>
-            </div>
-            <p className="text-[10px] text-white/20 leading-relaxed mb-4">
-              Real-time monitoring of archive capacity.
-            </p>
-            <Link 
-              href="/dashboard/storage" 
-              className="inline-flex items-center h-8 px-4 rounded-lg bg-white/5 text-[10px] font-bold text-white/60 hover:text-white hover:bg-white/10 transition-all uppercase tracking-widest"
-              onClick={() => setOpenMobile(false)}
-            >
-              Analyze
-            </Link>
-          </div>
-
           <button
             onClick={() => {
               setOpenMobile(false);
