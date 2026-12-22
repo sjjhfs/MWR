@@ -150,29 +150,33 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-6 flex-1 max-w-xl">
               <SidebarTrigger className="shrink-0 text-white/60 hover:text-white" />
               
-              <div className="relative w-full max-w-sm group">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-primary transition-colors duration-300" />
+              {/* Expanding Search Pill */}
+              <div className="relative flex items-center h-11 group transition-all duration-500 ease-out bg-white/5 border border-white/5 focus-within:bg-white/10 focus-within:border-primary/20 rounded-xl overflow-hidden px-4 w-11 hover:w-full focus-within:w-full max-w-sm">
+                <Search className="w-4 h-4 shrink-0 text-white/20 group-hover:text-primary group-focus-within:text-primary transition-colors duration-300" />
                 <Input 
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Scan archive registry..." 
-                  className="pl-12 bg-white/5 border-white/5 focus:bg-white/10 focus:border-primary/20 transition-all h-11 text-sm rounded-xl text-white placeholder:text-white/20"
+                  className="border-none bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-full text-sm text-white placeholder:text-white/20 ml-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-500 w-full"
                 />
               </div>
             </div>
 
             {/* Right Section: Actions */}
             <div className="flex items-center gap-3">
-              {/* Refresh Sync */}
-              <Button 
-                variant="ghost" 
-                size="icon"
+              {/* Expanding Refresh Button */}
+              <div 
                 onClick={handleContextualRecount}
-                disabled={isSyncing}
-                className="w-11 h-11 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all text-white/60 hover:text-white"
+                className={cn(
+                  "flex items-center justify-center h-11 px-0 hover:px-5 group transition-all duration-500 ease-out bg-white/5 border border-white/5 hover:bg-white/10 text-white/60 hover:text-white rounded-xl cursor-pointer overflow-hidden min-w-[44px]",
+                  isSyncing && "cursor-not-allowed opacity-50"
+                )}
               >
-                <RefreshCw className={cn("w-4 h-4", isSyncing && "animate-spin")} />
-              </Button>
+                <RefreshCw className={cn("w-4 h-4 shrink-0", isSyncing && "animate-spin")} />
+                <span className="max-w-0 group-hover:max-w-[100px] opacity-0 group-hover:opacity-100 group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-sm font-bold">
+                  Refresh
+                </span>
+              </div>
 
               {/* Expanding Add Artist Button */}
               <AddArtistDialog>
@@ -184,16 +188,16 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 </div>
               </AddArtistDialog>
               
-              {/* Lock Session */}
-              <Button 
-                variant="ghost" 
-                size="icon"
+              {/* Expanding Lock Button */}
+              <div 
                 onClick={logout}
-                className="w-11 h-11 rounded-xl bg-white/5 border border-white/5 hover:bg-destructive/10 hover:border-destructive/20 text-white/60 hover:text-destructive transition-all"
-                title="Lock Vault"
+                className="flex items-center justify-center h-11 px-0 hover:px-5 group transition-all duration-500 ease-out bg-white/5 border border-white/5 hover:bg-destructive/10 hover:border-destructive/20 text-white/60 hover:text-destructive rounded-xl cursor-pointer overflow-hidden min-w-[44px]"
               >
-                <Lock className="w-4 h-4" />
-              </Button>
+                <Lock className="w-4 h-4 shrink-0" />
+                <span className="max-w-0 group-hover:max-w-[100px] opacity-0 group-hover:opacity-100 group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-sm font-bold">
+                  Lock Session
+                </span>
+              </div>
             </div>
           </header>
 
