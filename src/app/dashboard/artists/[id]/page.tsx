@@ -17,6 +17,7 @@ import {
   SortAsc,
   CheckCircle2,
   Calendar,
+  Heart,
 } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -33,7 +34,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { MasonryGallery } from '@/components/vault/MasonryGallery';
 import { Badge } from '@/components/ui/badge';
 
-type SortMode = 'name' | 'added' | 'quantity';
+type SortMode = 'name' | 'added' | 'quantity' | 'favorite';
 
 export default function ArtistDetailPage() {
   const { id } = useParams();
@@ -106,6 +107,7 @@ export default function ArtistDetailPage() {
     switch (sortMode) {
       case 'name': result.sort((a, b) => a.name.localeCompare(b.name)); break;
       case 'quantity': result.sort((a, b) => (Number(b.mediaCount) || 0) - (Number(a.mediaCount) || 0)); break;
+      case 'favorite': result.sort((a, b) => (b.isFavorite ? 1 : 0) - (a.isFavorite ? 1 : 0)); break;
       case 'added': default: result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()); break;
     }
     return result;
@@ -125,7 +127,17 @@ export default function ArtistDetailPage() {
     switch(sortMode) {
       case 'added': return <Clock className="w-4 h-4" />;
       case 'quantity': return <Hash className="w-4 h-4" />;
+      case 'favorite': return <Heart className="w-4 h-4 text-red-500" />;
       case 'name': default: return <SortAsc className="w-4 h-4" />;
+    }
+  };
+
+  const getSortLabel = () => {
+    switch(sortMode) {
+      case 'added': return 'Recent Upload';
+      case 'quantity': return 'File Quantity';
+      case 'favorite': return 'Favorite';
+      case 'name': return 'Alphabetic';
     }
   };
 
@@ -183,14 +195,32 @@ export default function ArtistDetailPage() {
               {viewMode === 'albums' && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-10 w-10 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60">
-                      {getSortIcon()}
-                    </Button>
+                    <div className="flex items-center justify-center h-10 px-0 hover:px-4 group transition-all duration-500 ease-out bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 hover:text-white rounded-xl cursor-pointer overflow-hidden min-w-[40px]">
+                      <div className="shrink-0 transition-transform group-hover:scale-110">
+                        {getSortIcon()}
+                      </div>
+                      <span className="max-w-0 group-hover:max-w-[140px] opacity-0 group-hover:opacity-100 group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-[10px] font-bold uppercase tracking-widest">
+                        {getSortLabel()}
+                      </span>
+                    </div>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white">
-                    <DropdownMenuItem onClick={() => setSortMode('added')} className="gap-2">Recently Added</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setSortMode('name')} className="gap-2">Alphabetical</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setSortMode('quantity')} className="gap-2">File Quantity</DropdownMenuItem>
+                  <DropdownMenuContent align="end" className="bg-mwr-card border-white/10 text-white min-w-[180px] p-2">
+                    <DropdownMenuItem onClick={() => setSortMode('added')} className="gap-2 py-2.5 rounded-lg cursor-pointer">
+                      <Clock className="w-4 h-4 opacity-60" />
+                      <span className="text-sm">Recent Upload</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSortMode('quantity')} className="gap-2 py-2.5 rounded-lg cursor-pointer">
+                      <Hash className="w-4 h-4 opacity-60" />
+                      <span className="text-sm">File Quantity</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSortMode('favorite')} className="gap-2 py-2.5 rounded-lg cursor-pointer">
+                      <Heart className="w-4 h-4 opacity-60 text-red-500" />
+                      <span className="text-sm">Favorite</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSortMode('name')} className="gap-2 py-2.5 rounded-lg cursor-pointer">
+                      <SortAsc className="w-4 h-4 opacity-60" />
+                      <span className="text-sm">Alphabetic</span>
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
