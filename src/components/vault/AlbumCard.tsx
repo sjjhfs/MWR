@@ -94,16 +94,13 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
             </div>
 
             <div className="absolute bottom-8 left-8 right-8 z-10">
-              <div className="inline-flex h-6 px-3 items-center rounded-full bg-secondary/20 backdrop-blur-md border border-secondary/30 mb-3">
-                <span className="text-[10px] font-bold text-secondary uppercase tracking-[0.2em]">Album Segment</span>
-              </div>
               <h3 className="text-2xl font-headline font-bold text-white group-hover:text-secondary transition-colors tracking-tight leading-tight">
                 {album.name}
               </h3>
-              <div className="flex items-center gap-2 mt-4 text-white/40 text-[10px] uppercase font-bold tracking-widest">
+              <div className="flex items-center gap-1 mt-3 text-white/40 text-[11px] font-bold">
                 <ImageIcon className="w-3.5 h-3.5 text-secondary/60" />
                 <span>
-                  {assetCount !== null ? `${assetCount} ${assetCount === 1 ? 'File' : 'Files'}` : <Loader2 className="w-3 h-3 animate-spin" />}
+                  {assetCount !== null ? assetCount : <Loader2 className="w-3 h-3 animate-spin" />}
                 </span>
               </div>
             </div>

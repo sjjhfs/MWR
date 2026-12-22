@@ -123,20 +123,17 @@ export function ArtistCard({ artist }: ArtistCardProps) {
             </div>
 
             <div className="absolute bottom-8 left-8 right-8 z-10">
-              <div className="inline-flex h-6 px-3 items-center rounded-full bg-primary/20 backdrop-blur-md border border-primary/30 mb-3">
-                <span className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">Artist Folder</span>
-              </div>
               <h3 className="text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight leading-tight">
                 {artist.name}
               </h3>
-              <div className="flex items-center gap-6 mt-4">
-                <div className="flex items-center gap-2 text-white/40 text-[10px] uppercase font-bold tracking-widest">
+              <div className="flex items-center gap-3 mt-3">
+                <div className="flex items-center gap-1 text-white/40 text-[11px] font-bold">
                   <Folder className="w-3.5 h-3.5 text-primary/60" />
-                  <span>{albumCount ?? '--'} Segments</span>
+                  <span>{albumCount ?? '--'}</span>
                 </div>
-                <div className="flex items-center gap-2 text-white/40 text-[10px] uppercase font-bold tracking-widest">
+                <div className="flex items-center gap-1 text-white/40 text-[11px] font-bold">
                   <Hash className="w-3.5 h-3.5 text-secondary/60" />
-                  <span>{assetCount ?? '--'} Assets</span>
+                  <span>{assetCount ?? '--'}</span>
                 </div>
               </div>
             </div>
