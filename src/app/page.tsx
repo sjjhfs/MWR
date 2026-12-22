@@ -111,7 +111,7 @@ export default function EntrySystem() {
     <main className="min-h-screen bg-[#050505] flex items-center justify-center relative overflow-hidden p-4">
       <AuroraBackground />
 
-      <div className={`relative z-10 w-full max-w-md p-10 text-center transition-all duration-500 rounded-[3rem] glass shadow-2xl border-white/20 ${error ? 'animate-shake' : ''}`}>
+      <div className={`relative z-10 w-full max-w-md text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
         <div className="mb-8 inline-flex items-center justify-center w-20 h-20 rounded-[2rem] glass-morphism shadow-2xl relative group">
           {isVerifying ? (
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -121,12 +121,9 @@ export default function EntrySystem() {
           <div className="absolute inset-0 rounded-[2rem] bg-primary/10 animate-pulse" />
         </div>
 
-        <h1 className="text-4xl font-headline font-bold tracking-tighter text-white mb-2 bg-gradient-to-br from-white to-white/40 bg-clip-text text-transparent">
+        <h1 className="text-4xl font-headline font-bold tracking-tighter text-white mb-12 bg-gradient-to-br from-white to-white/40 bg-clip-text text-transparent">
           MWR VAULT
         </h1>
-        <p className="text-white/40 mb-12 text-xs font-bold uppercase tracking-[0.3em]">
-          Secure Entry Sequence
-        </p>
 
         <div className="flex justify-center gap-4 mb-16">
           {[...Array(8)].map((_, i) => (
@@ -179,13 +176,6 @@ export default function EntrySystem() {
             <ShieldCheck className="w-3 h-3" />
             Admin Gateway
           </Button>
-          <div className="flex items-center gap-4">
-            <div className="h-px w-8 bg-white/5" />
-            <p className="text-[9px] text-white/10 font-bold tracking-[0.5em] uppercase">
-              End-to-End Encrypted
-            </p>
-            <div className="h-px w-8 bg-white/5" />
-          </div>
         </footer>
       </div>
     </main>
