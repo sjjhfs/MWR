@@ -24,6 +24,10 @@
           "type": "number",
           "description": "Aggregated total of all media files across all albums for this artist."
         },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Indicates if the artist is marked as a favorite."
+        },
         "createdAt": {
           "type": "string",
           "description": "Timestamp when the artist record was created.",
@@ -70,6 +74,10 @@
         "mediaCount": {
           "type": "number",
           "description": "The number of media items in this album."
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Indicates if the album is marked as a favorite."
         },
         "createdAt": {
           "type": "string",

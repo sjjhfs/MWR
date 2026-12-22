@@ -1,8 +1,9 @@
+
 "use client";
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Edit2, Trash2, Folder, Hash, Loader2 } from 'lucide-react';
+import { MoreVertical, Edit2, Trash2, Folder, Hash, Heart } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -23,6 +24,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useState, useEffect, useMemo } from 'react';
+import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { cn } from '@/lib/utils';
 
 interface ArtistCardProps {
@@ -32,6 +34,7 @@ interface ArtistCardProps {
 export function ArtistCard({ artist }: ArtistCardProps) {
   const db = useFirestore();
   const { user } = useUser();
+  const { isAdmin } = useVaultAuth();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [currentThumbIndex, setCurrentThumbIndex] = useState(0);
   
@@ -60,6 +63,17 @@ export function ArtistCard({ artist }: ArtistCardProps) {
     return () => clearInterval(interval);
   }, [allCovers]);
 
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (db) {
+      updateDocumentNonBlocking(doc(db, 'artists', artist.id), { 
+        isFavorite: !artist.isFavorite, 
+        updatedAt: new Date().toISOString() 
+      });
+    }
+  };
+
   const handleEdit = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -85,6 +99,15 @@ export function ArtistCard({ artist }: ArtistCardProps) {
       <Link href={`/dashboard/artists/${artist.id}`}>
         <div className="group glass-card rounded-[2.5rem] p-3 transition-all duration-700">
           <div className="relative aspect-[9/16] overflow-hidden rounded-[2rem] bg-black/20">
+            {/* Heart Icon for Favorites */}
+            {artist.isFavorite && (
+              <div className="absolute top-4 left-4 z-20 animate-in zoom-in duration-300">
+                <div className="w-8 h-8 rounded-lg bg-red-500/20 backdrop-blur-xl border border-red-500/30 flex items-center justify-center shadow-lg">
+                  <Heart className="w-4 h-4 text-red-500 fill-current" />
+                </div>
+              </div>
+            )}
+
             {allCovers.map((url, idx) => (
               <div 
                 key={`${url}-${idx}`}
@@ -112,28 +135,40 @@ export function ArtistCard({ artist }: ArtistCardProps) {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-black/60 backdrop-blur-2xl border-white/10 text-white rounded-xl p-2">
-                  <DropdownMenuItem onClick={handleEdit} className="rounded-lg focus:bg-primary/20 gap-2">
-                    <Edit2 className="w-4 h-4" /> Rename Registry
+                  <DropdownMenuItem onClick={handleToggleFavorite} className="rounded-lg focus:bg-primary/20 gap-2">
+                    <Heart className={cn("w-4 h-4", artist.isFavorite && "fill-current text-red-500")} />
+                    {artist.isFavorite ? 'Unfavorite' : 'Mark Favorite'}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }} className="rounded-lg text-destructive focus:bg-destructive/20 gap-2">
-                    <Trash2 className="w-4 h-4" /> Delete Folder
-                  </DropdownMenuItem>
+                  
+                  {/* Admin Restricted Actions */}
+                  {isAdmin && (
+                    <>
+                      <DropdownMenuItem onClick={handleEdit} className="rounded-lg focus:bg-primary/20 gap-2">
+                        <Edit2 className="w-4 h-4" /> Rename Registry
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }} className="rounded-lg text-destructive focus:bg-destructive/20 gap-2">
+                        <Trash2 className="w-4 h-4" /> Delete Folder
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
 
             <div className="absolute bottom-8 left-8 right-8 z-10">
-              <h3 className="text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight leading-tight">
-                {artist.name}
-              </h3>
-              <div className="flex items-center gap-3 mt-3">
-                <div className="flex items-center gap-1 text-white/40 text-[11px] font-bold">
-                  <Folder className="w-3.5 h-3.5 text-primary/60" />
-                  <span>{albumCount ?? '--'}</span>
-                </div>
-                <div className="flex items-center gap-1 text-white/40 text-[11px] font-bold">
-                  <Hash className="w-3.5 h-3.5 text-secondary/60" />
-                  <span>{assetCount ?? '--'}</span>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight leading-tight truncate">
+                  {artist.name}
+                </h3>
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-1 text-white/40 text-[11px] font-bold">
+                    <Folder className="w-3.5 h-3.5 text-primary/60" />
+                    <span>{albumCount ?? '--'}</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-white/40 text-[11px] font-bold">
+                    <Hash className="w-3.5 h-3.5 text-secondary/60" />
+                    <span>{assetCount ?? '--'}</span>
+                  </div>
                 </div>
               </div>
             </div>

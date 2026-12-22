@@ -1,11 +1,12 @@
+
 "use client";
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { MoreVertical, Trash2, Edit2, Image as ImageIcon, Loader2, Heart } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +24,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useState } from 'react';
+import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { RenameAlbumDialog } from './RenameAlbumDialog';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +35,7 @@ interface AlbumCardProps {
 
 export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
   const db = useFirestore();
+  const { isAdmin } = useVaultAuth();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   
@@ -41,6 +44,18 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
     : null;
     
   const coverImage = album.coverUrl || `https://picsum.photos/seed/${album.id}/800/1422`;
+
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (db) {
+      const albumRef = doc(db, 'artists', album.artistId, 'albums', album.id);
+      updateDocumentNonBlocking(albumRef, { 
+        isFavorite: !album.isFavorite, 
+        updatedAt: new Date().toISOString() 
+      });
+    }
+  };
 
   const handleDelete = () => {
     if (db) {
@@ -54,6 +69,15 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
       <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`}>
         <div className="group glass-card rounded-[2.5rem] p-3 transition-all duration-700">
           <div className="relative aspect-[9/16] overflow-hidden rounded-[2rem] bg-black/20">
+            {/* Heart Icon for Favorites */}
+            {album.isFavorite && (
+              <div className="absolute top-4 left-4 z-20 animate-in zoom-in duration-300">
+                <div className="w-8 h-8 rounded-lg bg-red-500/20 backdrop-blur-xl border border-red-500/30 flex items-center justify-center shadow-lg">
+                  <Heart className="w-4 h-4 text-red-500 fill-current" />
+                </div>
+              </div>
+            )}
+
             <Image 
               src={coverImage}
               alt={album.name}
@@ -76,20 +100,30 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-black/60 backdrop-blur-2xl border-white/10 text-white rounded-xl p-2">
-                  <DropdownMenuItem 
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowRenameDialog(true); }} 
-                    className="rounded-lg focus:bg-secondary/20 gap-2"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                    Rename Album
+                  <DropdownMenuItem onClick={handleToggleFavorite} className="rounded-lg focus:bg-secondary/20 gap-2">
+                    <Heart className={cn("w-4 h-4", album.isFavorite && "fill-current text-red-500")} />
+                    {album.isFavorite ? 'Unfavorite' : 'Mark Favorite'}
                   </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }}
-                    className="rounded-lg text-destructive focus:bg-destructive/20 gap-2"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    Delete Album
-                  </DropdownMenuItem>
+
+                  {/* Admin Restricted Actions */}
+                  {isAdmin && (
+                    <>
+                      <DropdownMenuItem 
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowRenameDialog(true); }} 
+                        className="rounded-lg focus:bg-secondary/20 gap-2"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                        Rename Album
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }}
+                        className="rounded-lg text-destructive focus:bg-destructive/20 gap-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Delete Album
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
