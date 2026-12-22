@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Trash2, Check, Eye, Play } from 'lucide-react';
+import { Trash2, Check, Eye, Play, MoreVertical, Heart, Image as ImageIcon } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc, increment } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -15,9 +15,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useVaultAuth } from '@/hooks/use-vault-auth';
 
 interface MediaCardProps {
   media: any;
@@ -29,6 +36,7 @@ interface MediaCardProps {
 
 export function MediaCard({ media, artistId, isCover, index, onView }: MediaCardProps) {
   const db = useFirestore();
+  const { isAdmin } = useVaultAuth();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const handleDelete = () => {
@@ -37,7 +45,6 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
       const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
       const artistRef = doc(db, 'artists', artistId);
       
-      // Perform atomic decrement to maintain synchronized real-time totals without refreshes
       deleteDocumentNonBlocking(mediaRef);
       
       updateDocumentNonBlocking(albumRef, {
@@ -52,7 +59,9 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
     }
   };
 
-  const handleSetCover = () => {
+  const handleSetCover = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (db && artistId) {
       const albumRef = doc(db, 'artists', artistId, 'albums', media.albumId);
       updateDocumentNonBlocking(albumRef, { 
@@ -63,12 +72,33 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
     }
   };
 
+  const handleToggleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (db && artistId) {
+      const mediaRef = doc(db, 'artists', artistId, 'albums', media.albumId, 'media', media.id);
+      updateDocumentNonBlocking(mediaRef, {
+        isFavorite: !media.isFavorite,
+        updatedAt: new Date().toISOString()
+      });
+    }
+  };
+
   const isVideo = media.mediaType === 'video';
-  const displayUrl = media.url; // url contains the base64 string
+  const displayUrl = media.url;
 
   return (
     <>
       <div className="group relative bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300 shadow-lg h-fit">
+        {/* Favorite Heart Badge */}
+        {media.isFavorite && (
+          <div className="absolute top-3 left-3 z-20 animate-in zoom-in duration-300">
+            <div className="w-7 h-7 rounded-lg bg-red-500/20 backdrop-blur-xl border border-red-500/30 flex items-center justify-center shadow-lg">
+              <Heart className="w-3.5 h-3.5 text-red-500 fill-current" />
+            </div>
+          </div>
+        )}
+
         <div className="w-full relative cursor-pointer" onClick={() => onView(index)}>
           <img 
             src={displayUrl}
@@ -85,21 +115,41 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
           )}
         </div>
         
+        {/* Hover Overlay */}
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-3 pointer-events-none">
-          <div className="flex justify-end gap-2 pointer-events-auto">
-            {artistId && (
-              <Button 
-                size="icon" 
-                variant={isCover ? "secondary" : "outline"} 
-                className={cn("h-8 w-8 rounded-lg border-none", isCover ? "bg-primary text-primary-foreground" : "bg-white/10 hover:bg-white/30 text-white")}
-                onClick={(e) => { e.stopPropagation(); handleSetCover(); }}
-              >
-                <Check className="w-4 h-4" />
-              </Button>
-            )}
-            <Button size="icon" variant="destructive" className="h-8 w-8 rounded-lg" onClick={(e) => { e.stopPropagation(); setShowDeleteDialog(true); }}>
-              <Trash2 className="w-4 h-4" />
-            </Button>
+          <div className="flex justify-end pointer-events-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button 
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-xl flex items-center justify-center text-white hover:bg-primary border border-white/10 transition-all shadow-xl"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="bg-black/60 backdrop-blur-2xl border-white/10 text-white rounded-xl p-2 min-w-[160px]">
+                <DropdownMenuItem onClick={handleToggleFavorite} className="rounded-lg focus:bg-primary/20 gap-2 cursor-pointer">
+                  <Heart className={cn("w-4 h-4", media.isFavorite && "fill-current text-red-500")} />
+                  {media.isFavorite ? 'Unfavorite' : 'Mark Favorite'}
+                </DropdownMenuItem>
+
+                {isAdmin && artistId && (
+                  <>
+                    <DropdownMenuItem onClick={handleSetCover} className="rounded-lg focus:bg-primary/20 gap-2 cursor-pointer">
+                      <ImageIcon className="w-4 h-4 opacity-60" />
+                      Set as Album Cover
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDeleteDialog(true); }}
+                      className="rounded-lg text-destructive focus:bg-destructive/20 gap-2 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Delete Asset
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
           
           <div className="space-y-2 pointer-events-auto">
