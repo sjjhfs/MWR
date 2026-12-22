@@ -43,11 +43,32 @@ export default function ArtistDetailPage() {
   const db = useFirestore();
   const { user, isUserLoading: isAuthLoading } = useUser();
   
-  const [viewMode, setViewMode] = useState<'albums' | 'gallery'>('albums');
+  // Managed viewMode via URL query params for back-button integration
+  const viewMode = (searchParams.get('view') as 'albums' | 'gallery') || 'albums';
   const [sortMode, setSortMode] = useState<SortMode>('added');
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   
   const searchQuery = searchParams.get('q')?.toLowerCase() || '';
+
+  const toggleViewMode = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (viewMode === 'albums') {
+      params.set('view', 'gallery');
+    } else {
+      params.delete('view');
+    }
+    router.push(`?${params.toString()}`);
+  };
+
+  const handleBack = () => {
+    if (viewMode === 'gallery') {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('view');
+      router.push(`?${params.toString()}`);
+    } else {
+      router.push('/dashboard');
+    }
+  };
 
   // 1. Real-time Artist Metadata
   const artistRef = useMemoFirebase(() => {
@@ -139,7 +160,7 @@ export default function ArtistDetailPage() {
             <div className="flex items-center gap-4">
               <Button 
                 variant="ghost" 
-                onClick={() => router.push('/dashboard')}
+                onClick={handleBack}
                 className="w-10 h-10 p-0 rounded-full hover:bg-white/5 shrink-0"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -175,30 +196,15 @@ export default function ArtistDetailPage() {
                 </DropdownMenu>
               )}
 
-              <div className="flex bg-white/5 p-1 rounded-xl border border-white/5">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setViewMode('albums')}
-                  className={cn(
-                    "h-8 w-8 rounded-lg transition-all",
-                    viewMode === 'albums' ? "bg-primary text-primary-foreground shadow-lg" : "text-white/40 hover:text-white"
-                  )}
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setViewMode('gallery')}
-                  className={cn(
-                    "h-8 w-8 rounded-lg transition-all",
-                    viewMode === 'gallery' ? "bg-primary text-primary-foreground shadow-lg" : "text-white/40 hover:text-white"
-                  )}
-                >
-                  <Images className="w-4 h-4" />
-                </Button>
-              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleViewMode}
+                className="h-10 w-10 bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 rounded-xl transition-all"
+                title={viewMode === 'albums' ? "Switch to Gallery View" : "Switch to Album View"}
+              >
+                {viewMode === 'albums' ? <Images className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}
+              </Button>
 
               <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
                 <Button className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-6 rounded-xl shadow-lg shadow-secondary/10">
