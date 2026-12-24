@@ -9,7 +9,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { AddArtistDialog } from './AddArtistDialog';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, getDocs, doc, query, where, getDoc } from 'firebase/firestore';
+import { collection, getDocs, doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
@@ -36,6 +36,39 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [isSyncing, setIsSyncing] = useState(false);
+
+  // Scroll Restoration Logic
+  // This effect tracks and restores scroll position for each unique URL path.
+  // It handles layout remounting by persisting position to sessionStorage.
+  useEffect(() => {
+    const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
+    const savedPosition = sessionStorage.getItem(scrollKey);
+    
+    if (savedPosition) {
+      // Calibrated delay (800ms) to allow for Firestore data hydration and Masonry layout settling.
+      const timer = setTimeout(() => {
+        window.scrollTo({
+          top: parseInt(savedPosition, 10),
+          behavior: 'auto'
+        });
+      }, 800);
+      
+      return () => clearTimeout(timer);
+    } else {
+      // Ensure new page views start at the top
+      window.scrollTo(0, 0);
+    }
+  }, [pathname, searchParams]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
+      sessionStorage.setItem(scrollKey, window.scrollY.toString());
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [pathname, searchParams]);
 
   useEffect(() => {
     if (isAuthenticated === false) {
@@ -139,7 +172,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full text-foreground relative overflow-hidden">
+      <div className="flex min-h-screen w-full text-foreground relative overflow-x-hidden">
         <AuroraBackground />
         
         <AppSidebar />
