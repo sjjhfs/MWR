@@ -20,16 +20,16 @@ export function AppSidebar() {
   ];
 
   return (
-    <Sidebar className="border-none bg-transparent p-4">
-      <div className="flex flex-col h-full rounded-[2rem] glass shadow-2xl overflow-hidden">
-        <SidebarHeader className="p-8">
-          <h1 className="text-2xl font-headline font-bold tracking-tighter bg-gradient-to-br from-white to-white/40 bg-clip-text text-transparent">
+    <Sidebar className="border-none bg-transparent p-2 md:p-4">
+      <div className="flex flex-col h-full rounded-2xl md:rounded-[2rem] glass shadow-2xl overflow-hidden">
+        <SidebarHeader className="p-6 md:p-8">
+          <h1 className="text-xl md:text-2xl font-headline font-bold tracking-tighter bg-gradient-to-br from-white to-white/40 bg-clip-text text-transparent">
             MWR VAULT
           </h1>
         </SidebarHeader>
 
-        <SidebarContent className="px-4">
-          <SidebarMenu className="space-y-2">
+        <SidebarContent className="px-3 md:px-4">
+          <SidebarMenu className="space-y-1.5 md:space-y-2">
             {navItems.map((item) => {
               const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
               return (
@@ -38,7 +38,7 @@ export function AppSidebar() {
                     asChild
                     isActive={isActive}
                     className={cn(
-                      "flex items-center gap-4 px-5 py-7 rounded-2xl transition-all duration-300 group h-auto",
+                      "flex items-center gap-3 md:gap-4 px-4 md:px-5 py-5 md:py-7 rounded-xl md:rounded-2xl transition-all duration-300 group h-auto",
                       isActive 
                         ? "bg-white/10 text-white border border-white/20 shadow-lg backdrop-blur-xl" 
                         : "text-white/40 hover:bg-white/5 hover:text-white"
@@ -47,12 +47,12 @@ export function AppSidebar() {
                   >
                     <Link href={item.href}>
                       <div className={cn(
-                        "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
+                        "w-8 h-8 md:w-10 md:h-10 rounded-lg md:rounded-xl flex items-center justify-center transition-all",
                         isActive ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20" : "bg-white/5 group-hover:bg-white/10"
                       )}>
-                        <item.icon className="w-5 h-5" />
+                        <item.icon className="w-4 md:w-5 h-4 md:h-5" />
                       </div>
-                      <span className="font-bold text-sm tracking-tight">{item.name}</span>
+                      <span className="font-bold text-xs md:text-sm tracking-tight">{item.name}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -61,9 +61,9 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarContent>
 
-        <SidebarFooter className="p-8 space-y-6">
+        <SidebarFooter className="p-6 md:p-8 space-y-6">
           <div className="text-center pt-2">
-            <p className="text-[10px] text-white/10 uppercase tracking-[0.3em] font-bold">
+            <p className="text-[8px] md:text-[10px] text-white/10 uppercase tracking-[0.3em] font-bold">
               v1.2 // Liquid
             </p>
           </div>

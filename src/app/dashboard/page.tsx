@@ -32,19 +32,19 @@ export default function Dashboard() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 md:space-y-8">
+      <div className="space-y-4 md:space-y-8">
         {isQuotaExceeded && (
-          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-3xl p-6 mb-8">
+          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-2xl md:rounded-3xl p-4 md:p-6 mb-4 md:mb-8">
             <AlertCircle className="h-5 w-5" />
-            <AlertTitle className="text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
-            <AlertDescription className="text-white/70">
+            <AlertTitle className="text-base md:text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
+            <AlertDescription className="text-white/70 text-xs md:text-sm">
               The daily free tier limit for Firestore has been reached. Some artists may not appear until the quota resets.
             </AlertDescription>
           </Alert>
         )}
 
         <div className="flex flex-col space-y-1">
-          <h2 className="text-2xl font-headline font-bold text-white tracking-tight">Artist Registry</h2>
+          <h2 className="text-xl md:text-2xl font-headline font-bold text-white tracking-tight">Artist Registry</h2>
         </div>
 
         {isArtistsLoading ? (
@@ -56,7 +56,7 @@ export default function Dashboard() {
         ) : !artists || artists.length === 0 ? (
           <AddArtistDialog>
             <div 
-              className="min-h-[40vh] md:h-[50vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl p-6 md:p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"
+              className="min-h-[40vh] md:h-[50vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-2xl md:rounded-3xl p-6 md:p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"
             >
               <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/5 flex items-center justify-center mb-4 md:mb-6 group-hover:scale-110 transition-transform">
                 <Plus className="w-6 h-6 md:w-8 md:h-8 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -76,7 +76,7 @@ export default function Dashboard() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-6">
             {filteredArtists?.map((artist) => (
               <ArtistCard 
                 key={artist.id} 

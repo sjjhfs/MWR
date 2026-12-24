@@ -11,8 +11,8 @@ interface MasonryGalleryProps {
 }
 
 /**
- * A responsive masonry-style gallery that distributes items across multiple columns
- * to achieve a Left-to-Right, Top-to-Bottom flow while filling all gaps.
+ * A responsive masonry-style gallery that distributes items across multiple columns.
+ * Optimized for mobile with a forced 2-column layout on smaller screens to maximize visibility.
  */
 export function MasonryGallery({ media, artistId, onView }: MasonryGalleryProps) {
   const isMobile = useIsMobile();
@@ -23,7 +23,7 @@ export function MasonryGallery({ media, artistId, onView }: MasonryGalleryProps)
     const handleResize = () => {
       const width = window.innerWidth;
       let count = 4;
-      if (width < 640) count = 1;
+      if (width < 768) count = 2; // Mobile / Small Tablet: Force 2 columns for visibility
       else if (width < 1024) count = 2;
       else if (width < 1280) count = 3;
       
@@ -45,9 +45,9 @@ export function MasonryGallery({ media, artistId, onView }: MasonryGalleryProps)
   if (!media || media.length === 0) return null;
 
   return (
-    <div className="flex gap-4 md:gap-6 items-start w-full">
+    <div className="flex gap-3 md:gap-6 items-start w-full">
       {columns.map((column, colIdx) => (
-        <div key={colIdx} className="flex flex-col gap-4 md:gap-6 flex-1">
+        <div key={colIdx} className="flex flex-col gap-3 md:gap-6 flex-1">
           {column.map((item) => (
             <MediaCard 
               key={item.id}

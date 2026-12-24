@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from 'next/image';
@@ -97,13 +96,13 @@ export function ArtistCard({ artist }: ArtistCardProps) {
   return (
     <>
       <Link href={`/dashboard/artists/${artist.id}`}>
-        <div className="group glass-card rounded-[2.5rem] p-3 transition-all duration-700">
-          <div className="relative aspect-[9/16] overflow-hidden rounded-[2rem] bg-black/20">
+        <div className="group glass-card rounded-2xl md:rounded-[2.5rem] p-2 md:p-3 transition-all duration-700">
+          <div className="relative aspect-[3/4] md:aspect-[9/16] overflow-hidden rounded-xl md:rounded-[2rem] bg-black/20">
             {/* Heart Icon for Favorites */}
             {artist.isFavorite && (
-              <div className="absolute top-4 left-4 z-20 animate-in zoom-in duration-300">
-                <div className="w-8 h-8 rounded-lg bg-red-500/20 backdrop-blur-xl border border-red-500/30 flex items-center justify-center shadow-lg">
-                  <Heart className="w-4 h-4 text-red-500 fill-current" />
+              <div className="absolute top-3 left-3 md:top-4 md:left-4 z-20 animate-in zoom-in duration-300">
+                <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-red-500/20 backdrop-blur-xl border border-red-500/30 flex items-center justify-center shadow-lg">
+                  <Heart className="w-3.5 h-3.5 md:w-4 md:h-4 text-red-500 fill-current" />
                 </div>
               </div>
             )}
@@ -127,11 +126,11 @@ export function ArtistCard({ artist }: ArtistCardProps) {
             
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
             
-            <div className="absolute top-4 right-4 z-10">
+            <div className="absolute top-3 right-3 md:top-4 md:right-4 z-10">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                  <button className="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-xl flex items-center justify-center text-white hover:bg-primary border border-white/10 transition-all shadow-xl">
-                    <MoreVertical className="w-5 h-5" />
+                  <button className="w-8 h-8 md:w-10 md:h-10 rounded-lg md:rounded-xl bg-white/10 backdrop-blur-xl flex items-center justify-center text-white hover:bg-primary border border-white/10 transition-all shadow-xl">
+                    <MoreVertical className="w-4 h-4 md:w-5 md:h-5" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-black/60 backdrop-blur-2xl border-white/10 text-white rounded-xl p-2">
@@ -155,18 +154,18 @@ export function ArtistCard({ artist }: ArtistCardProps) {
               </DropdownMenu>
             </div>
 
-            <div className="absolute bottom-8 left-8 right-8 z-10">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight leading-tight truncate">
+            <div className="absolute bottom-4 left-4 right-4 md:bottom-8 md:left-8 md:right-8 z-10">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-1 md:gap-2">
+                <h3 className="text-lg md:text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight leading-tight truncate">
                   {artist.name}
                 </h3>
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="flex items-center gap-1 text-white/40 text-[11px] font-bold">
-                    <Folder className="w-3.5 h-3.5 text-primary/60" />
+                <div className="flex items-center gap-2 md:gap-3 shrink-0">
+                  <div className="flex items-center gap-1 text-white/40 text-[10px] md:text-[11px] font-bold">
+                    <Folder className="w-3 md:w-3.5 h-3 md:h-3.5 text-primary/60" />
                     <span>{albumCount ?? '--'}</span>
                   </div>
-                  <div className="flex items-center gap-1 text-white/40 text-[11px] font-bold">
-                    <Hash className="w-3.5 h-3.5 text-secondary/60" />
+                  <div className="flex items-center gap-1 text-white/40 text-[10px] md:text-[11px] font-bold">
+                    <Hash className="w-3 md:w-3.5 h-3 md:h-3.5 text-secondary/60" />
                     <span>{assetCount ?? '--'}</span>
                   </div>
                 </div>

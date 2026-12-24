@@ -166,40 +166,40 @@ export default function ArtistDetailPage() {
   return (
     <TooltipProvider>
       <DashboardLayout>
-        <div className="space-y-8">
-          <div className="flex flex-col md:flex-row md:items-center gap-6">
-            <div className="flex items-center gap-4">
+        <div className="space-y-4 md:space-y-8">
+          <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
+            <div className="flex items-center gap-3 md:gap-4">
               <Button 
                 variant="ghost" 
                 onClick={handleBack}
-                className="w-10 h-10 p-0 rounded-full hover:bg-white/5 shrink-0"
+                className="w-9 h-9 md:w-10 md:h-10 p-0 rounded-full hover:bg-white/5 shrink-0"
               >
                 <ArrowLeft className="w-5 h-5" />
               </Button>
-              <div>
-                <h1 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tight">{artist.name}</h1>
-                <div className="flex items-center gap-3 mt-1">
-                  <p className="text-muted-foreground text-[10px] uppercase tracking-widest font-bold">
+              <div className="min-w-0">
+                <h1 className="text-2xl md:text-5xl font-headline font-bold text-white tracking-tight truncate">{artist.name}</h1>
+                <div className="flex items-center gap-2 md:gap-3 mt-1">
+                  <p className="text-muted-foreground text-[9px] md:text-[10px] uppercase tracking-widest font-bold">
                     {isAlbumsLoading ? "Calculating..." : `${albums?.length || 0} Album`}
                   </p>
                   <span className="text-white/10">•</span>
-                  <p className="text-primary text-[10px] uppercase tracking-widest font-bold flex items-center gap-1.5">
-                    <Hash className="w-3 h-3" />
+                  <p className="text-primary text-[9px] md:text-[10px] uppercase tracking-widest font-bold flex items-center gap-1.5">
+                    <Hash className="w-2.5 h-2.5 md:w-3 md:h-3" />
                     {targetCount} Assets
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full md:w-auto md:ml-auto">
               {viewMode === 'albums' && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <div className="flex items-center justify-center h-10 px-0 hover:px-4 group transition-all duration-500 ease-out bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 hover:text-white rounded-xl cursor-pointer overflow-hidden min-w-[40px]">
+                    <div className="flex items-center justify-center h-10 px-0 md:hover:px-4 group transition-all duration-500 ease-out bg-white/5 border border-white/10 md:hover:bg-white/10 text-white/60 md:hover:text-white rounded-xl cursor-pointer overflow-hidden min-w-[40px]">
                       <div className="shrink-0 transition-transform group-hover:scale-110">
                         {getSortIcon()}
                       </div>
-                      <span className="max-w-0 group-hover:max-w-[140px] opacity-0 group-hover:opacity-100 group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-[10px] font-bold uppercase tracking-widest">
+                      <span className="max-w-0 md:group-hover:max-w-[140px] opacity-0 md:group-hover:opacity-100 md:group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-[10px] font-bold uppercase tracking-widest hidden md:inline">
                         {getSortLabel()}
                       </span>
                     </div>
@@ -255,9 +255,10 @@ export default function ArtistDetailPage() {
               </div>
 
               <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
-                <Button className="bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-6 rounded-xl shadow-lg shadow-secondary/10">
-                  <Plus className="w-4 h-4 mr-2" />
-                  New Album
+                <Button className="flex-1 md:flex-none bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-4 md:px-6 rounded-xl shadow-lg shadow-secondary/10 text-xs md:text-sm">
+                  <Plus className="w-4 h-4 md:mr-2" />
+                  <span className="hidden md:inline">New Album</span>
+                  <span className="md:hidden">New</span>
                 </Button>
               </AddAlbumDialog>
             </div>
@@ -267,53 +268,53 @@ export default function ArtistDetailPage() {
             isAlbumsLoading ? (
               <div className="flex justify-center p-12"><Loader2 className="w-6 h-6 text-primary animate-spin" /></div>
             ) : sortedAlbums.length === 0 ? (
-              <div className="h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-3xl text-center p-12">
-                <p className="text-muted-foreground uppercase tracking-widest font-bold text-xs opacity-50">No segments found in this registry.</p>
+              <div className="h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-2xl md:rounded-3xl text-center p-8 md:p-12">
+                <p className="text-muted-foreground uppercase tracking-widest font-bold text-[10px] md:text-xs opacity-50">No segments found in this registry.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-6">
                 {sortedAlbums.map((album) => (
                   <AlbumCard key={album.id} album={album} />
                 ))}
               </div>
             )
           ) : (
-            <div className="space-y-12">
+            <div className="space-y-8 md:space-y-12">
               <div className="flex items-center justify-between border-b border-white/5 pb-4">
-                <div className="flex items-center gap-4">
-                  <h3 className="text-xl font-bold text-white uppercase tracking-tighter">Unified Archive Gallery</h3>
+                <div className="flex items-center gap-3 md:gap-4">
+                  <h3 className="text-lg md:text-xl font-bold text-white uppercase tracking-tighter">Archive Gallery</h3>
                   {isGalleryLoading ? (
-                    <div className="flex items-center gap-2 text-primary text-[10px] font-bold uppercase animate-pulse">
-                      <Loader2 className="w-3 h-3 animate-spin" /> Streaming {currentCount} / {targetCount}
+                    <div className="flex items-center gap-2 text-primary text-[9px] md:text-[10px] font-bold uppercase animate-pulse">
+                      <Loader2 className="w-3 h-3 animate-spin" /> {currentCount} / {targetCount}
                     </div>
                   ) : isFullyLoaded ? (
-                    <div className="flex items-center gap-2 text-green-500 text-[10px] font-bold uppercase">
-                      <CheckCircle2 className="w-3 h-3" /> Vault Verified ({currentCount})
+                    <div className="flex items-center gap-2 text-green-500 text-[9px] md:text-[10px] font-bold uppercase">
+                      <CheckCircle2 className="w-2.5 h-2.5 md:w-3 md:h-3" /> Verified ({currentCount})
                     </div>
                   ) : null}
                 </div>
               </div>
 
               {albums && albums.length > 0 ? (
-                <div className="space-y-20">
+                <div className="space-y-12 md:space-y-20">
                   {albums.map((album) => {
                     const albumMedia = groupedMedia[album.id];
                     if (!albumMedia || albumMedia.length === 0) return null;
 
                     return (
-                      <section key={album.id} className="space-y-6">
-                        <div className="flex items-center gap-4 border-l-4 border-primary pl-4 py-1">
+                      <section key={album.id} className="space-y-4 md:space-y-6">
+                        <div className="flex items-center gap-3 md:gap-4 border-l-4 border-primary pl-3 md:pl-4 py-1">
                           <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-widest text-primary border-primary/20 bg-primary/5">Segment</Badge>
-                              <span className="text-[10px] text-white/20 uppercase font-bold tracking-widest flex items-center gap-1">
-                                <Calendar className="w-3 h-3" />
+                            <div className="flex items-center gap-2 mb-0.5 md:mb-1">
+                              <Badge variant="outline" className="text-[9px] md:text-[10px] uppercase font-bold tracking-widest text-primary border-primary/20 bg-primary/5 px-1.5 h-5">Segment</Badge>
+                              <span className="text-[9px] md:text-[10px] text-white/20 uppercase font-bold tracking-widest flex items-center gap-1">
+                                <Calendar className="w-2.5 h-2.5 md:w-3 md:h-3" />
                                 {new Date(album.createdAt).toLocaleDateString()}
                               </span>
                             </div>
-                            <h4 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+                            <h4 className="text-xl md:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
                               {album.name}
-                              <span className="text-white/10 text-sm font-normal">({albumMedia.length} Assets)</span>
+                              <span className="text-white/10 text-xs md:text-sm font-normal">({albumMedia.length})</span>
                             </h4>
                           </div>
                         </div>
@@ -333,11 +334,11 @@ export default function ArtistDetailPage() {
                   })}
                 </div>
               ) : isGalleryLoading ? (
-                <div className="flex gap-6">
+                <div className="flex gap-4 md:gap-6">
                   {[...Array(4)].map((_, i) => <div key={i} className="flex-1 aspect-[3/4] bg-white/5 rounded-xl animate-pulse" />)}
                 </div>
               ) : (
-                <div className="p-20 text-center text-white/10 uppercase tracking-[0.5em] font-bold text-sm">Registry Registry Empty</div>
+                <div className="py-20 text-center text-white/10 uppercase tracking-[0.3em] font-bold text-xs md:text-sm">Registry Registry Empty</div>
               )}
             </div>
           )}
