@@ -88,6 +88,12 @@ export function ArtistCard({ artist }: ArtistCardProps) {
     }
   };
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    sessionStorage.setItem('vault_last_card_id', artist.id);
+    sessionStorage.setItem('vault_last_card_top', rect.top.toString());
+  };
+
   const albumCount = albums ? albums.length : (isAlbumsLoading ? null : 0);
   const assetCount = (artist.totalMediaCount !== undefined && artist.totalMediaCount !== null) 
     ? Number(artist.totalMediaCount) 
@@ -95,7 +101,11 @@ export function ArtistCard({ artist }: ArtistCardProps) {
 
   return (
     <>
-      <Link href={`/dashboard/artists/${artist.id}`}>
+      <Link 
+        href={`/dashboard/artists/${artist.id}`}
+        onClick={handleCardClick}
+        data-card-id={artist.id}
+      >
         <div className="group glass-card rounded-2xl md:rounded-[2.5rem] p-2 md:p-3 transition-all duration-700">
           <div className="relative aspect-[3/4] md:aspect-[9/16] overflow-hidden rounded-xl md:rounded-[2rem] bg-black/20">
             {/* Heart Icon for Favorites */}

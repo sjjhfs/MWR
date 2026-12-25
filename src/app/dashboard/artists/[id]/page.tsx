@@ -20,7 +20,7 @@ import {
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, query, orderBy, where, collectionGroup } from 'firebase/firestore';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
@@ -95,6 +95,37 @@ export default function ArtistDetailPage() {
   }, [db, id, isAuthLoading, user?.uid, viewMode]);
 
   const { data: allMedia, isLoading: isGalleryLoading } = useCollection(unifiedGalleryQuery);
+
+  // ELEMENT-BASED SCROLL RESTORATION
+  useEffect(() => {
+    if (!isAlbumsLoading && albums && albums.length > 0 && viewMode === 'albums') {
+      const lastId = sessionStorage.getItem('vault_last_card_id');
+      const lastTop = sessionStorage.getItem('vault_last_card_top');
+      
+      if (lastId && lastTop) {
+        // Wait briefly for the DOM to settle after hydration
+        const timer = setTimeout(() => {
+          const element = document.querySelector(`[data-card-id="${lastId}"]`);
+          if (element) {
+            const rect = element.getBoundingClientRect();
+            const currentTop = rect.top;
+            const savedTop = parseFloat(lastTop);
+            const diff = currentTop - savedTop;
+            
+            window.scrollTo({
+              top: window.scrollY + diff,
+              behavior: 'instant'
+            });
+
+            // Clear the restoration request
+            sessionStorage.removeItem('vault_last_card_id');
+            sessionStorage.removeItem('vault_last_card_top');
+          }
+        }, 100);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [albums, isAlbumsLoading, viewMode]);
 
   // Sorting logic for real-time albums
   const sortedAlbums = useMemo(() => {

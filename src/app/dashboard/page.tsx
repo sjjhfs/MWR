@@ -7,6 +7,7 @@ import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebas
 import { collection, query, orderBy } from 'firebase/firestore';
 import { useSearchParams } from 'next/navigation';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { useEffect } from 'react';
 
 export default function Dashboard() {
   const db = useFirestore();
@@ -21,6 +22,37 @@ export default function Dashboard() {
   }, [db, user]);
 
   const { data: artists, isLoading: isArtistsLoading, error: artistsError } = useCollection(artistsQuery);
+
+  // ELEMENT-BASED SCROLL RESTORATION
+  useEffect(() => {
+    if (!isArtistsLoading && artists && artists.length > 0) {
+      const lastId = sessionStorage.getItem('vault_last_card_id');
+      const lastTop = sessionStorage.getItem('vault_last_card_top');
+      
+      if (lastId && lastTop) {
+        // Wait briefly for the DOM to settle after hydration
+        const timer = setTimeout(() => {
+          const element = document.querySelector(`[data-card-id="${lastId}"]`);
+          if (element) {
+            const rect = element.getBoundingClientRect();
+            const currentTop = rect.top;
+            const savedTop = parseFloat(lastTop);
+            const diff = currentTop - savedTop;
+            
+            window.scrollTo({
+              top: window.scrollY + diff,
+              behavior: 'instant'
+            });
+
+            // Clear the restoration request
+            sessionStorage.removeItem('vault_last_card_id');
+            sessionStorage.removeItem('vault_last_card_top');
+          }
+        }, 100);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [artists, isArtistsLoading]);
 
   const isQuotaExceeded = (artistsError as any)?.code === 'resource-exhausted';
 

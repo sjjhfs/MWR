@@ -6,7 +6,7 @@ import { Search, Plus, Lock, Loader2, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { AddArtistDialog } from '@/components/vault/AddArtistDialog';
 import { useUser, useFirestore } from '@/firebase';
 import { collection, getDocs, doc } from 'firebase/firestore';
@@ -36,46 +36,8 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
   
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [isSyncing, setIsSyncing] = useState(false);
-  const isRestoring = useRef(false);
 
-  // 1. STABLE SCROLL RESTORATION & PERSISTENCE
-  useEffect(() => {
-    if ('scrollRestoration' in window.history) {
-      window.history.scrollRestoration = 'manual';
-    }
-
-    const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
-    const savedPosition = sessionStorage.getItem(scrollKey);
-    
-    if (savedPosition) {
-      isRestoring.current = true;
-      const timer = setTimeout(() => {
-        window.scrollTo({
-          top: parseInt(savedPosition, 10),
-          behavior: 'auto'
-        });
-        setTimeout(() => {
-          isRestoring.current = false;
-        }, 500);
-      }, 800);
-      
-      return () => clearTimeout(timer);
-    }
-  }, [pathname, searchParams]);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      if (isRestoring.current) return;
-      
-      const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
-      sessionStorage.setItem(scrollKey, window.scrollY.toString());
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [pathname, searchParams]);
-
-  // 2. SEARCH SYNC (Preserving Scroll)
+  // SEARCH SYNC
   useEffect(() => {
     const handler = setTimeout(() => {
       const params = new URLSearchParams(searchParams.toString());

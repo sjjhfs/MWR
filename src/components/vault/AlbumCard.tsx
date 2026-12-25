@@ -63,9 +63,19 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
     }
   };
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    sessionStorage.setItem('vault_last_card_id', album.id);
+    sessionStorage.setItem('vault_last_card_top', rect.top.toString());
+  };
+
   return (
     <>
-      <Link href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`}>
+      <Link 
+        href={`/dashboard/albums/${album.id}?artistId=${album.artistId}`}
+        onClick={handleCardClick}
+        data-card-id={album.id}
+      >
         <div className="group glass-card rounded-2xl md:rounded-[2.5rem] p-2 md:p-3 transition-all duration-700">
           <div className="relative aspect-[3/4] md:aspect-[9/16] overflow-hidden rounded-xl md:rounded-[2rem] bg-black/20">
             {/* Heart Icon for Favorites */}
