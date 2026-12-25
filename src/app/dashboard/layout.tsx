@@ -49,13 +49,11 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
     
     if (savedPosition) {
       isRestoring.current = true;
-      // Calibrated delay to allow Masonry layout to settle and content to hydrate.
       const timer = setTimeout(() => {
         window.scrollTo({
           top: parseInt(savedPosition, 10),
           behavior: 'auto'
         });
-        // Release restoration lock after a safe buffer to prevent immediate zero-overwrites
         setTimeout(() => {
           isRestoring.current = false;
         }, 500);
@@ -67,8 +65,6 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
 
   useEffect(() => {
     const handleScroll = () => {
-      // PREVENTIVE MEASURE: Do not save scroll position if we are in the middle of restoring 
-      // or if the page height is currently zero (loading state).
       if (isRestoring.current) return;
       
       const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
@@ -88,7 +84,6 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
       } else {
         params.delete('q');
       }
-      // CRITICAL: scroll: false prevents Next.js from jumping back to top when syncing query params
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     }, 300);
 
@@ -238,7 +233,6 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
             </div>
           </header>
 
-          {/* ENSURING STABLE HEIGHT: min-h-[101vh] prevents document scroll-offset rejection during hydration */}
           <main className="p-4 md:p-8 flex-1 relative z-10 min-h-[101vh]">
             {children}
           </main>
