@@ -2,7 +2,6 @@
 
 import { useState, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { MasonryGallery } from '@/components/vault/MasonryGallery';
 import { Button } from '@/components/ui/button';
@@ -17,7 +16,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { doc, collection, query, orderBy, increment, serverTimestamp } from 'firebase/firestore';
+import { doc, collection, query, orderBy, increment } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -192,150 +191,144 @@ export default function AlbumDetailPage() {
 
   if (isAlbumLoading) {
     return (
-      <DashboardLayout>
-        <div className="h-[50vh] flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
-        </div>
-      </DashboardLayout>
+      <div className="h-[50vh] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      </div>
     );
   }
 
   if (!album || !artistId) {
     return (
-      <DashboardLayout>
-        <div className="h-[50vh] flex flex-col items-center justify-center text-center p-8">
-          <Info className="w-12 h-12 text-white/10 mb-4" />
-          <h2 className="text-xl font-bold text-white mb-2">Album Not Found</h2>
-          <p className="text-muted-foreground mb-6">The requested archive segment could not be located.</p>
-          <Button variant="outline" onClick={() => router.back()}>Go Back</Button>
-        </div>
-      </DashboardLayout>
+      <div className="h-[50vh] flex flex-col items-center justify-center text-center p-8">
+        <Info className="w-12 h-12 text-white/10 mb-4" />
+        <h2 className="text-xl font-bold text-white mb-2">Album Not Found</h2>
+        <p className="text-muted-foreground mb-6">The requested archive segment could not be located.</p>
+        <Button variant="outline" onClick={() => router.back()}>Go Back</Button>
+      </div>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div 
-        className="min-h-[calc(100vh-12rem)] space-y-6 md:space-y-8 relative"
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-      >
-        <input 
-          type="file"
-          ref={fileInputRef}
-          className="hidden"
-          multiple
-          accept="image/*"
-          onChange={(e) => e.target.files && handleUpload(e.target.files)}
-        />
+    <div 
+      className="min-h-[calc(100vh-12rem)] space-y-6 md:space-y-8 relative"
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
+      <input 
+        type="file"
+        ref={fileInputRef}
+        className="hidden"
+        multiple
+        accept="image/*"
+        onChange={(e) => e.target.files && handleUpload(e.target.files)}
+      />
 
-        {uploadState.isUploading && (
-          <div className="fixed bottom-4 md:bottom-8 right-4 md:right-8 z-[100] w-full max-w-[calc(100vw-2rem)] md:max-w-sm px-0 animate-in slide-in-from-bottom-4 fade-in duration-300">
-            <div className="bg-mwr-card border border-primary/20 rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 text-primary animate-spin" />
-                  <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-white">Archiving Assets</span>
-                </div>
-                <span className="text-[10px] md:text-xs font-mono font-bold text-primary">{uploadState.progress}%</span>
+      {uploadState.isUploading && (
+        <div className="fixed bottom-4 md:bottom-8 right-4 md:right-8 z-[100] w-full max-w-[calc(100vw-2rem)] md:max-w-sm px-0 animate-in slide-in-from-bottom-4 fade-in duration-300">
+          <div className="bg-mwr-card border border-primary/20 rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Loader2 className="w-4 h-4 text-primary animate-spin" />
+                <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-white">Archiving Assets</span>
               </div>
-              <Progress value={uploadState.progress} className="h-1.5 md:h-2 bg-white/5" />
-              <p className="text-[9px] md:text-[10px] text-white/40 uppercase tracking-tighter">
-                Processing {uploadState.current} of {uploadState.total} files...
-              </p>
+              <span className="text-[10px] md:text-xs font-mono font-bold text-primary">{uploadState.progress}%</span>
             </div>
+            <Progress value={uploadState.progress} className="h-1.5 md:h-2 bg-white/5" />
+            <p className="text-[9px] md:text-[10px] text-white/40 uppercase tracking-tighter">
+              Processing {uploadState.current} of {uploadState.total} files...
+            </p>
           </div>
-        )}
+        </div>
+      )}
 
-        {isDragging && (
-          <div className="fixed inset-0 z-[60] bg-primary/10 backdrop-blur-sm border-4 border-dashed border-primary/50 m-4 rounded-2xl md:rounded-3xl pointer-events-none flex flex-col items-center justify-center animate-in fade-in duration-200">
-            <div className="bg-mwr-dark p-6 md:p-8 rounded-full border border-primary/20 shadow-2xl scale-110">
-              <Upload className="w-12 h-12 md:w-16 md:h-16 text-primary animate-bounce" />
+      {isDragging && (
+        <div className="fixed inset-0 z-[60] bg-primary/10 backdrop-blur-sm border-4 border-dashed border-primary/50 m-4 rounded-2xl md:rounded-3xl pointer-events-none flex flex-col items-center justify-center animate-in fade-in duration-200">
+          <div className="bg-mwr-dark p-6 md:p-8 rounded-full border border-primary/20 shadow-2xl scale-110">
+            <Upload className="w-12 h-12 md:w-16 md:h-16 text-primary animate-bounce" />
+          </div>
+          <h2 className="text-2xl md:text-3xl font-headline font-bold text-white mt-8 tracking-tighter">Drop Assets to Archive</h2>
+          <p className="text-primary font-bold uppercase tracking-widest text-[10px] md:text-xs mt-2">Release to sync to vault</p>
+        </div>
+      )}
+
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
+        <div className="flex items-center gap-3 md:gap-4">
+          <Button 
+            variant="ghost" 
+            onClick={() => router.push(`/dashboard/artists/${artistId}`)}
+            className="w-9 h-9 md:w-10 md:h-10 p-0 rounded-full hover:bg-white/5 shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-0.5 md:mb-1">
+              <Badge variant="outline" className="border-secondary/20 text-secondary text-[9px] md:text-[10px] uppercase font-bold tracking-widest px-1.5 h-5">
+                Album Segment
+              </Badge>
+              <span className="text-[9px] md:text-[10px] text-white/20 font-bold uppercase tracking-widest flex items-center gap-1">
+                <Calendar className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                {new Date(album.createdAt).toLocaleDateString()}
+              </span>
             </div>
-            <h2 className="text-2xl md:text-3xl font-headline font-bold text-white mt-8 tracking-tighter">Drop Assets to Archive</h2>
-            <p className="text-primary font-bold uppercase tracking-widest text-[10px] md:text-xs mt-2">Release to sync to vault</p>
+            <h1 className="text-2xl md:text-5xl font-headline font-bold text-white tracking-tight truncate">
+              {album.name}
+            </h1>
           </div>
-        )}
+        </div>
 
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
-          <div className="flex items-center gap-3 md:gap-4">
+        <div className="flex items-center gap-3">
+          <Button 
+            onClick={() => fileInputRef.current?.click()}
+            className="flex-1 md:flex-none bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-10 md:h-12 px-6 md:px-8 rounded-xl gap-2 shadow-lg shadow-primary/20 text-xs md:text-sm"
+          >
+            <Plus className="w-4 md:w-5 h-4 md:h-5" />
+            Archive Media
+          </Button>
+        </div>
+      </header>
+
+      {isMediaLoading ? (
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+          {[...Array(8)].map((_, i) => (
+            <div key={i} className="aspect-[3/4] bg-white/5 rounded-xl md:rounded-2xl animate-pulse" />
+          ))}
+        </div>
+      ) : !media || media.length === 0 ? (
+        <div className="min-h-[40vh] border-2 border-dashed border-white/5 rounded-2xl md:rounded-3xl flex flex-col items-center justify-center p-8 md:p-12 text-center group transition-colors hover:border-white/10">
+          <Images className="w-12 h-12 md:w-16 md:h-16 text-white/5 mb-4 md:mb-6 group-hover:text-primary/20 transition-colors" />
+          <h3 className="text-lg md:text-xl font-bold text-white mb-2">Drag Assets Here</h3>
+          <p className="text-xs md:text-sm text-muted-foreground mb-6 md:mb-8 max-w-xs">Drop image files directly onto this page to start archiving into the vault.</p>
+          <div className="flex items-center gap-3 w-full md:w-auto">
             <Button 
-              variant="ghost" 
-              onClick={() => router.push(`/dashboard/artists/${artistId}`)}
-              className="w-9 h-9 md:w-10 md:h-10 p-0 rounded-full hover:bg-white/5 shrink-0"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 mb-0.5 md:mb-1">
-                <Badge variant="outline" className="border-secondary/20 text-secondary text-[9px] md:text-[10px] uppercase font-bold tracking-widest px-1.5 h-5">
-                  Album Segment
-                </Badge>
-                <span className="text-[9px] md:text-[10px] text-white/20 font-bold uppercase tracking-widest flex items-center gap-1">
-                  <Calendar className="w-2.5 h-2.5 md:w-3 md:h-3" />
-                  {new Date(album.createdAt).toLocaleDateString()}
-                </span>
-              </div>
-              <h1 className="text-2xl md:text-5xl font-headline font-bold text-white tracking-tight truncate">
-                {album.name}
-              </h1>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Button 
+              variant="outline" 
               onClick={() => fileInputRef.current?.click()}
-              className="flex-1 md:flex-none bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-10 md:h-12 px-6 md:px-8 rounded-xl gap-2 shadow-lg shadow-primary/20 text-xs md:text-sm"
+              className="flex-1 md:flex-none h-10 md:h-12 px-6 md:px-8 rounded-xl font-bold border-white/10 hover:bg-white/5 text-xs md:text-sm"
             >
-              <Plus className="w-4 md:w-5 h-4 md:h-5" />
-              Archive Media
+              Manual Select
             </Button>
           </div>
-        </header>
+        </div>
+      ) : (
+        <MasonryGallery 
+          media={media} 
+          artistId={artistId as string} 
+          onView={(id) => {
+            const idx = media.findIndex(m => m.id === id);
+            if (idx !== -1) setViewerIndex(idx);
+          }} 
+        />
+      )}
 
-        {isMediaLoading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="aspect-[3/4] bg-white/5 rounded-xl md:rounded-2xl animate-pulse" />
-            ))}
-          </div>
-        ) : !media || media.length === 0 ? (
-          <div className="min-h-[40vh] border-2 border-dashed border-white/5 rounded-2xl md:rounded-3xl flex flex-col items-center justify-center p-8 md:p-12 text-center group transition-colors hover:border-white/10">
-            <Images className="w-12 h-12 md:w-16 md:h-16 text-white/5 mb-4 md:mb-6 group-hover:text-primary/20 transition-colors" />
-            <h3 className="text-lg md:text-xl font-bold text-white mb-2">Drag Assets Here</h3>
-            <p className="text-xs md:text-sm text-muted-foreground mb-6 md:mb-8 max-w-xs">Drop image files directly onto this page to start archiving into the vault.</p>
-            <div className="flex items-center gap-3 w-full md:w-auto">
-              <Button 
-                variant="outline" 
-                onClick={() => fileInputRef.current?.click()}
-                className="flex-1 md:flex-none h-10 md:h-12 px-6 md:px-8 rounded-xl font-bold border-white/10 hover:bg-white/5 text-xs md:text-sm"
-              >
-                Manual Select
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <MasonryGallery 
-            media={media} 
-            artistId={artistId as string} 
-            onView={(id) => {
-              const idx = media.findIndex(m => m.id === id);
-              if (idx !== -1) setViewerIndex(idx);
-            }} 
-          />
-        )}
-
-        {media && (
-          <MediaViewer 
-            isOpen={viewerIndex !== null}
-            onClose={() => setViewerIndex(null)}
-            mediaList={media}
-            currentIndex={viewerIndex || 0}
-            onIndexChange={setViewerIndex}
-          />
-        )}
-      </div>
-    </DashboardLayout>
+      {media && (
+        <MediaViewer 
+          isOpen={viewerIndex !== null}
+          onClose={() => setViewerIndex(null)}
+          mediaList={media}
+          currentIndex={viewerIndex || 0}
+          onIndexChange={setViewerIndex}
+        />
+      )}
+    </div>
   );
 }

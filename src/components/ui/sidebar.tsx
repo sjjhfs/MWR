@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -71,7 +70,8 @@ const SidebarProvider = React.forwardRef<
     const isMobile = useIsMobile()
     const [openMobile, setOpenMobile] = React.useState(false)
 
-    // 2. SIDEBAR PERSISTENCE: Initialize state directly from cookie to prevent reset flicker.
+    // 1. STABLE STATE INITIALIZATION
+    // We read from the cookie immediately to prevent hydration flicker.
     const [_open, _setOpen] = React.useState(() => {
       if (typeof document !== 'undefined') {
         const cookieValue = document.cookie
@@ -96,6 +96,8 @@ const SidebarProvider = React.forwardRef<
           _setOpen(openState)
         }
 
+        // 2. PERSISTENCE
+        // Update the cookie immediately to ensure any layout remount picks it up.
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
       },
       [setOpenProp, open]
