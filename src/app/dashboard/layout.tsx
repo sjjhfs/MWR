@@ -13,6 +13,7 @@ import { collection, getDocs, doc } from 'firebase/firestore';
 import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { ScrollToTop } from '@/components/vault/ScrollToTop';
 
 function AuroraBackground() {
   return (
@@ -81,7 +82,7 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
       } else {
         params.delete('q');
       }
-      router.replace(`${pathname}?${params.toString()}`);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     }, 300);
 
     return () => clearTimeout(handler);
@@ -232,6 +233,7 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
             {children}
           </main>
         </SidebarInset>
+        <ScrollToTop />
       </div>
     </SidebarProvider>
   );
