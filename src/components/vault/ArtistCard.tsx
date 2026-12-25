@@ -90,8 +90,9 @@ export function ArtistCard({ artist }: ArtistCardProps) {
 
   const handleCardClick = (e: React.MouseEvent) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    sessionStorage.setItem('vault_last_card_id', artist.id);
-    sessionStorage.setItem('vault_last_card_top', rect.top.toString());
+    // Use page-specific keys to ensure scroll isolation
+    sessionStorage.setItem('vault_scroll_registry_id', artist.id);
+    sessionStorage.setItem('vault_scroll_registry_top', rect.top.toString());
   };
 
   const albumCount = albums ? albums.length : (isAlbumsLoading ? null : 0);

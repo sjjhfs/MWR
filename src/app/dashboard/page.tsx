@@ -23,14 +23,18 @@ export default function Dashboard() {
 
   const { data: artists, isLoading: isArtistsLoading, error: artistsError } = useCollection(artistsQuery);
 
-  // ELEMENT-BASED SCROLL RESTORATION
+  // ISOLATED ELEMENT-BASED SCROLL RESTORATION
   useEffect(() => {
+    // Initial mount: ensure isolation by defaulting to top if no specific registry restoration is found
+    const lastId = sessionStorage.getItem('vault_scroll_registry_id');
+    const lastTop = sessionStorage.getItem('vault_scroll_registry_top');
+    
+    if (!lastId || !lastTop) {
+      window.scrollTo(0, 0);
+    }
+
     if (!isArtistsLoading && artists && artists.length > 0) {
-      const lastId = sessionStorage.getItem('vault_last_card_id');
-      const lastTop = sessionStorage.getItem('vault_last_card_top');
-      
       if (lastId && lastTop) {
-        // Wait briefly for the DOM to settle after hydration
         const timer = setTimeout(() => {
           const element = document.querySelector(`[data-card-id="${lastId}"]`);
           if (element) {
@@ -44,9 +48,9 @@ export default function Dashboard() {
               behavior: 'instant'
             });
 
-            // Clear the restoration request
-            sessionStorage.removeItem('vault_last_card_id');
-            sessionStorage.removeItem('vault_last_card_top');
+            // Clear the restoration request to prevent repeated firing
+            sessionStorage.removeItem('vault_scroll_registry_id');
+            sessionStorage.removeItem('vault_scroll_registry_top');
           }
         }, 100);
         return () => clearTimeout(timer);

@@ -37,6 +37,13 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [isSyncing, setIsSyncing] = useState(false);
 
+  // PREVENT BROWSER INTERFERENCE: Set scroll restoration to manual globally in dashboard
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
+
   // SEARCH SYNC
   useEffect(() => {
     const handler = setTimeout(() => {

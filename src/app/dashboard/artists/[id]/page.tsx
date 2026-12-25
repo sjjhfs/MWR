@@ -96,14 +96,18 @@ export default function ArtistDetailPage() {
 
   const { data: allMedia, isLoading: isGalleryLoading } = useCollection(unifiedGalleryQuery);
 
-  // ELEMENT-BASED SCROLL RESTORATION
+  // ISOLATED ELEMENT-BASED SCROLL RESTORATION
   useEffect(() => {
+    // Initial mount: ensure isolation by defaulting to top if no specific detail restoration is found
+    const lastId = sessionStorage.getItem('vault_scroll_artist_detail_id');
+    const lastTop = sessionStorage.getItem('vault_scroll_artist_detail_top');
+
+    if (!lastId || !lastTop) {
+      window.scrollTo(0, 0);
+    }
+
     if (!isAlbumsLoading && albums && albums.length > 0 && viewMode === 'albums') {
-      const lastId = sessionStorage.getItem('vault_last_card_id');
-      const lastTop = sessionStorage.getItem('vault_last_card_top');
-      
       if (lastId && lastTop) {
-        // Wait briefly for the DOM to settle after hydration
         const timer = setTimeout(() => {
           const element = document.querySelector(`[data-card-id="${lastId}"]`);
           if (element) {
@@ -117,9 +121,9 @@ export default function ArtistDetailPage() {
               behavior: 'instant'
             });
 
-            // Clear the restoration request
-            sessionStorage.removeItem('vault_last_card_id');
-            sessionStorage.removeItem('vault_last_card_top');
+            // Clear the restoration request to prevent repeated firing
+            sessionStorage.removeItem('vault_scroll_artist_detail_id');
+            sessionStorage.removeItem('vault_scroll_artist_detail_top');
           }
         }, 100);
         return () => clearTimeout(timer);

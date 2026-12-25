@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { MediaViewer } from '@/components/vault/MediaViewer';
 import { MasonryGallery } from '@/components/vault/MasonryGallery';
@@ -44,6 +44,11 @@ export default function AlbumDetailPage() {
     total: 0,
     current: 0
   });
+
+  // ISOLATED SCROLL RESET: Ensure new page always starts at top on mount
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   const albumRef = useMemoFirebase(() => {
     if (!db || !artistId || !albumId || !user) return null;

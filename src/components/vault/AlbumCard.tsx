@@ -65,8 +65,9 @@ export function AlbumCard({ album, isLoading = false }: AlbumCardProps) {
 
   const handleCardClick = (e: React.MouseEvent) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    sessionStorage.setItem('vault_last_card_id', album.id);
-    sessionStorage.setItem('vault_last_card_top', rect.top.toString());
+    // Use page-specific keys for Artist Detail view isolation
+    sessionStorage.setItem('vault_scroll_artist_detail_id', album.id);
+    sessionStorage.setItem('vault_scroll_artist_detail_top', rect.top.toString());
   };
 
   return (
