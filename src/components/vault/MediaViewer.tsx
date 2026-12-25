@@ -164,22 +164,19 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[60]">
           <div className="bg-slate-900/40 backdrop-blur-2xl border border-slate-200/10 rounded-full px-6 h-14 flex items-center gap-6 shadow-2xl">
             {/* Segment Counter */}
-            <div className="flex flex-col">
-              <span className="text-[7px] font-bold uppercase tracking-[0.2em] text-slate-500">Vault Segment</span>
-              <span className="text-[10px] font-bold text-slate-200 tabular-nums">{currentIndex + 1} / {mediaList.length}</span>
+            <div className="flex items-center">
+              <span className="text-xs font-bold text-slate-200 tabular-nums">{currentIndex + 1} / {mediaList.length}</span>
             </div>
 
             <div className="w-px h-4 bg-slate-200/10" />
 
             {/* Metadata Fields */}
             <div className="flex items-center gap-6">
-              <div className="flex flex-col">
-                <span className="text-[7px] font-bold uppercase tracking-[0.2em] text-slate-500">Capture</span>
+              <div className="flex items-center">
                 <span className="text-[10px] font-bold text-slate-300 tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
               </div>
               <div className="h-4 w-px bg-slate-200/10" />
-              <div className="flex flex-col">
-                <span className="text-[7px] font-bold uppercase tracking-[0.2em] text-slate-500">Magnitude</span>
+              <div className="flex items-center">
                 <span className="text-[10px] font-bold text-slate-300 tabular-nums">{(media.fileSize / (1024 * 1024)).toFixed(2)} MB</span>
               </div>
             </div>
