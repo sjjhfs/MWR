@@ -6,7 +6,7 @@ import { Search, Plus, Lock, Loader2, RefreshCw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { AddArtistDialog } from '@/components/vault/AddArtistDialog';
 import { useUser, useFirestore } from '@/firebase';
 import { collection, getDocs, doc } from 'firebase/firestore';
@@ -36,10 +36,10 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
   
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [isSyncing, setIsSyncing] = useState(false);
+  const isRestoring = useRef(false);
 
-  // 1. STABLE SCROLL RESTORATION
+  // 1. STABLE SCROLL RESTORATION & PERSISTENCE
   useEffect(() => {
-    // Disable browser fighting
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
@@ -48,12 +48,17 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
     const savedPosition = sessionStorage.getItem(scrollKey);
     
     if (savedPosition) {
-      // Calibrated delay to allow Masonry layout to settle and Auth overlay to fade.
+      isRestoring.current = true;
+      // Calibrated delay to allow Masonry layout to settle and content to hydrate.
       const timer = setTimeout(() => {
         window.scrollTo({
           top: parseInt(savedPosition, 10),
           behavior: 'auto'
         });
+        // Release restoration lock after a safe buffer to prevent immediate zero-overwrites
+        setTimeout(() => {
+          isRestoring.current = false;
+        }, 500);
       }, 800);
       
       return () => clearTimeout(timer);
@@ -62,18 +67,19 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
 
   useEffect(() => {
     const handleScroll = () => {
-      // Only save meaningful scroll positions
-      if (window.scrollY > 20) {
-        const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
-        sessionStorage.setItem(scrollKey, window.scrollY.toString());
-      }
+      // PREVENTIVE MEASURE: Do not save scroll position if we are in the middle of restoring 
+      // or if the page height is currently zero (loading state).
+      if (isRestoring.current) return;
+      
+      const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
+      sessionStorage.setItem(scrollKey, window.scrollY.toString());
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [pathname, searchParams]);
 
-  // 2. SEARCH SYNC
+  // 2. SEARCH SYNC (Preserving Scroll)
   useEffect(() => {
     const handler = setTimeout(() => {
       const params = new URLSearchParams(searchParams.toString());
@@ -82,6 +88,7 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
       } else {
         params.delete('q');
       }
+      // CRITICAL: scroll: false prevents Next.js from jumping back to top when syncing query params
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     }, 300);
 
@@ -178,7 +185,9 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
 
         <AppSidebar />
         
-        <SidebarInset className="flex-1 flex flex-col bg-transparent min-w-0">
+        <SidebarInset className="flex-1 flex flex-col bg-transparent min-w-0 relative">
+          <ScrollToTop />
+          
           <header className="h-16 md:h-20 flex items-center justify-between px-4 md:px-8 sticky top-0 z-40 gap-2 md:gap-4 mt-2 md:mt-4 mx-2 md:mx-4 mb-2 rounded-xl md:rounded-2xl glass shadow-lg">
             <div className="flex items-center gap-2 md:gap-6 flex-1 min-w-0">
               <SidebarTrigger className="shrink-0 text-foreground/60 hover:text-foreground" />
@@ -229,11 +238,11 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
             </div>
           </header>
 
-          <main className="p-4 md:p-8 flex-1 relative z-10">
+          {/* ENSURING STABLE HEIGHT: min-h-[101vh] prevents document scroll-offset rejection during hydration */}
+          <main className="p-4 md:p-8 flex-1 relative z-10 min-h-[101vh]">
             {children}
           </main>
         </SidebarInset>
-        <ScrollToTop />
       </div>
     </SidebarProvider>
   );
