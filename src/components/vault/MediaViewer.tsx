@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Download } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Minimize, Maximize } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useEffect, useCallback, useState, useRef } from 'react';
@@ -44,17 +44,6 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
     }
   }, []);
 
-  const handleDownload = () => {
-    if (!media) return;
-    const url = media.url;
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `mwr_vault_asset_${media.id}`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
@@ -84,8 +73,8 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-transparent backdrop-blur-3xl border-white/10 overflow-hidden flex flex-col shadow-2xl">
-        <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-transparent z-50">
+      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-white/[0.02] backdrop-blur-[60px] border-white/10 overflow-hidden flex flex-col shadow-[0_0_80px_rgba(0,0,0,0.8)] transition-all duration-700">
+        <DialogHeader className="p-4 border-b border-white/5 flex flex-row items-center justify-between space-y-0 shrink-0 bg-transparent z-50">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
             {/* Filename removed */}
           </DialogTitle>
@@ -163,7 +152,7 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           </div>
         </div>
 
-        <div className="p-4 border-t border-white/10 bg-transparent flex justify-between items-center shrink-0 z-50">
+        <div className="p-4 border-t border-white/5 bg-transparent flex justify-between items-center shrink-0 z-50">
           <div className="text-[10px] md:text-xs text-white/50 flex items-center gap-4">
             {/* Metadata label removed */}
             <span className="tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
@@ -171,15 +160,6 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
           </div>
           
           <div className="flex items-center gap-2 md:gap-4">
-            <Button 
-              onClick={handleDownload}
-              size="sm"
-              variant="ghost"
-              className="text-white/40 hover:text-white font-bold gap-2 text-[10px] uppercase h-8 px-4"
-            >
-              <Download className="w-3 h-3" />
-              Download
-            </Button>
             <Button 
               variant="ghost" 
               size="sm" 
