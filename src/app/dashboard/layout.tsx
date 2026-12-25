@@ -165,7 +165,7 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
         <AuroraBackground />
         
         {isSyncingAuth && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-md">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95">
             <div className="flex flex-col items-center gap-6 relative z-10">
               <div className="relative">
                 <Loader2 className="w-12 h-12 text-primary animate-spin" />

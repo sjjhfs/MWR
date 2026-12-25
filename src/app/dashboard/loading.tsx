@@ -4,11 +4,11 @@ import { Loader2 } from 'lucide-react';
 
 /**
  * Global loading screen for dashboard route transitions.
- * Provides a high-quality transparent glass-blur effect and custom spinner.
+ * Provides a high-quality transparent overlay without blur.
  */
 export default function DashboardLoading() {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md pointer-events-none transition-all duration-500">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 pointer-events-none transition-all duration-500">
       <div className="flex flex-col items-center gap-6">
         <div className="relative">
           <Loader2 className="w-12 h-12 text-primary animate-spin" />
