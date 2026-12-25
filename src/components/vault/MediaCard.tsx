@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Trash2, Check, Eye, Play, MoreVertical, Heart, Image as ImageIcon } from 'lucide-react';
+import { Trash2, Check, Play, MoreVertical, Heart, Image as ImageIcon } from 'lucide-react';
 import { useFirestore } from '@/firebase';
 import { doc, increment } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -21,10 +21,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
+import { useState } from 'react';
 
 interface MediaCardProps {
   media: any;
@@ -116,7 +115,7 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
         </div>
         
         {/* Hover Overlay */}
-        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-3 pointer-events-none">
+        <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity p-3 pointer-events-none">
           <div className="flex justify-end pointer-events-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -150,14 +149,6 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-          
-          <div className="space-y-2 pointer-events-auto">
-            <p className="text-[10px] text-white/70 font-medium truncate mb-1">{media.filename}</p>
-            <Button size="sm" variant="outline" className="w-full h-8 gap-2 text-[10px] uppercase tracking-wider font-bold border-white/20 hover:bg-white/10 text-white" onClick={() => onView(index)}>
-              <Eye className="w-3 h-3" />
-              View Asset
-            </Button>
           </div>
         </div>
 
