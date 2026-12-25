@@ -1,13 +1,10 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Sparkles, Loader2, Download, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Minimize, Maximize, Download } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useEffect, useCallback, useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
-import { enhanceImage } from '@/ai/flows/enhance-image-flow';
-import { useToast } from '@/hooks/use-toast';
 
 interface MediaViewerProps {
   isOpen: boolean;
@@ -19,27 +16,19 @@ interface MediaViewerProps {
 
 export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexChange }: MediaViewerProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isEnhancing, setIsEnhancing] = useState(false);
-  const [processedUrl, setProcessedUrl] = useState<string | null>(null);
-  const [processType, setProcessType] = useState<'enhanced' | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
   
   const media = mediaList[currentIndex];
 
   const handleNext = useCallback(() => {
     if (currentIndex < mediaList.length - 1) {
       onIndexChange(currentIndex + 1);
-      setProcessedUrl(null);
-      setProcessType(null);
     }
   }, [currentIndex, mediaList.length, onIndexChange]);
 
   const handlePrevious = useCallback(() => {
     if (currentIndex > 0) {
       onIndexChange(currentIndex - 1);
-      setProcessedUrl(null);
-      setProcessType(null);
     }
   }, [currentIndex, onIndexChange]);
 
@@ -55,57 +44,15 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
     }
   }, []);
 
-  const handleEnhance = async () => {
-    if (!media || isEnhancing || media.mediaType === 'video') return;
-    
-    setIsEnhancing(true);
-    try {
-      const result = await enhanceImage({ imageDataUri: media.url });
-      
-      if (result.error) {
-        const isQuotaError = result.error === 'AI_QUOTA_EXCEEDED';
-        toast({
-          variant: "destructive",
-          title: isQuotaError ? "AI Quota Reached" : "Enhancement Failed",
-          description: isQuotaError 
-            ? "The AI model is currently at its daily limit. Please try again tomorrow." 
-            : "Could not process the image at this time.",
-        });
-        return;
-      }
-
-      if (result.enhancedImageDataUri) {
-        setProcessedUrl(result.enhancedImageDataUri);
-        setProcessType('enhanced');
-        toast({
-          title: "Image Enhanced",
-          description: "AI has successfully generated a high-quality version.",
-        });
-      }
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "System Error",
-        description: "An unexpected error occurred during processing.",
-      });
-    } finally {
-      setIsEnhancing(false);
-    }
-  };
-
   const handleDownload = () => {
-    const url = processedUrl || media.url;
+    if (!media) return;
+    const url = media.url;
     const link = document.createElement('a');
     link.href = url;
-    link.download = `mwr_vault_${processType || 'original'}_${media.filename}`;
+    link.download = `mwr_vault_asset_${media.id}`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
-
-  const resetMedia = () => {
-    setProcessedUrl(null);
-    setProcessType(null);
   };
 
   useEffect(() => {
@@ -124,33 +71,23 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
       if (e.key === 'ArrowLeft') handlePrevious();
       if (e.key === 'Escape' && !isFullscreen) onClose();
       if (e.key === 'f' || e.key === 'F') toggleFullscreen();
-      if (e.key === 'e' || e.key === 'E') handleEnhance();
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isFullscreen, handleNext, handlePrevious, onClose, toggleFullscreen, handleEnhance]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      setProcessedUrl(null);
-      setProcessType(null);
-      setIsEnhancing(false);
-    }
-  }, [isOpen]);
+  }, [isOpen, isFullscreen, handleNext, handlePrevious, onClose, toggleFullscreen]);
 
   if (!media) return null;
 
   const isVideo = media.mediaType === 'video';
-  const displayUrl = processedUrl || media.url;
+  const displayUrl = media.url;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-transparent backdrop-blur-3xl border-white/10 overflow-hidden flex flex-col shadow-2xl">
         <DialogHeader className="p-4 border-b border-white/10 flex flex-row items-center justify-between space-y-0 shrink-0 bg-transparent z-50">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
-            {media.filename}
-            {processType === 'enhanced' && <Badge className="ml-2 bg-primary text-[10px] uppercase font-bold tracking-widest border-none">Enhanced</Badge>}
+            {/* Filename removed */}
           </DialogTitle>
           <div className="flex items-center gap-2 md:gap-4 text-xs text-white/40 font-medium">
             <span className="hidden sm:inline tabular-nums">{currentIndex + 1} / {mediaList.length}</span>
@@ -214,83 +151,35 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
                 controls 
                 autoPlay 
                 className="max-h-full max-w-full object-contain rounded-md shadow-2xl"
-                onError={(e) => {
-                  console.error("Video play error");
-                }}
               />
             ) : (
-              <>
-                <img 
-                  key={displayUrl}
-                  src={displayUrl} 
-                  alt={media.filename} 
-                  className="max-h-full max-w-full object-contain rounded-md shadow-2xl transition-all duration-500 ease-out"
-                  onError={(e) => {
-                    e.currentTarget.src = "https://picsum.photos/seed/broken/1200/800";
-                  }}
-                />
-                {isEnhancing && (
-                  <div className="absolute inset-0 bg-black/60 backdrop-blur-sm rounded-md flex flex-col items-center justify-center gap-4 z-30">
-                    <div className="relative">
-                      <div className="w-16 h-16 border-4 border-primary/20 rounded-full animate-pulse" />
-                      <div className="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <Sparkles className="w-6 h-6 text-primary" />
-                      </div>
-                    </div>
-                    <p className="text-sm font-bold text-white uppercase tracking-[0.2em] animate-pulse">
-                      AI Enhancing Asset
-                    </p>
-                  </div>
-                )}
-              </>
+              <img 
+                key={displayUrl}
+                src={displayUrl} 
+                alt="Vault Asset" 
+                className="max-h-full max-w-full object-contain rounded-md shadow-2xl"
+              />
             )}
           </div>
         </div>
 
         <div className="p-4 border-t border-white/10 bg-transparent flex justify-between items-center shrink-0 z-50">
           <div className="text-[10px] md:text-xs text-white/50 flex items-center gap-4">
-            <span className="uppercase tracking-widest font-bold hidden sm:inline text-white/20">Metadata</span>
+            {/* Metadata label removed */}
             <span className="tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
             <span className="tabular-nums">{(media.fileSize / (1024 * 1024)).toFixed(2)} MB</span>
           </div>
           
           <div className="flex items-center gap-2 md:gap-4">
-            {!isVideo && (
-              <>
-                {processedUrl ? (
-                  <>
-                    <Button 
-                      onClick={resetMedia}
-                      size="sm"
-                      variant="ghost"
-                      className="text-white/40 hover:text-white font-bold gap-2 text-[10px] uppercase h-8 px-4"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      Revert Original
-                    </Button>
-                    <Button 
-                      onClick={handleDownload}
-                      size="sm"
-                      className="bg-green-600 hover:bg-green-500 text-white font-bold gap-2 text-[10px] uppercase h-8 px-4"
-                    >
-                      <Download className="w-3 h-3" />
-                      Download Enhanced
-                    </Button>
-                  </>
-                ) : (
-                  <Button 
-                    onClick={handleEnhance}
-                    disabled={isEnhancing}
-                    size="sm"
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-2 text-[10px] uppercase h-8 px-4"
-                  >
-                    {isEnhancing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                    Enhance with AI
-                  </Button>
-                )}
-              </>
-            )}
+            <Button 
+              onClick={handleDownload}
+              size="sm"
+              variant="ghost"
+              className="text-white/40 hover:text-white font-bold gap-2 text-[10px] uppercase h-8 px-4"
+            >
+              <Download className="w-3 h-3" />
+              Download
+            </Button>
             <Button 
               variant="ghost" 
               size="sm" 

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Shield, ShieldCheck, Sun, Moon, Zap } from 'lucide-react';
+import { Shield, ShieldCheck, Sun, Moon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
@@ -105,16 +105,6 @@ export default function SettingsPage() {
                 />
                 <Moon className="w-4 h-4 text-muted-foreground" />
               </div>
-            </div>
-            <div className="p-6 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Zap className="w-5 h-5 text-muted-foreground" />
-                <div>
-                  <Label className="text-base font-bold">AI Enhancement Previews</Label>
-                  <p className="text-sm text-muted-foreground">Enable experimental AI upscaling in media viewer</p>
-                </div>
-              </div>
-              <Switch defaultChecked />
             </div>
           </div>
         </section>
