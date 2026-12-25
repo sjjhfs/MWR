@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -38,8 +39,10 @@ export function ScrollToTop() {
   };
 
   // Standard Sidebar widths (matching sidebar.tsx variables)
+  // The Sidebar uses collapsible="offcanvas" by default in the vault, 
+  // which means its width is 0px when closed/minimized in the layout flow.
   const SIDEBAR_WIDTH_PX = 256; // 16rem
-  const SIDEBAR_WIDTH_ICON_PX = 48; // 3rem
+  const SIDEBAR_WIDTH_ICON_PX = 0; 
 
   // Calculate current horizontal offset of the sidebar to center the button in the workspace
   const sidebarOffset = isMobile ? 0 : (state === 'expanded' ? SIDEBAR_WIDTH_PX : SIDEBAR_WIDTH_ICON_PX);
@@ -60,7 +63,8 @@ export function ScrollToTop() {
       <Button
         onClick={scrollToTop}
         size="icon"
-        // Overriding hover styles to keep appearance stable, while maintaining active feedback
+        // Overriding hover styles to keep appearance stable, while maintaining active feedback.
+        // The hover styles match the base styles to prevent any visual shifts on mouseover.
         className="w-12 h-12 md:w-14 md:h-14 rounded-full bg-black/60 backdrop-blur-xl border border-white/10 text-white shadow-2xl transition-all duration-300 pointer-events-auto active:scale-95 hover:bg-black/60 hover:text-white hover:border-white/10"
         aria-label="Scroll to top"
       >
