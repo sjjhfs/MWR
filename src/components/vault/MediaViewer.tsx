@@ -73,10 +73,10 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-white/[0.02] backdrop-blur-[60px] border-white/10 overflow-hidden flex flex-col shadow-[0_0_80px_rgba(0,0,0,0.8)] transition-all duration-700">
+      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-white/[0.01] backdrop-blur-[120px] border-white/5 overflow-hidden flex flex-col shadow-[0_0_100px_rgba(0,0,0,0.9)] transition-all duration-700">
         <DialogHeader className="p-4 border-b border-white/5 flex flex-row items-center justify-between space-y-0 shrink-0 bg-transparent z-50">
           <DialogTitle className="text-white text-lg font-bold truncate pr-8">
-            {/* Filename removed */}
+            {/* Filename removed per request */}
           </DialogTitle>
           <div className="flex items-center gap-2 md:gap-4 text-xs text-white/40 font-medium">
             <span className="hidden sm:inline tabular-nums">{currentIndex + 1} / {mediaList.length}</span>
@@ -154,7 +154,6 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
         <div className="p-4 border-t border-white/5 bg-transparent flex justify-between items-center shrink-0 z-50">
           <div className="text-[10px] md:text-xs text-white/50 flex items-center gap-4">
-            {/* Metadata label removed */}
             <span className="tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
             <span className="tabular-nums">{(media.fileSize / (1024 * 1024)).toFixed(2)} MB</span>
           </div>
