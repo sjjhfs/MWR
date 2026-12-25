@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -70,19 +71,20 @@ const SidebarProvider = React.forwardRef<
     const isMobile = useIsMobile()
     const [openMobile, setOpenMobile] = React.useState(false)
 
-    const [_open, _setOpen] = React.useState(defaultOpen)
-    
-    // Sync with cookie on mount to handle layout remounts during navigation
-    React.useEffect(() => {
-      const cookieValue = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith(`${SIDEBAR_COOKIE_NAME}=`))
-        ?.split("=")[1]
-      
-      if (cookieValue !== undefined) {
-        _setOpen(cookieValue === "true")
+    // 2. SIDEBAR PERSISTENCE: Initialize state directly from cookie to prevent reset flicker.
+    const [_open, _setOpen] = React.useState(() => {
+      if (typeof document !== 'undefined') {
+        const cookieValue = document.cookie
+          .split("; ")
+          .find((row) => row.startsWith(`${SIDEBAR_COOKIE_NAME}=`))
+          ?.split("=")[1]
+        
+        if (cookieValue !== undefined) {
+          return cookieValue === "true";
+        }
       }
-    }, [])
+      return defaultOpen;
+    })
 
     const open = openProp ?? _open
     const setOpen = React.useCallback(

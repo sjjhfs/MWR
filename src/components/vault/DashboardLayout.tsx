@@ -1,3 +1,4 @@
+
 "use client";
 
 import { AppSidebar } from './Sidebar';
@@ -37,33 +38,33 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // Scroll Restoration Logic
-  // This effect tracks and restores scroll position for each unique URL path.
-  // It handles layout remounting by persisting position to sessionStorage.
+  // 1. SCROLL RESTORATION: Track and restore scroll position for every unique view.
   useEffect(() => {
     const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
     const savedPosition = sessionStorage.getItem(scrollKey);
     
     if (savedPosition) {
-      // Calibrated delay (800ms) to allow for Firestore data hydration and Masonry layout settling.
+      // Calibrated delay to allow Masonry layout to settle and Auth overlay to fade.
       const timer = setTimeout(() => {
         window.scrollTo({
           top: parseInt(savedPosition, 10),
           behavior: 'auto'
         });
-      }, 800);
+      }, 600);
       
       return () => clearTimeout(timer);
     } else {
-      // Ensure new page views start at the top
       window.scrollTo(0, 0);
     }
   }, [pathname, searchParams]);
 
   useEffect(() => {
     const handleScroll = () => {
-      const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
-      sessionStorage.setItem(scrollKey, window.scrollY.toString());
+      // Only save if we have a valid position to avoid overwriting with 0 during transitions.
+      if (window.scrollY > 0) {
+        const scrollKey = `vault_scroll_${pathname}${searchParams.toString()}`;
+        sessionStorage.setItem(scrollKey, window.scrollY.toString());
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -153,37 +154,33 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   const isSyncingAuth = isAuthenticated === null || (isAuthenticated === true && (isUserLoading || !user));
 
-  if (isSyncingAuth) {
-    return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background">
-        <AuroraBackground />
-        <div className="flex flex-col items-center gap-6 relative z-10">
-          <div className="relative">
-            <Loader2 className="w-12 h-12 text-primary animate-spin" />
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
-            </div>
-          </div>
-          <p className="text-[10px] text-foreground/40 font-bold uppercase tracking-widest animate-pulse">Initializing Secure Environment</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full text-foreground relative overflow-x-hidden">
         <AuroraBackground />
         
+        {/* Auth Loader Overlay: Prevents layout unmounting to preserve Sidebar state */}
+        {isSyncingAuth && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-md">
+            <div className="flex flex-col items-center gap-6 relative z-10">
+              <div className="relative">
+                <Loader2 className="w-12 h-12 text-primary animate-spin" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-2.5 h-2.5 bg-primary rounded-full animate-ping" />
+                </div>
+              </div>
+              <p className="text-[10px] text-foreground/40 font-bold uppercase tracking-widest animate-pulse">Initializing Secure Environment</p>
+            </div>
+          </div>
+        )}
+
         <AppSidebar />
         
         <SidebarInset className="flex-1 flex flex-col bg-transparent min-w-0">
           <header className="h-16 md:h-20 flex items-center justify-between px-4 md:px-8 sticky top-0 z-40 gap-2 md:gap-4 mt-2 md:mt-4 mx-2 md:mx-4 mb-2 rounded-xl md:rounded-2xl glass shadow-lg">
-            {/* Left Section: Nav & Search */}
             <div className="flex items-center gap-2 md:gap-6 flex-1 min-w-0">
               <SidebarTrigger className="shrink-0 text-foreground/60 hover:text-foreground" />
               
-              {/* Responsive Search Bar */}
               <div className="relative flex items-center h-10 md:h-11 flex-1 bg-foreground/5 border border-foreground/10 focus-within:bg-foreground/10 focus-within:border-primary/20 rounded-lg md:rounded-xl overflow-hidden px-3 md:px-4 max-w-[160px] sm:max-w-sm transition-all duration-300">
                 <Search className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0 text-foreground/20" />
                 <Input 
@@ -195,9 +192,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            {/* Right Section: Actions - Expanding buttons hidden mobile labels */}
             <div className="flex items-center gap-1.5 md:gap-3 shrink-0">
-              {/* Refresh Button */}
               <div 
                 onClick={handleContextualRecount}
                 className={cn(
@@ -211,7 +206,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 </span>
               </div>
 
-              {/* Add Artist Button */}
               <AddArtistDialog>
                 <div className="flex items-center justify-center h-10 md:h-11 px-0 md:hover:px-5 group transition-all duration-500 ease-out bg-primary md:hover:bg-primary/90 text-primary-foreground font-bold rounded-lg md:rounded-xl shadow-lg shadow-primary/20 cursor-pointer overflow-hidden min-w-[40px] md:min-w-[44px]">
                   <Plus className="w-5 h-5 shrink-0" />
@@ -221,7 +215,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 </div>
               </AddArtistDialog>
               
-              {/* Lock Button */}
               <div 
                 onClick={logout}
                 className="flex items-center justify-center h-10 md:h-11 px-0 md:hover:px-5 group transition-all duration-500 ease-out bg-foreground/5 border border-foreground/5 md:hover:bg-destructive/10 md:hover:border-destructive/20 text-foreground/60 md:hover:text-destructive rounded-lg md:rounded-xl cursor-pointer overflow-hidden min-w-[40px] md:min-w-[44px]"
