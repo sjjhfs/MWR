@@ -1,3 +1,4 @@
+
 "use client";
 
 import { ChevronLeft, ChevronRight, X, Minimize, Maximize } from 'lucide-react';
@@ -73,38 +74,47 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-white/[0.01] backdrop-blur-[120px] border-white/5 overflow-hidden flex flex-col shadow-[0_0_100px_rgba(0,0,0,0.9)] transition-all duration-700">
-        <DialogHeader className="p-4 border-b border-white/5 flex flex-row items-center justify-between space-y-0 shrink-0 bg-transparent z-50">
-          <DialogTitle className="text-white text-lg font-bold truncate pr-8">
-            {/* Filename removed per request */}
-          </DialogTitle>
-          <div className="flex items-center gap-2 md:gap-4 text-xs text-white/40 font-medium">
-            <span className="hidden sm:inline tabular-nums">{currentIndex + 1} / {mediaList.length}</span>
-            <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 text-white/60 hover:text-white hover:bg-white/10">
-              <X className="w-5 h-5" />
-            </Button>
+      <DialogContent className="max-w-[98vw] h-[95vh] p-0 bg-white/5 backdrop-blur-3xl border border-white/20 overflow-hidden flex flex-col shadow-[0_8px_32px_rgba(0,0,0,0.4)] transition-all duration-700 rounded-[2rem]">
+        {/* Floating Top Header */}
+        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[60] w-fit min-w-[200px]">
+          <div className="bg-white/10 backdrop-blur-2xl border border-white/20 rounded-2xl px-6 h-14 flex items-center justify-between gap-8 shadow-xl">
+             <div className="flex items-center gap-3">
+               <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/40">Segment /</span>
+               <span className="text-sm font-bold text-white tabular-nums">{currentIndex + 1} of {mediaList.length}</span>
+             </div>
+             <div className="flex items-center gap-2">
+               <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={onClose} 
+                className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-all"
+               >
+                <X className="w-5 h-5" />
+               </Button>
+             </div>
           </div>
-        </DialogHeader>
+        </div>
 
         <div 
           ref={containerRef} 
           className={cn(
             "flex-1 relative flex items-center justify-center overflow-hidden transition-all",
-            !isFullscreen ? "p-[5px]" : "p-0"
+            !isFullscreen ? "p-4 md:p-12" : "p-0"
           )}
         >
-          <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none z-20">
+          {/* Liquid Side Navigation */}
+          <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none z-[55]">
             <Button
               variant="ghost"
               size="icon"
               disabled={currentIndex === 0}
               onClick={handlePrevious}
               className={cn(
-                "w-12 h-12 rounded-full bg-black/20 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
-                currentIndex === 0 ? "opacity-0" : "hover:bg-primary hover:border-primary shadow-xl"
+                "w-16 h-16 rounded-full bg-white/5 backdrop-blur-2xl border border-white/10 text-white pointer-events-auto transition-all group",
+                currentIndex === 0 ? "opacity-0" : "hover:bg-white/20 hover:border-white/30 hover:scale-110 shadow-2xl"
               )}
             >
-              <ChevronLeft className="w-8 h-8" />
+              <ChevronLeft className="w-8 h-8 transition-transform group-hover:-translate-x-1" />
             </Button>
             <Button
               variant="ghost"
@@ -112,11 +122,11 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               disabled={currentIndex === mediaList.length - 1}
               onClick={handleNext}
               className={cn(
-                "w-12 h-12 rounded-full bg-black/20 backdrop-blur-md border border-white/10 text-white pointer-events-auto transition-all",
-                currentIndex === mediaList.length - 1 ? "opacity-0" : "hover:bg-primary hover:border-primary shadow-xl"
+                "w-16 h-16 rounded-full bg-white/5 backdrop-blur-2xl border border-white/10 text-white pointer-events-auto transition-all group",
+                currentIndex === mediaList.length - 1 ? "opacity-0" : "hover:bg-white/20 hover:border-white/30 hover:scale-110 shadow-2xl"
               )}
             >
-              <ChevronRight className="w-8 h-8" />
+              <ChevronRight className="w-8 h-8 transition-transform group-hover:translate-x-1" />
             </Button>
           </div>
 
@@ -125,10 +135,10 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
               variant="ghost" 
               size="sm" 
               onClick={toggleFullscreen} 
-              className="absolute top-4 right-4 z-50 bg-black/30 hover:bg-black/60 text-white rounded-xl px-4 h-10 border border-white/10 pointer-events-auto gap-2 font-bold uppercase tracking-widest text-[10px] shadow-2xl"
+              className="absolute top-24 left-1/2 -translate-x-1/2 z-[60] bg-white/10 backdrop-blur-xl hover:bg-white/20 text-white rounded-xl px-6 h-12 border border-white/20 pointer-events-auto gap-3 font-bold uppercase tracking-widest text-[10px] shadow-2xl transition-all"
             >
               <Minimize className="w-4 h-4" />
-              Exit Fullscreen
+              Minimize View
             </Button>
           )}
 
@@ -139,35 +149,45 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
                 src={media.url} 
                 controls 
                 autoPlay 
-                className="max-h-full max-w-full object-contain rounded-md shadow-2xl"
+                className="max-h-full max-w-full object-contain rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.6)]"
               />
             ) : (
               <img 
                 key={displayUrl}
                 src={displayUrl} 
                 alt="Vault Asset" 
-                className="max-h-full max-w-full object-contain rounded-md shadow-2xl"
+                className="max-h-full max-w-full object-contain rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-all duration-700"
               />
             )}
           </div>
         </div>
 
-        <div className="p-4 border-t border-white/5 bg-transparent flex justify-between items-center shrink-0 z-50">
-          <div className="text-[10px] md:text-xs text-white/50 flex items-center gap-4">
-            <span className="tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
-            <span className="tabular-nums">{(media.fileSize / (1024 * 1024)).toFixed(2)} MB</span>
-          </div>
-          
-          <div className="flex items-center gap-2 md:gap-4">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={toggleFullscreen} 
-              className="text-white/40 hover:text-white text-[10px] uppercase font-bold tracking-widest gap-2"
-            >
-              {isFullscreen ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
-              {isFullscreen ? "Exit Fullscreen" : "Fullscreen (F)"}
-            </Button>
+        {/* Floating Bottom Info Bar */}
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[60] w-fit">
+          <div className="bg-white/5 backdrop-blur-3xl border border-white/10 rounded-2xl px-8 h-16 flex items-center gap-12 shadow-2xl">
+            <div className="flex items-center gap-8">
+              <div className="flex flex-col">
+                <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-white/30 mb-0.5">Capture Date</span>
+                <span className="text-xs font-bold text-white tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
+              </div>
+              <div className="h-4 w-px bg-white/10" />
+              <div className="flex flex-col">
+                <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-white/30 mb-0.5">Asset Magnitude</span>
+                <span className="text-xs font-bold text-white tabular-nums">{(media.fileSize / (1024 * 1024)).toFixed(2)} MB</span>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={toggleFullscreen} 
+                className="h-10 px-4 bg-white/5 hover:bg-white/10 text-white/40 hover:text-white text-[9px] uppercase font-bold tracking-[0.2em] gap-2 rounded-xl transition-all border border-white/5"
+              >
+                {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+                {isFullscreen ? "Standard" : "Fullscreen"}
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>
