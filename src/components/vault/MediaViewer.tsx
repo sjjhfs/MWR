@@ -162,35 +162,35 @@ export function MediaViewer({ isOpen, onClose, mediaList, currentIndex, onIndexC
 
         {/* Unified Bottom Control Hub - Cool Liquid Glass */}
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[60]">
-          <div className="bg-slate-900/40 backdrop-blur-2xl border border-slate-200/10 rounded-full px-6 h-14 flex items-center gap-6 shadow-2xl">
+          <div className="bg-slate-900/40 backdrop-blur-2xl border border-slate-200/10 rounded-full px-5 h-11 flex items-center gap-4 shadow-2xl">
             {/* Segment Counter */}
             <div className="flex items-center">
-              <span className="text-xs font-bold text-slate-200 tabular-nums">{currentIndex + 1} / {mediaList.length}</span>
+              <span className="text-[11px] font-bold text-slate-200 tabular-nums">{currentIndex + 1} / {mediaList.length}</span>
             </div>
 
-            <div className="w-px h-4 bg-slate-200/10" />
+            <div className="w-px h-3 bg-slate-200/10" />
 
             {/* Metadata Fields */}
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-4">
               <div className="flex items-center">
                 <span className="text-[10px] font-bold text-slate-300 tabular-nums">{new Date(media.createdAt).toLocaleDateString()}</span>
               </div>
-              <div className="h-4 w-px bg-slate-200/10" />
+              <div className="h-3 w-px bg-slate-200/10" />
               <div className="flex items-center">
                 <span className="text-[10px] font-bold text-slate-300 tabular-nums">{(media.fileSize / (1024 * 1024)).toFixed(2)} MB</span>
               </div>
             </div>
             
-            <div className="w-px h-4 bg-slate-200/10" />
+            <div className="w-px h-3 bg-slate-200/10" />
 
             {/* Controls */}
             <Button 
               variant="ghost" 
               size="sm" 
               onClick={toggleFullscreen} 
-              className="h-8 px-4 bg-white/5 hover:bg-white/10 text-blue-400 hover:text-blue-300 text-[9px] uppercase font-bold tracking-[0.1em] gap-2 rounded-full transition-all border border-blue-400/10"
+              className="h-7 px-3 bg-white/5 hover:bg-white/10 text-blue-400 hover:text-blue-300 text-[9px] uppercase font-bold tracking-[0.1em] gap-2 rounded-full transition-all border border-blue-400/10"
             >
-              {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+              {isFullscreen ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
               {isFullscreen ? "Standard" : "Fullscreen"}
             </Button>
           </div>
