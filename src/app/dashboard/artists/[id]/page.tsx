@@ -16,6 +16,8 @@ import {
   CheckCircle2,
   Calendar,
   Heart,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -31,6 +33,7 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MasonryGallery } from '@/components/vault/MasonryGallery';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 type SortMode = 'name' | 'added' | 'quantity' | 'favorite';
 
@@ -41,7 +44,6 @@ export default function ArtistDetailPage() {
   const db = useFirestore();
   const { user, isUserLoading: isAuthLoading } = useUser();
   
-  // Managed viewMode via URL query params for back-button integration
   const viewMode = (searchParams.get('view') as 'albums' | 'gallery') || 'albums';
   const [sortMode, setSortMode] = useState<SortMode>('added');
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -68,23 +70,20 @@ export default function ArtistDetailPage() {
     }
   };
 
-  // 1. Real-time Artist Metadata
   const artistRef = useMemoFirebase(() => {
     if (!db || !id || !user) return null;
     return doc(db, 'artists', id as string);
   }, [db, id, user]);
 
-  const { data: artist, isLoading: isArtistLoading } = useDoc(artistRef);
+  const { data: artist, isLoading: isArtistLoading, error: artistError } = useDoc(artistRef);
 
-  // 2. Real-time Album Collection
   const albumsQuery = useMemoFirebase(() => {
     if (!db || !id || isAuthLoading || !user?.uid) return null;
     return query(collection(db, 'artists', id as string, 'albums'), orderBy('createdAt', 'desc'));
   }, [db, id, isAuthLoading, user?.uid]);
 
-  const { data: albums, isLoading: isAlbumsLoading } = useCollection(albumsQuery);
+  const { data: albums, isLoading: isAlbumsLoading, error: albumsError } = useCollection(albumsQuery);
 
-  // 3. Real-time Unified Gallery Query (collectionGroup for high-speed streaming)
   const unifiedGalleryQuery = useMemoFirebase(() => {
     if (!db || !id || isAuthLoading || !user?.uid || viewMode !== 'gallery') return null;
     return query(
@@ -94,11 +93,9 @@ export default function ArtistDetailPage() {
     );
   }, [db, id, isAuthLoading, user?.uid, viewMode]);
 
-  const { data: allMedia, isLoading: isGalleryLoading } = useCollection(unifiedGalleryQuery);
+  const { data: allMedia, isLoading: isGalleryLoading, error: galleryError } = useCollection(unifiedGalleryQuery);
 
-  // ISOLATED ELEMENT-BASED SCROLL RESTORATION
   useEffect(() => {
-    // Initial mount: ensure isolation by defaulting to top if no specific detail restoration is found
     const lastId = sessionStorage.getItem('vault_scroll_artist_detail_id');
     const lastTop = sessionStorage.getItem('vault_scroll_artist_detail_top');
 
@@ -121,7 +118,6 @@ export default function ArtistDetailPage() {
               behavior: 'instant'
             });
 
-            // Clear the restoration request to prevent repeated firing
             sessionStorage.removeItem('vault_scroll_artist_detail_id');
             sessionStorage.removeItem('vault_scroll_artist_detail_top');
           }
@@ -131,7 +127,6 @@ export default function ArtistDetailPage() {
     }
   }, [albums, isAlbumsLoading, viewMode]);
 
-  // Sorting logic for real-time albums
   const sortedAlbums = useMemo(() => {
     if (!albums) return [];
     let result = [...albums].filter(album => 
@@ -146,7 +141,6 @@ export default function ArtistDetailPage() {
     return result;
   }, [albums, sortMode, searchQuery]);
 
-  // Group media by album for the Unified Masonry Gallery View
   const groupedMedia = useMemo(() => {
     if (!allMedia) return {};
     return allMedia.reduce((acc: any, item: any) => {
@@ -174,7 +168,7 @@ export default function ArtistDetailPage() {
     }
   };
 
-  if (isArtistLoading || artist === null) {
+  if (isArtistLoading || (artist === null && !artistError)) {
     return (
       <div className="h-[50vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -182,9 +176,15 @@ export default function ArtistDetailPage() {
     );
   }
 
-  if (!artist) {
+  if (artistError || !artist) {
     return (
-      <div className="p-12 text-center text-white/40 uppercase tracking-widest font-bold">Archive registry not found.</div>
+      <div className="p-12 text-center text-white/40 uppercase tracking-widest font-bold flex flex-col items-center gap-4">
+        <AlertCircle className="w-12 h-12 text-destructive" />
+        <div>Archive registry not found or access denied.</div>
+        <Button variant="outline" onClick={() => window.location.reload()} className="border-white/10 gap-2">
+          <RefreshCw className="w-4 h-4" /> Retry
+        </Button>
+      </div>
     );
   }
 
@@ -195,6 +195,15 @@ export default function ArtistDetailPage() {
   return (
     <TooltipProvider>
       <div className="space-y-4 md:space-y-8">
+        {/* Error reporting for sub-queries */}
+        {(albumsError || galleryError) && (
+          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-2xl mb-4">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Sync Error</AlertTitle>
+            <AlertDescription>Failed to synchronize part of the archive hierarchy.</AlertDescription>
+          </Alert>
+        )}
+
         <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
           <div className="flex items-center gap-3 md:gap-4">
             <Button 
@@ -293,8 +302,10 @@ export default function ArtistDetailPage() {
         </div>
 
         {viewMode === 'albums' ? (
-          isAlbumsLoading || albums === null ? (
+          isAlbumsLoading || (albums === null && !albumsError) ? (
             <div className="flex justify-center p-12"><Loader2 className="w-6 h-6 text-primary animate-spin" /></div>
+          ) : albumsError && !albums ? (
+             <div className="py-20 text-center text-white/10 uppercase tracking-[0.3em] font-bold text-xs md:text-sm">Hierarchy Load Error</div>
           ) : sortedAlbums.length === 0 ? (
             <div className="h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-2xl md:rounded-3xl text-center p-8 md:p-12">
               <p className="text-muted-foreground uppercase tracking-widest font-bold text-[10px] md:text-xs opacity-50">No segments found in this registry.</p>
@@ -361,7 +372,7 @@ export default function ArtistDetailPage() {
                   );
                 })}
               </div>
-            ) : isGalleryLoading || albums === null ? (
+            ) : isGalleryLoading || (albums === null && !albumsError) ? (
               <div className="flex gap-4 md:gap-6">
                 {[...Array(4)].map((_, i) => <div key={i} className="flex-1 aspect-[3/4] bg-white/5 rounded-xl animate-pulse" />)}
               </div>

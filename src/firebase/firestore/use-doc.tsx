@@ -37,7 +37,7 @@ export function useDoc<T = any>(
   const [isLoading, setIsLoading] = useState<boolean>(!!memoizedDocRef);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
-  // Synchronous reset when ref changes
+  // Synchronous state reset
   const [prevRef, setPrevRef] = useState(memoizedDocRef);
   if (memoizedDocRef !== prevRef) {
     setPrevRef(memoizedDocRef);
@@ -76,23 +76,20 @@ export function useDoc<T = any>(
         (err: FirestoreError) => {
           if (!isSubscribed) return;
 
-          // CRITICAL: Stop retrying for terminal failures
-          const terminalErrors = ['resource-exhausted', 'permission-denied', 'unauthenticated', 'failed-precondition'];
-          if (terminalErrors.includes(err.code)) {
-            unsubscribe(); // Stop the background retry loop
-          }
-
-          const contextualError = new FirestorePermissionError({
-            operation: 'get',
-            path: memoizedDocRef.path,
-          });
-
-          setError(contextualError);
+          setError(err);
           setData(null);
           setIsLoading(false);
 
-          // Trigger global error propagation ONLY for permission issues
+          const terminalErrors = ['resource-exhausted', 'permission-denied', 'unauthenticated', 'failed-precondition'];
+          if (terminalErrors.includes(err.code)) {
+            unsubscribe();
+          }
+
           if (err.code === 'permission-denied') {
+            const contextualError = new FirestorePermissionError({
+              operation: 'get',
+              path: memoizedDocRef.path,
+            });
             errorEmitter.emit('permission-error', contextualError);
           }
         }

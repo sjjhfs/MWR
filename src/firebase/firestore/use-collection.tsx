@@ -51,9 +51,7 @@ export function useCollection<T = any>(
   const [isLoading, setIsLoading] = useState<boolean>(!!memoizedTargetRefOrQuery);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
-  // CRITICAL: Synchronous state reset when the query changes.
-  // This prevents the "flash of empty state" where the component sees isLoading: false
-  // but data: null for one or more render cycles before useEffect runs.
+  // Synchronous state reset when the query changes to prevent stale data flashes.
   const [prevQuery, setPrevQuery] = useState(memoizedTargetRefOrQuery);
   if (memoizedTargetRefOrQuery !== prevQuery) {
     setPrevQuery(memoizedTargetRefOrQuery);
@@ -105,18 +103,16 @@ export function useCollection<T = any>(
         (err: FirestoreError) => {
           if (!isSubscribed) return;
           
-          // Set error first so UI can react
           setError(err);
           setData(null);
           setIsLoading(false);
 
-          // CRITICAL: Stop retrying for terminal failures to prevent "maximum backoff delay" warnings
+          // Stop retrying for terminal failures
           const terminalErrors = ['resource-exhausted', 'permission-denied', 'unauthenticated', 'failed-precondition'];
           if (terminalErrors.includes(err.code)) {
-            unsubscribe(); // Immediately stop the background retry loop
+            unsubscribe();
           }
 
-          // Emit for global catch only if it's a real permission denial
           if (err.code === 'permission-denied') {
              const contextualError = new FirestorePermissionError({
               operation: 'list',

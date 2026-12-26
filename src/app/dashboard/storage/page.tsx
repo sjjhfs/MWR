@@ -12,7 +12,6 @@ export default function StoragePage() {
   const { user, isUserLoading } = useUser();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Load all artists to get the "Sigma" total counts from registries
   const artistsQuery = useMemoFirebase(() => {
     if (!db || isUserLoading || !user?.uid) return null;
     return query(collection(db, 'artists'));
@@ -21,13 +20,13 @@ export default function StoragePage() {
   const { data: artists, isLoading: isArtistsLoading, error: artistsError } = useCollection(artistsQuery);
 
   const isQuotaExceeded = (artistsError as any)?.code === 'resource-exhausted';
+  const isPermissionDenied = (artistsError as any)?.code === 'permission-denied';
 
   const handleRefresh = () => {
     setIsRefreshing(true);
     window.location.reload();
   };
 
-  // Calculate the "Sigma" total count from artist registries
   const totalArchivedImages = useMemo(() => {
     if (!artists) return 0;
     return artists.reduce((acc, artist) => acc + (Number(artist.totalMediaCount) || 0), 0);
@@ -52,12 +51,18 @@ export default function StoragePage() {
         </Button>
       </div>
 
-      {isQuotaExceeded && (
+      {(isQuotaExceeded || isPermissionDenied || artistsError) && (
         <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-3xl p-6">
           <AlertCircle className="h-5 w-5" />
-          <AlertTitle className="text-lg font-bold mb-1">Firestore Quota Reached</AlertTitle>
+          <AlertTitle className="text-lg font-bold mb-1">
+            {isQuotaExceeded ? "Firestore Quota Reached" : isPermissionDenied ? "Access Denied" : "Registry Connection Failed"}
+          </AlertTitle>
           <AlertDescription className="text-white/70">
-            The free tier document write limit for today has been reached. Archive functions are temporarily locked.
+            {isQuotaExceeded 
+              ? "The free tier document write limit for today has been reached. Archive functions are temporarily locked." 
+              : isPermissionDenied 
+              ? "Your current account does not have permission to scan the archive registries." 
+              : "An error occurred while connecting to the archive database."}
           </AlertDescription>
         </Alert>
       )}
@@ -70,7 +75,7 @@ export default function StoragePage() {
           <div>
             <p className="text-muted-foreground text-sm">Archived Images</p>
             <h3 className="text-3xl font-bold text-white min-h-[36px] flex items-center">
-              {isArtistsLoading ? <Loader2 className="w-6 h-6 animate-spin text-primary" /> : totalArchivedImages}
+              {isArtistsLoading || (artists === null && !artistsError) ? <Loader2 className="w-6 h-6 animate-spin text-primary" /> : totalArchivedImages}
             </h3>
           </div>
         </div>

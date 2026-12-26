@@ -1,13 +1,14 @@
 "use client";
 
 import { ArtistCard } from '@/components/vault/ArtistCard';
-import { Plus, Loader2, AlertCircle } from 'lucide-react';
+import { Plus, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { AddArtistDialog } from '@/components/vault/AddArtistDialog';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
 import { useSearchParams } from 'next/navigation';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { useEffect } from 'react';
+import { Button } from '@/components/ui/button';
 
 export default function Dashboard() {
   const db = useFirestore();
@@ -15,7 +16,6 @@ export default function Dashboard() {
   const searchParams = useSearchParams();
   const searchQuery = searchParams.get('q')?.toLowerCase() || '';
   
-  // Artist View Data - Sorted from oldest to newest (ascending)
   const artistsQuery = useMemoFirebase(() => {
     if (!db || !user) return null;
     return query(collection(db, 'artists'), orderBy('createdAt', 'asc'));
@@ -25,7 +25,6 @@ export default function Dashboard() {
 
   // ISOLATED ELEMENT-BASED SCROLL RESTORATION
   useEffect(() => {
-    // Initial mount: ensure isolation by defaulting to top if no specific registry restoration is found
     const lastId = sessionStorage.getItem('vault_scroll_registry_id');
     const lastTop = sessionStorage.getItem('vault_scroll_registry_top');
     
@@ -48,7 +47,6 @@ export default function Dashboard() {
               behavior: 'instant'
             });
 
-            // Clear the restoration request to prevent repeated firing
             sessionStorage.removeItem('vault_scroll_registry_id');
             sessionStorage.removeItem('vault_scroll_registry_top');
           }
@@ -59,20 +57,32 @@ export default function Dashboard() {
   }, [artists, isArtistsLoading]);
 
   const isQuotaExceeded = (artistsError as any)?.code === 'resource-exhausted';
+  const isPermissionDenied = (artistsError as any)?.code === 'permission-denied';
 
-  // Filtering
   const filteredArtists = artists?.filter(artist => 
     artist.name.toLowerCase().includes(searchQuery)
   );
 
   return (
     <div className="space-y-4 md:space-y-8">
-      {isQuotaExceeded && (
+      {/* Error Overlays: Ensure these are visible even if loading check fails */}
+      {artistsError && (
         <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-2xl md:rounded-3xl p-4 md:p-6 mb-4 md:mb-8">
           <AlertCircle className="h-5 w-5" />
-          <AlertTitle className="text-base md:text-lg font-bold mb-1">Daily Limit Reached</AlertTitle>
-          <AlertDescription className="text-white/70 text-xs md:text-sm">
-            The daily free tier limit for Firestore has been reached. Some artists may not appear until the quota resets.
+          <AlertTitle className="text-base md:text-lg font-bold mb-1">
+            {isQuotaExceeded ? "Daily Limit Reached" : isPermissionDenied ? "Access Denied" : "Data Connection Error"}
+          </AlertTitle>
+          <AlertDescription className="text-white/70 text-xs md:text-sm flex flex-col gap-3 items-start">
+            <p>
+              {isQuotaExceeded 
+                ? "The daily free tier limit for Firestore has been reached. Please try again tomorrow." 
+                : isPermissionDenied 
+                ? "You do not have permission to view this registry. Check your login status." 
+                : "An unexpected error occurred while fetching the registry data."}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="border-white/20 h-8 gap-2">
+              <RefreshCw className="w-3 h-3" /> Retry Connection
+            </Button>
           </AlertDescription>
         </Alert>
       )}
@@ -81,11 +91,17 @@ export default function Dashboard() {
         <h2 className="text-xl md:text-2xl font-headline font-bold text-white tracking-tight">Artist Registry</h2>
       </div>
 
-      {isArtistsLoading || artists === null ? (
+      {/* CORE STATE SWITCH: Prioritize error visibility, then loader, then data */}
+      {isArtistsLoading || (artists === null && !artistsError) ? (
         <div className="h-[50vh] flex items-center justify-center">
           <div className="relative">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>
+        </div>
+      ) : artistsError && !artists ? (
+        <div className="h-[50vh] flex flex-col items-center justify-center text-center opacity-50">
+          <AlertCircle className="w-12 h-12 mb-4 text-destructive" />
+          <p className="text-sm font-bold uppercase tracking-widest">Registry Sync Failed</p>
         </div>
       ) : artists.length === 0 ? (
         <AddArtistDialog>

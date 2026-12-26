@@ -14,12 +14,15 @@ import {
   Info,
   Calendar,
   Upload,
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, query, orderBy, increment } from 'firebase/firestore';
 import { setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 export default function AlbumDetailPage() {
   const { id: albumId } = useParams();
@@ -45,7 +48,6 @@ export default function AlbumDetailPage() {
     current: 0
   });
 
-  // ISOLATED SCROLL RESET: Ensure new page always starts at top on mount
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -55,7 +57,7 @@ export default function AlbumDetailPage() {
     return doc(db, 'artists', artistId as string, 'albums', albumId as string);
   }, [db, artistId, albumId, user]);
 
-  const { data: album, isLoading: isAlbumLoading } = useDoc(albumRef);
+  const { data: album, isLoading: isAlbumLoading, error: albumError } = useDoc(albumRef);
 
   const mediaQuery = useMemoFirebase(() => {
     if (!db || !artistId || !albumId || !user) return null;
@@ -65,7 +67,7 @@ export default function AlbumDetailPage() {
     );
   }, [db, artistId, albumId, user]);
 
-  const { data: media, isLoading: isMediaLoading } = useCollection(mediaQuery);
+  const { data: media, isLoading: isMediaLoading, error: mediaError } = useCollection(mediaQuery);
 
   const compressImage = async (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -146,7 +148,6 @@ export default function AlbumDetailPage() {
           createdAt: new Date().toISOString()
         }, { merge: true });
 
-        // Atomic real-time synchronization of asset totals across vault hierarchy
         updateDocumentNonBlocking(albumDocRef, {
           mediaCount: increment(1),
           updatedAt: new Date().toISOString()
@@ -194,7 +195,7 @@ export default function AlbumDetailPage() {
     }
   };
 
-  if (isAlbumLoading || album === null) {
+  if (isAlbumLoading || (album === null && !albumError)) {
     return (
       <div className="h-[50vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -202,13 +203,16 @@ export default function AlbumDetailPage() {
     );
   }
 
-  if (!album || !artistId) {
+  if (albumError || !album || !artistId) {
     return (
       <div className="h-[50vh] flex flex-col items-center justify-center text-center p-8">
-        <Info className="w-12 h-12 text-white/10 mb-4" />
-        <h2 className="text-xl font-bold text-white mb-2">Album Not Found</h2>
-        <p className="text-muted-foreground mb-6">The requested archive segment could not be located.</p>
-        <Button variant="outline" onClick={() => router.back()}>Go Back</Button>
+        <AlertCircle className="w-12 h-12 text-destructive mb-4" />
+        <h2 className="text-xl font-bold text-white mb-2">Album Segment Unavailable</h2>
+        <p className="text-muted-foreground mb-6">Access was denied or the archive segment could not be located.</p>
+        <div className="flex gap-4">
+          <Button variant="outline" onClick={() => router.back()}>Go Back</Button>
+          <Button variant="outline" onClick={() => window.location.reload()}><RefreshCw className="w-4 h-4 mr-2" /> Retry</Button>
+        </div>
       </div>
     );
   }
@@ -220,6 +224,14 @@ export default function AlbumDetailPage() {
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
+      {mediaError && (
+         <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-2xl mb-4">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Archive Sync Failed</AlertTitle>
+            <AlertDescription>Failed to load assets for this segment. Please refresh.</AlertDescription>
+         </Alert>
+      )}
+
       <input 
         type="file"
         ref={fileInputRef}
@@ -293,12 +305,14 @@ export default function AlbumDetailPage() {
         </div>
       </header>
 
-      {isMediaLoading || media === null ? (
+      {isMediaLoading || (media === null && !mediaError) ? (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="aspect-[3/4] bg-white/5 rounded-xl md:rounded-2xl animate-pulse" />
           ))}
         </div>
+      ) : mediaError && !media ? (
+        <div className="py-20 text-center text-white/10 uppercase tracking-[0.3em] font-bold text-xs md:text-sm">Asset Load Denied</div>
       ) : media.length === 0 ? (
         <div className="min-h-[40vh] border-2 border-dashed border-white/5 rounded-2xl md:rounded-3xl flex flex-col items-center justify-center p-8 md:p-12 text-center group transition-colors hover:border-white/10">
           <Images className="w-12 h-12 md:w-16 md:h-16 text-white/5 mb-4 md:mb-6 group-hover:text-primary/20 transition-colors" />
