@@ -194,7 +194,7 @@ export default function AlbumDetailPage() {
     }
   };
 
-  if (isAlbumLoading) {
+  if (isAlbumLoading || album === null) {
     return (
       <div className="h-[50vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -293,13 +293,13 @@ export default function AlbumDetailPage() {
         </div>
       </header>
 
-      {isMediaLoading ? (
+      {isMediaLoading || media === null ? (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="aspect-[3/4] bg-white/5 rounded-xl md:rounded-2xl animate-pulse" />
           ))}
         </div>
-      ) : !media || media.length === 0 ? (
+      ) : media.length === 0 ? (
         <div className="min-h-[40vh] border-2 border-dashed border-white/5 rounded-2xl md:rounded-3xl flex flex-col items-center justify-center p-8 md:p-12 text-center group transition-colors hover:border-white/10">
           <Images className="w-12 h-12 md:w-16 md:h-16 text-white/5 mb-4 md:mb-6 group-hover:text-primary/20 transition-colors" />
           <h3 className="text-lg md:text-xl font-bold text-white mb-2">Drag Assets Here</h3>

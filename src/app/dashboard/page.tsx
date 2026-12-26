@@ -81,13 +81,13 @@ export default function Dashboard() {
         <h2 className="text-xl md:text-2xl font-headline font-bold text-white tracking-tight">Artist Registry</h2>
       </div>
 
-      {isArtistsLoading ? (
+      {isArtistsLoading || artists === null ? (
         <div className="h-[50vh] flex items-center justify-center">
           <div className="relative">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>
         </div>
-      ) : !artists || artists.length === 0 ? (
+      ) : artists.length === 0 ? (
         <AddArtistDialog>
           <div 
             className="min-h-[40vh] md:h-[50vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-2xl md:rounded-3xl p-6 md:p-12 text-center group cursor-pointer hover:border-primary/30 transition-all"

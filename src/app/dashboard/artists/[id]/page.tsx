@@ -174,7 +174,7 @@ export default function ArtistDetailPage() {
     }
   };
 
-  if (isArtistLoading) {
+  if (isArtistLoading || artist === null) {
     return (
       <div className="h-[50vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -293,7 +293,7 @@ export default function ArtistDetailPage() {
         </div>
 
         {viewMode === 'albums' ? (
-          isAlbumsLoading ? (
+          isAlbumsLoading || albums === null ? (
             <div className="flex justify-center p-12"><Loader2 className="w-6 h-6 text-primary animate-spin" /></div>
           ) : sortedAlbums.length === 0 ? (
             <div className="h-[40vh] flex flex-col items-center justify-center border-2 border-dashed border-white/10 rounded-2xl md:rounded-3xl text-center p-8 md:p-12">
@@ -311,7 +311,7 @@ export default function ArtistDetailPage() {
             <div className="flex items-center justify-between border-b border-white/5 pb-4">
               <div className="flex items-center gap-3 md:gap-4">
                 <h3 className="text-lg md:text-xl font-bold text-white uppercase tracking-tighter">Archive Gallery</h3>
-                {isGalleryLoading ? (
+                {isGalleryLoading || allMedia === null ? (
                   <div className="flex items-center gap-2 text-primary text-[9px] md:text-[10px] font-bold uppercase animate-pulse">
                     <Loader2 className="w-3 h-3 animate-spin" /> {currentCount} / {targetCount}
                   </div>
@@ -361,7 +361,7 @@ export default function ArtistDetailPage() {
                   );
                 })}
               </div>
-            ) : isGalleryLoading ? (
+            ) : isGalleryLoading || albums === null ? (
               <div className="flex gap-4 md:gap-6">
                 {[...Array(4)].map((_, i) => <div key={i} className="flex-1 aspect-[3/4] bg-white/5 rounded-xl animate-pulse" />)}
               </div>

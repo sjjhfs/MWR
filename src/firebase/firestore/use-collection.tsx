@@ -47,8 +47,20 @@ export function useCollection<T = any>(
   type StateDataType = ResultItemType[] | null;
 
   const [data, setData] = useState<StateDataType>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  // Initial state should be loading if we have a valid query/ref to start with
+  const [isLoading, setIsLoading] = useState<boolean>(!!memoizedTargetRefOrQuery);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
+
+  // CRITICAL: Synchronous state reset when the query changes.
+  // This prevents the "flash of empty state" where the component sees isLoading: false
+  // but data: null for one or more render cycles before useEffect runs.
+  const [prevQuery, setPrevQuery] = useState(memoizedTargetRefOrQuery);
+  if (memoizedTargetRefOrQuery !== prevQuery) {
+    setPrevQuery(memoizedTargetRefOrQuery);
+    setIsLoading(!!memoizedTargetRefOrQuery);
+    setData(null);
+    setError(null);
+  }
 
   useEffect(() => {
     if (!memoizedTargetRefOrQuery) {
