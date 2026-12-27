@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -270,12 +269,12 @@ export default function ArtistDetailPage() {
 
             <button
               onClick={toggleViewMode}
-              className="flex bg-white/5 p-1 rounded-xl border border-white/10 relative h-10 w-[84px] items-center shrink-0 cursor-pointer group/toggle"
+              className="flex bg-white/5 p-1 rounded-full border border-white/10 relative h-10 w-[84px] items-center shrink-0 cursor-pointer group/toggle"
               title={viewMode === 'albums' ? "Switch to Gallery View" : "Switch to Grid View"}
             >
               <div 
                 className={cn(
-                  "absolute h-8 w-9 bg-primary/10 border border-primary/20 rounded-lg transition-all duration-300 ease-out shadow-[0_0_15px_rgba(81,161,242,0.1)]",
+                  "absolute h-8 w-9 bg-primary/10 border border-primary/20 rounded-full transition-all duration-300 ease-out shadow-[0_0_15px_rgba(81,161,242,0.1)]",
                   viewMode === 'albums' ? "translate-x-0" : "translate-x-[40px]"
                 )}
               />
