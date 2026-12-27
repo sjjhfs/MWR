@@ -6,6 +6,9 @@ import { cookies } from 'next/headers';
 export const metadata: Metadata = {
   title: 'MWR VAULT',
   description: 'Private media archive for artists',
+  icons: {
+    icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iOCIgZmlsbD0iYmxhY2siLz48cGF0aCBkPSJNMTYgNmExMCAxMCAwIDEgMCAwIDIwIDEwIDEwIDAgMCAwIDAtMjAiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWRhc2hhcnJheT0iMiwyIiBvcGFjaXR5PSIwLjQiLz48cGF0aCBkPSJNMjQgOEwxMCAxNWw1IDMgOS04eiIgZmlsbD0id2hpdGUiLz48cGF0aCBkPSJNMjQgOEwxOSAyNGwtNC02IDktMTB6IiBmaWxsPSJ3aGl0ZSIgb3BhY2l0eT0iMC44Ii8+PC9zdmc+',
+  },
 };
 
 export default async function RootLayout({
