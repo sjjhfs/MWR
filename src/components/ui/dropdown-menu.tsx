@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils"
  * Enhanced DropdownMenu root that defaults to non-modal behavior.
  * This allows the underlying page to remain scrollable and interactive.
  */
-const DropdownMenu = (props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) => (
-  <DropdownMenuPrimitive.Root modal={false} {...props} />
+const DropdownMenu = ({ modal = false, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) => (
+  <DropdownMenuPrimitive.Root modal={modal} {...props} />
 )
 
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
@@ -71,22 +71,60 @@ const DropdownMenuContent = React.forwardRef<
   /**
    * SCROLL DISMISSAL LOGIC
    * Automatically closes the dropdown if the page is scrolled beyond a specific threshold.
+   * This version uses a capture-phase listener on the document to catch scroll events
+   * from any scrolling container (window, SidebarInset, etc.).
    */
   React.useEffect(() => {
-    const startScrollY = window.scrollY;
-    const handleScroll = () => {
-      const delta = Math.abs(window.scrollY - startScrollY);
-      // We use a 50px threshold to ignore minor jitters or initial movements
-      if (delta > 50) {
+    // Track initial scroll positions for any element that fires a scroll event
+    const initialPositions = new Map<EventTarget, { top: number; left: number }>();
+    
+    // Seed with current window positions
+    initialPositions.set(window, { top: window.scrollY, left: window.scrollX });
+    initialPositions.set(document, { top: window.scrollY, left: window.scrollX });
+
+    const handleScroll = (e: Event) => {
+      const target = e.target;
+      if (!target) return;
+
+      // 1. Ignore scroll events originating from inside the dropdown itself
+      const contentElement = ref && 'current' in ref ? (ref.current as HTMLElement) : null;
+      if (contentElement && target instanceof Node && contentElement.contains(target)) {
+        return;
+      }
+
+      let currentTop = 0;
+      let currentLeft = 0;
+
+      if (target === window || target === document) {
+        currentTop = window.scrollY;
+        currentLeft = window.scrollX;
+      } else if (target instanceof HTMLElement) {
+        currentTop = target.scrollTop;
+        currentLeft = target.scrollLeft;
+      }
+
+      // 2. If we haven't seen this scroll container before, record its current position as the start
+      if (!initialPositions.has(target)) {
+        initialPositions.set(target, { top: currentTop, left: currentLeft });
+        return;
+      }
+
+      // 3. Calculate delta relative to the starting position when the menu opened
+      const start = initialPositions.get(target)!;
+      const deltaY = Math.abs(currentTop - start.top);
+      const deltaX = Math.abs(currentLeft - start.left);
+
+      // Threshold of 50px to ignore minor jitters or initial movements
+      if (deltaY > 50 || deltaX > 50) {
         // Dispatching the Escape key is the most compatible way to trigger Radix's internal close logic
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       }
     };
     
-    // Listen to scroll events on the window. { passive: true } improves scroll performance.
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    // Use capture: true to ensure we see scroll events from children divs (like SidebarContent)
+    document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', handleScroll, { capture: true });
+  }, [ref]);
 
   return (
     <DropdownMenuPrimitive.Portal>
