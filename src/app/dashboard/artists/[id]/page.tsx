@@ -266,34 +266,34 @@ export default function ArtistDetailPage() {
               </DropdownMenu>
             )}
 
-            <div className="flex bg-white/5 p-1 rounded-xl border border-white/10 relative h-10 w-[84px] items-center shrink-0">
+            <button
+              onClick={toggleViewMode}
+              className="flex bg-white/5 p-1 rounded-xl border border-white/10 relative h-10 w-[84px] items-center shrink-0 cursor-pointer group/toggle"
+              title={viewMode === 'albums' ? "Switch to Gallery View" : "Switch to Grid View"}
+            >
               <div 
                 className={cn(
                   "absolute h-8 w-9 bg-primary/10 border border-primary/20 rounded-lg transition-all duration-300 ease-out shadow-[0_0_15px_rgba(81,161,242,0.1)]",
                   viewMode === 'albums' ? "translate-x-0" : "translate-x-[40px]"
                 )}
               />
-              <button
-                onClick={() => { if(viewMode !== 'albums') toggleViewMode(); }}
+              <div
                 className={cn(
                   "flex-1 flex items-center justify-center z-10 transition-colors duration-300 h-full",
-                  viewMode === 'albums' ? "text-primary" : "text-white/30 hover:text-white/50"
+                  viewMode === 'albums' ? "text-primary" : "text-white/30 group-hover/toggle:text-white/50"
                 )}
-                title="Grid View"
               >
                 <LayoutGrid className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => { if(viewMode !== 'gallery') toggleViewMode(); }}
+              </div>
+              <div
                 className={cn(
                   "flex-1 flex items-center justify-center z-10 transition-colors duration-300 h-full",
-                  viewMode === 'gallery' ? "text-primary" : "text-white/30 hover:text-white/50"
+                  viewMode === 'gallery' ? "text-primary" : "text-white/30 group-hover/toggle:text-white/50"
                 )}
-                title="Gallery View"
               >
                 <Images className="w-4 h-4" />
-              </button>
-            </div>
+              </div>
+            </button>
 
             <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
               <Button className="flex-1 md:flex-none bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-4 md:px-6 rounded-xl shadow-lg shadow-secondary/10 text-xs md:text-sm">
