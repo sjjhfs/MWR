@@ -237,7 +237,7 @@ export default function ArtistDetailPage() {
             {viewMode === 'albums' && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <div className="flex items-center justify-center h-10 px-0 md:hover:px-4 group transition-all duration-500 ease-out bg-white/5 border border-white/10 md:hover:bg-white/10 text-white/60 md:hover:text-white rounded-xl cursor-pointer overflow-hidden min-w-[40px]">
+                  <div className="flex items-center justify-center h-10 px-0 md:hover:px-4 group transition-all duration-500 ease-out bg-white/5 border border-white/10 md:hover:bg-white/10 text-white/60 md:hover:text-white rounded-full cursor-pointer overflow-hidden min-w-[40px]">
                     <div className="shrink-0 transition-transform group-hover:scale-110">
                       {getSortIcon()}
                     </div>
@@ -297,7 +297,7 @@ export default function ArtistDetailPage() {
             </button>
 
             <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
-              <Button className="flex-1 md:flex-none bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-4 md:px-6 rounded-xl shadow-lg shadow-secondary/10 text-xs md:text-sm">
+              <Button className="flex-1 md:flex-none bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-4 md:px-6 rounded-full shadow-lg shadow-secondary/10 text-xs md:text-sm">
                 <Plus className="w-4 h-4 md:mr-2" />
                 <span className="hidden md:inline">New Album</span>
                 <span className="md:hidden">New</span>
