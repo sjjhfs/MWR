@@ -49,6 +49,7 @@ export function useVaultAuth() {
     setIsAuthenticated(isAuthed);
     setIsAdmin(localAdmin);
     
+    // Auto-sign in if we are "authenticated" in the vault UI but not in the SDK
     if (isAuthed && auth && !auth.currentUser) {
       initiateAnonymousSignIn(auth);
     }
@@ -57,19 +58,16 @@ export function useVaultAuth() {
   }, [auth]);
 
   useEffect(() => {
-    // SECURITY FEATURE: Logout every time the web gets loaded or reloaded.
-    // We clear the localStorage keys on the very first mount of this hook after a reload.
+    // SECURITY FEATURE: Clear local credentials on reload.
+    // We maintain the SDK session (no signOut) to prevent listener invalidation,
+    // but clearing localStorage ensures the user must enter the PIN again.
     if (isInitialLoad) {
       localStorage.removeItem(AUTH_KEY);
       localStorage.removeItem(ADMIN_KEY);
-      if (auth) {
-        signOut(auth);
-      }
       isInitialLoad = false;
       setIsAuthenticated(false);
       setIsAdmin(false);
     } else {
-      // Check initial auth state from localStorage for normal client-side navigation
       checkAuth();
     }
 

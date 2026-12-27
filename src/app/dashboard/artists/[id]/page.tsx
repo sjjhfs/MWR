@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -142,8 +143,9 @@ export default function ArtistDetailPage() {
   }, [albums, sortMode, searchQuery]);
 
   const groupedMedia = useMemo(() => {
-    if (!allMedia) return {};
-    return allMedia.reduce((acc: any, item: any) => {
+    // CRITICAL: Return null if the query hasn't returned yet to prevent "empty gallery" race conditions
+    if (!allMedia) return null;
+    return allMedia.reduce((acc: Record<string, any[]>, item: any) => {
       if (!acc[item.albumId]) acc[item.albumId] = [];
       acc[item.albumId].push(item);
       return acc;
@@ -200,7 +202,9 @@ export default function ArtistDetailPage() {
           <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-2xl mb-4">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Sync Error</AlertTitle>
-            <AlertDescription>Failed to synchronize part of the archive hierarchy.</AlertDescription>
+            <AlertDescription>
+              {galleryError ? "Unified Gallery index is building or inaccessible." : "Failed to synchronize part of the archive hierarchy."}
+            </AlertDescription>
           </Alert>
         )}
 
@@ -334,7 +338,7 @@ export default function ArtistDetailPage() {
               </div>
             </div>
 
-            {albums && albums.length > 0 ? (
+            {albums && albums.length > 0 && groupedMedia ? (
               <div className="space-y-12 md:space-y-20">
                 {albums.map((album) => {
                   const albumMedia = groupedMedia[album.id];
@@ -372,12 +376,12 @@ export default function ArtistDetailPage() {
                   );
                 })}
               </div>
-            ) : isGalleryLoading || (albums === null && !albumsError) ? (
+            ) : isGalleryLoading || (albums === null && !albumsError) || (albums && albums.length > 0 && !groupedMedia) ? (
               <div className="flex gap-4 md:gap-6">
                 {[...Array(4)].map((_, i) => <div key={i} className="flex-1 aspect-[3/4] bg-white/5 rounded-xl animate-pulse" />)}
               </div>
             ) : (
-              <div className="py-20 text-center text-white/10 uppercase tracking-[0.3em] font-bold text-xs md:text-sm">Registry Registry Empty</div>
+              <div className="py-20 text-center text-white/10 uppercase tracking-[0.3em] font-bold text-xs md:text-sm">Archive Registry Empty</div>
             )}
           </div>
         )}
