@@ -70,8 +70,7 @@ const SidebarProvider = React.forwardRef<
     const isMobile = useIsMobile()
     const [openMobile, setOpenMobile] = React.useState(false)
 
-    // 1. STABLE STATE INITIALIZATION
-    // We read from the cookie immediately to prevent hydration flicker.
+    // STABLE STATE INITIALIZATION: Read from cookie on mount to prevent reset during navigation.
     const [_open, _setOpen] = React.useState(() => {
       if (typeof document !== 'undefined') {
         const cookieValue = document.cookie
@@ -96,8 +95,7 @@ const SidebarProvider = React.forwardRef<
           _setOpen(openState)
         }
 
-        // 2. PERSISTENCE
-        // Update the cookie immediately to ensure any layout remount picks it up.
+        // PERSISTENCE: Sync state to cookie immediately.
         document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
       },
       [setOpenProp, open]
