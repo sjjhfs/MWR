@@ -34,7 +34,7 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MasonryGallery } from '@/components/vault/MasonryGallery';
 import { Badge } from '@/components/ui/badge';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { useToast } from '@/hooks/use-toast';
 
 type SortMode = 'name' | 'added' | 'quantity' | 'favorite';
 
@@ -44,6 +44,7 @@ export default function ArtistDetailPage() {
   const searchParams = useSearchParams();
   const db = useFirestore();
   const { user, isUserLoading: isAuthLoading } = useUser();
+  const { toast } = useToast();
   
   const viewMode = (searchParams.get('view') as 'albums' | 'gallery') || 'albums';
   const [sortMode, setSortMode] = useState<SortMode>('added');
@@ -96,6 +97,19 @@ export default function ArtistDetailPage() {
 
   const { data: allMedia, isLoading: isGalleryLoading, error: galleryError } = useCollection(unifiedGalleryQuery);
 
+  // Surface synchronization errors as pop-up notifications
+  useEffect(() => {
+    if (albumsError || galleryError) {
+      toast({
+        variant: "destructive",
+        title: "Sync Error",
+        description: galleryError 
+          ? "Unified Gallery index is building or inaccessible." 
+          : "Failed to synchronize part of the archive hierarchy.",
+      });
+    }
+  }, [albumsError, galleryError, toast]);
+
   useEffect(() => {
     const lastId = sessionStorage.getItem('vault_scroll_artist_detail_id');
     const lastTop = sessionStorage.getItem('vault_scroll_artist_detail_top');
@@ -143,7 +157,6 @@ export default function ArtistDetailPage() {
   }, [albums, sortMode, searchQuery]);
 
   const groupedMedia = useMemo(() => {
-    // CRITICAL: Return null if the query hasn't returned yet to prevent "empty gallery" race conditions
     if (!allMedia) return null;
     return allMedia.reduce((acc: Record<string, any[]>, item: any) => {
       if (!acc[item.albumId]) acc[item.albumId] = [];
@@ -197,17 +210,6 @@ export default function ArtistDetailPage() {
   return (
     <TooltipProvider>
       <div className="space-y-4 md:space-y-8">
-        {/* Error reporting for sub-queries */}
-        {(albumsError || galleryError) && (
-          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-white rounded-2xl mb-4">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Sync Error</AlertTitle>
-            <AlertDescription>
-              {galleryError ? "Unified Gallery index is building or inaccessible." : "Failed to synchronize part of the archive hierarchy."}
-            </AlertDescription>
-          </Alert>
-        )}
-
         <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
           <div className="flex items-center gap-3 md:gap-4">
             <Button 
