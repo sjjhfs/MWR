@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Trash2, Check, Play, MoreVertical, Heart, Image as ImageIcon } from 'lucide-react';
@@ -89,7 +88,6 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
   return (
     <>
       <div className="group relative bg-mwr-card rounded-xl overflow-hidden border border-white/5 hover:border-primary transition-all duration-300 shadow-lg h-fit">
-        {/* Favorite Heart Badge */}
         {media.isFavorite && (
           <div className="absolute top-3 left-3 z-20 animate-in zoom-in duration-300">
             <div className="w-7 h-7 rounded-lg bg-red-500/20 backdrop-blur-xl border border-red-500/30 flex items-center justify-center shadow-lg">
@@ -114,13 +112,18 @@ export function MediaCard({ media, artistId, isCover, index, onView }: MediaCard
           )}
         </div>
         
-        {/* Hover Overlay */}
         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity p-3 pointer-events-none">
           <div className="flex justify-end pointer-events-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button 
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                  }}
                   className="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-xl flex items-center justify-center text-white hover:bg-primary border border-white/10 transition-all shadow-xl"
                 >
                   <MoreVertical className="w-4 h-4" />
