@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { MoreVertical, Edit2, Trash2, Folder, Hash, Heart } from 'lucide-react';
+import { MoreVertical, Edit2, Trash2, Folder, Files, Heart } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection } from 'firebase/firestore';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -95,10 +95,10 @@ export function ArtistCard({ artist }: ArtistCardProps) {
     sessionStorage.setItem('vault_scroll_registry_top', rect.top.toString());
   };
 
-  const albumCount = albums ? albums.length : (isAlbumsLoading ? null : 0);
+  const albumCount = albums ? albums.length : 0;
   const assetCount = (artist.totalMediaCount !== undefined && artist.totalMediaCount !== null) 
     ? Number(artist.totalMediaCount) 
-    : null;
+    : 0;
 
   return (
     <>
@@ -170,16 +170,21 @@ export function ArtistCard({ artist }: ArtistCardProps) {
                 <h3 className="text-lg md:text-2xl font-headline font-bold text-white group-hover:text-primary transition-colors tracking-tight leading-tight truncate">
                   {artist.name}
                 </h3>
-                <div className="flex items-center gap-2 md:gap-3 shrink-0">
-                  <div className="flex items-center gap-1 text-white/40 text-[10px] md:text-[11px] font-bold">
-                    <Folder className="w-3 md:w-3.5 h-3 md:h-3.5 text-primary/60" />
-                    <span>{albumCount ?? '--'}</span>
+                
+                {isAlbumsLoading ? (
+                  <div className="h-3 w-16 bg-white/5 rounded-full animate-pulse" />
+                ) : (
+                  <div className="flex items-center gap-2 md:gap-3 shrink-0">
+                    <div className="flex items-center gap-1 text-white/40 text-[10px] md:text-[11px] font-bold">
+                      <Folder className="w-3 md:w-3.5 h-3 md:h-3.5 text-primary/60" />
+                      <span>{albumCount}</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-white/40 text-[10px] md:text-[11px] font-bold">
+                      <Files className="w-3 md:w-3.5 h-3 md:h-3.5 text-secondary/60" />
+                      <span>{assetCount}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 text-white/40 text-[10px] md:text-[11px] font-bold">
-                    <Hash className="w-3 md:w-3.5 h-3 md:h-3.5 text-secondary/60" />
-                    <span>{assetCount ?? '--'}</span>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>
