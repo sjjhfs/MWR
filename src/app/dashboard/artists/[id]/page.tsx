@@ -297,7 +297,7 @@ export default function ArtistDetailPage() {
             </button>
 
             <AddAlbumDialog artistId={artist.id} artistName={artist.name}>
-              <Button className="flex-1 md:flex-none bg-secondary hover:bg-secondary/90 text-secondary-foreground font-semibold h-10 px-4 md:px-6 rounded-full shadow-lg shadow-secondary/10 text-xs md:text-sm">
+              <Button className="flex-1 md:flex-none bg-secondary/10 backdrop-blur-xl border border-secondary/20 text-secondary hover:bg-secondary/20 font-bold h-10 px-4 md:px-6 rounded-full shadow-lg shadow-secondary/20 text-xs md:text-sm transition-all duration-300">
                 <Plus className="w-4 h-4 md:mr-2" />
                 <span className="hidden md:inline">New Album</span>
                 <span className="md:hidden">New</span>
