@@ -1,19 +1,24 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
+import { cookies } from 'next/headers';
 
 export const metadata: Metadata = {
   title: 'MWR VAULT',
   description: 'Private media archive for artists',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Use cookies to determine theme on the server to prevent hydration mismatch
+  const cookieStore = await cookies();
+  const theme = cookieStore.get('mwr_theme')?.value || 'dark';
+
   return (
-    <html lang="en">
+    <html lang="en" className={theme} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -23,12 +28,9 @@ export default function RootLayout({
             __html: `
               (function() {
                 try {
-                  const theme = localStorage.getItem('mwr_theme') || 'dark';
-                  if (theme === 'dark') {
-                    document.documentElement.classList.add('dark');
-                  } else {
-                    document.documentElement.classList.remove('dark');
-                  }
+                  const saved = localStorage.getItem('mwr_theme');
+                  const theme = saved || 'dark';
+                  document.documentElement.classList.toggle('dark', theme === 'dark');
                 } catch (e) {}
               })();
             `,

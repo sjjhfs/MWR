@@ -23,18 +23,23 @@ export default function SettingsPage() {
     }
   }, []);
 
-  // Handle theme switching by toggling the 'dark' class on the document root
+  // Handle theme switching by toggling the 'dark' class and updating persistence (local + cookie)
   useEffect(() => {
     if (!mounted) return;
     
     const html = document.documentElement;
+    const theme = isDarkMode ? 'dark' : 'light';
+    
+    // Immediate visual feedback
     if (isDarkMode) {
       html.classList.add('dark');
-      localStorage.setItem('mwr_theme', 'dark');
     } else {
       html.classList.remove('dark');
-      localStorage.setItem('mwr_theme', 'light');
     }
+    
+    // Persistence for cross-session and SSR consistency
+    localStorage.setItem('mwr_theme', theme);
+    document.cookie = `mwr_theme=${theme}; path=/; max-age=31536000; SameSite=Lax`;
   }, [isDarkMode, mounted]);
 
   if (!mounted) return null;
