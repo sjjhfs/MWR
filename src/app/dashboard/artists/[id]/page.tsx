@@ -18,6 +18,8 @@ import {
   Heart,
   AlertCircle,
   RefreshCw,
+  Folder,
+  Files
 } from 'lucide-react';
 import { AddAlbumDialog } from '@/components/vault/AddAlbumDialog';
 import { useDoc, useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -167,7 +169,7 @@ export default function ArtistDetailPage() {
   const getSortIcon = () => {
     switch(sortMode) {
       case 'added': return <Clock className="w-4 h-4" />;
-      case 'quantity': return <Hash className="w-4 h-4" />;
+      case 'quantity': return <Files className="w-4 h-4" />;
       case 'favorite': return <Heart className="w-4 h-4 text-red-500" />;
       case 'name': default: return <SortAsc className="w-4 h-4" />;
     }
@@ -221,14 +223,15 @@ export default function ArtistDetailPage() {
             <div className="min-w-0">
               <h1 className="text-2xl md:text-5xl font-headline font-bold text-white tracking-tight truncate">{artist.name}</h1>
               <div className="flex items-center gap-2 md:gap-3 mt-1">
-                <p className="text-muted-foreground text-[9px] md:text-[10px] uppercase tracking-widest font-bold">
-                  {isAlbumsLoading ? "Calculating..." : `${albums?.length || 0} Album`}
-                </p>
+                <div className="flex items-center gap-1.5 text-muted-foreground text-[9px] md:text-[10px] uppercase tracking-widest font-bold">
+                  <Folder className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                  {isAlbumsLoading ? "..." : (albums?.length || 0)}
+                </div>
                 <span className="text-white/10">•</span>
-                <p className="text-primary text-[9px] md:text-[10px] uppercase tracking-widest font-bold flex items-center gap-1.5">
-                  <Hash className="w-2.5 h-2.5 md:w-3 md:h-3" />
-                  {targetCount} Assets
-                </p>
+                <div className="flex items-center gap-1.5 text-primary text-[9px] md:text-[10px] uppercase tracking-widest font-bold">
+                  <Files className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                  {targetCount}
+                </div>
               </div>
             </div>
           </div>
@@ -237,7 +240,7 @@ export default function ArtistDetailPage() {
             {viewMode === 'albums' && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <div className="flex items-center justify-center h-10 px-0 md:hover:px-4 group transition-all duration-500 ease-out bg-white/5 border border-white/10 md:hover:bg-white/10 text-white/60 md:hover:text-white rounded-full cursor-pointer overflow-hidden min-w-[40px]">
+                  <div className="flex items-center justify-center h-10 px-0 md:hover:px-4 group transition-all duration-500 ease-out bg-white/5 backdrop-blur-xl border border-white/10 md:hover:bg-white/10 text-white/60 md:hover:text-white rounded-full cursor-pointer overflow-hidden min-w-[40px] shadow-lg shadow-white/5">
                     <div className="shrink-0 transition-transform group-hover:scale-110">
                       {getSortIcon()}
                     </div>
@@ -252,7 +255,7 @@ export default function ArtistDetailPage() {
                     <span className="text-sm">Recent Upload</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setSortMode('quantity')} className="gap-2 py-2.5 rounded-lg cursor-pointer">
-                    <Hash className="w-4 h-4 opacity-60" />
+                    <Files className="w-4 h-4 opacity-60" />
                     <span className="text-sm">File Quantity</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => setSortMode('favorite')} className="gap-2 py-2.5 rounded-lg cursor-pointer">
@@ -269,7 +272,7 @@ export default function ArtistDetailPage() {
 
             <button
               onClick={toggleViewMode}
-              className="flex bg-white/5 p-1 rounded-full border border-white/10 relative h-10 w-[84px] items-center shrink-0 cursor-pointer group/toggle"
+              className="flex bg-white/5 backdrop-blur-xl p-1 rounded-full border border-white/10 relative h-10 w-[84px] items-center shrink-0 cursor-pointer group/toggle shadow-lg shadow-white/5"
               title={viewMode === 'albums' ? "Switch to Gallery View" : "Switch to Grid View"}
             >
               <div 
