@@ -6,7 +6,10 @@ import { Check, ChevronRight, Circle } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-// Non-modal by default to allow background page scrolling.
+/**
+ * Enhanced DropdownMenu root that defaults to non-modal behavior.
+ * This allows the underlying page to remain scrollable and interactive.
+ */
 const DropdownMenu = (props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) => (
   <DropdownMenuPrimitive.Root modal={false} {...props} />
 )
@@ -65,16 +68,22 @@ const DropdownMenuContent = React.forwardRef<
     sideOffset?: number
   }
 >(({ className, sideOffset = 4, ...props }, ref) => {
-  // DISMISS ON SCROLL: Automatically close the dropdown if the page is scrolled > 50px.
+  /**
+   * SCROLL DISMISSAL LOGIC
+   * Automatically closes the dropdown if the page is scrolled beyond a specific threshold.
+   */
   React.useEffect(() => {
     const startScrollY = window.scrollY;
     const handleScroll = () => {
       const delta = Math.abs(window.scrollY - startScrollY);
+      // We use a 50px threshold to ignore minor jitters or initial movements
       if (delta > 50) {
-        // Dispatching Escape key is a clean, reliable way to close Radix menus.
+        // Dispatching the Escape key is the most compatible way to trigger Radix's internal close logic
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       }
     };
+    
+    // Listen to scroll events on the window. { passive: true } improves scroll performance.
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
@@ -88,7 +97,11 @@ const DropdownMenuContent = React.forwardRef<
           "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           className
         )}
-        // EVENT ISOLATION: Stop propagation to prevent clicks from hitting the background Link/Card.
+        /**
+         * EVENT ISOLATION
+         * Stop propagation on clicks and pointer events to ensure they don't trigger 
+         * background elements (like Artist or Album cards) rendered underneath the portal.
+         */
         onClick={(e) => {
           e.stopPropagation();
           props.onClick?.(e);
