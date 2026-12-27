@@ -223,15 +223,21 @@ export default function ArtistDetailPage() {
             <div className="min-w-0">
               <h1 className="text-2xl md:text-5xl font-headline font-bold text-white tracking-tight truncate">{artist.name}</h1>
               <div className="flex items-center gap-2 md:gap-3 mt-1">
-                <div className="flex items-center gap-1.5 text-muted-foreground text-[9px] md:text-[10px] uppercase tracking-widest font-bold">
-                  <Folder className="w-2.5 h-2.5 md:w-3 md:h-3" />
-                  {isAlbumsLoading ? "..." : (albums?.length || 0)}
-                </div>
-                <span className="text-white/10">•</span>
-                <div className="flex items-center gap-1.5 text-primary text-[9px] md:text-[10px] uppercase tracking-widest font-bold">
-                  <Files className="w-2.5 h-2.5 md:w-3 md:h-3" />
-                  {targetCount}
-                </div>
+                {isAlbumsLoading ? (
+                  <div className="h-3 w-16 bg-white/5 rounded-full animate-pulse" />
+                ) : (
+                  <>
+                    <div className="flex items-center gap-1.5 text-muted-foreground text-[9px] md:text-[10px] uppercase tracking-widest font-bold">
+                      <Folder className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                      {albums?.length || 0}
+                    </div>
+                    <span className="text-white/10">•</span>
+                    <div className="flex items-center gap-1.5 text-primary text-[9px] md:text-[10px] uppercase tracking-widest font-bold">
+                      <Files className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                      {targetCount}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
