@@ -40,7 +40,7 @@ export default function AdminLoginPage() {
           <p className="text-muted-foreground text-sm">Enter the secure administrative key</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-mwr-card p-8 rounded-3xl border border-white/5 space-y-6 shadow-2xl">
+        <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <div>
               <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2 block">Admin PIN</label>
