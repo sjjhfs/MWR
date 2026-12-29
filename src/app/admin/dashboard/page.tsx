@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -17,15 +16,15 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/vault/Sidebar';
 
 /**
- * Monochrome Aurora Background
- * Reused from the secure entry system for visual continuity.
+ * Vibrant Aurora Background
+ * Synchronized with the primary vault dashboard for visual harmony.
  */
 function AuroraBackground() {
   return (
     <div className="aurora-container pointer-events-none">
-      <div className="aurora-blob aurora-1 opacity-20 grayscale scale-125" />
-      <div className="aurora-blob aurora-2 opacity-10 grayscale scale-150" />
-      <div className="aurora-blob aurora-3 opacity-15 grayscale" />
+      <div className="aurora-blob aurora-1 opacity-40 scale-125" />
+      <div className="aurora-blob aurora-2 opacity-30 scale-150" />
+      <div className="aurora-blob aurora-3 opacity-25" />
     </div>
   );
 }
@@ -216,7 +215,7 @@ export default function AdminDashboardPage() {
   if (isAdmin === null) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-white animate-spin" />
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
       </div>
     );
   }
@@ -234,7 +233,7 @@ export default function AdminDashboardPage() {
             <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <ShieldCheck className="w-4 h-4 text-white/40" />
+                  <ShieldCheck className="w-4 h-4 text-primary animate-pulse" />
                   <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/40">Administrative Gateway</span>
                 </div>
                 <h1 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tight">Admin Page</h1>
@@ -242,59 +241,59 @@ export default function AdminDashboardPage() {
               <Button 
                 variant="ghost" 
                 onClick={logout} 
-                className="border border-white/10 text-white/40 hover:text-destructive hover:bg-destructive/10 hover:border-destructive/20 h-12 px-6 font-bold text-[10px] uppercase tracking-[0.2em]"
+                className="bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-destructive/20 hover:border-destructive/40 h-12 px-6 font-bold text-[10px] uppercase tracking-[0.2em] rounded-2xl backdrop-blur-xl shadow-xl transition-all"
               >
                 Terminate Session
               </Button>
             </header>
 
             <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="glass group relative overflow-hidden rounded-[2.5rem] p-8 border-white/10 hover:border-white/20 transition-all duration-500 shadow-2xl">
+              <div className="glass group relative overflow-hidden rounded-[2.5rem] p-8 border-primary/20 hover:border-primary/40 transition-all duration-500 shadow-2xl shadow-primary/5">
                 <div className="space-y-4 relative z-10">
                   <h3 className="text-xl font-bold text-white flex items-center gap-3">
-                    <RefreshCw className={cn("w-5 h-5 text-white/60", isSyncing && "animate-spin")} />
+                    <RefreshCw className={cn("w-5 h-5 text-primary", isSyncing && "animate-spin")} />
                     Verified Deep Recount
                   </h3>
-                  <p className="text-[11px] text-white/30 uppercase tracking-widest leading-relaxed">
+                  <p className="text-[11px] text-white/40 uppercase tracking-widest leading-relaxed">
                     Physically count every file in every album segment to reconcile registry metadata. Fixes counters for legacy assets.
                   </p>
                   <Button 
                     onClick={handleSyncMediaCounts}
                     disabled={isSyncing || isUpgrading}
-                    className="w-full h-14 font-bold bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-2xl text-[10px] uppercase tracking-[0.2em]"
+                    className="w-full h-14 font-bold bg-primary/10 hover:bg-primary/20 border border-primary/20 text-primary rounded-2xl text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-primary/10 transition-all"
                   >
                     {isSyncing ? "Verifying Archive..." : "Initiate Full Vault Sync"}
                   </Button>
                 </div>
-                <div className="absolute top-0 right-0 -m-8 w-32 h-32 bg-white/5 blur-3xl rounded-full pointer-events-none" />
+                <div className="absolute top-0 right-0 -m-8 w-32 h-32 bg-primary/10 blur-3xl rounded-full pointer-events-none" />
               </div>
 
-              <div className="glass group relative overflow-hidden rounded-[2.5rem] p-8 border-white/10 hover:border-white/20 transition-all duration-500 shadow-2xl">
+              <div className="glass group relative overflow-hidden rounded-[2.5rem] p-8 border-secondary/20 hover:border-secondary/40 transition-all duration-500 shadow-2xl shadow-secondary/5">
                 <div className="space-y-4 relative z-10">
                   <h3 className="text-xl font-bold text-white flex items-center gap-3">
-                    <Sparkles className={cn("w-5 h-5 text-white/60", isUpgrading && "animate-pulse")} />
+                    <Sparkles className={cn("w-5 h-5 text-secondary", isUpgrading && "animate-pulse")} />
                     Asset Resolution Sync
                   </h3>
-                  <p className="text-[11px] text-white/30 uppercase tracking-widest leading-relaxed">
+                  <p className="text-[11px] text-white/40 uppercase tracking-widest leading-relaxed">
                     Force-sync all album covers and thumbnails to their original full-resolution Base64 sources across the entire directory.
                   </p>
                   <Button 
                     onClick={handleUpgradeHighRes}
                     disabled={isSyncing || isUpgrading}
-                    className="w-full h-14 font-bold bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-2xl text-[10px] uppercase tracking-[0.2em]"
+                    className="w-full h-14 font-bold bg-secondary/10 hover:bg-secondary/20 border border-secondary/20 text-secondary rounded-2xl text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-secondary/10 transition-all"
                   >
                     {isUpgrading ? "Upgrading Assets..." : "Sync High-Res Registry"}
                   </Button>
                 </div>
-                <div className="absolute bottom-0 right-0 -m-8 w-32 h-32 bg-white/5 blur-3xl rounded-full pointer-events-none" />
+                <div className="absolute bottom-0 right-0 -m-8 w-32 h-32 bg-secondary/10 blur-3xl rounded-full pointer-events-none" />
               </div>
             </section>
             
             {syncStatus && (
-              <div className="flex flex-col gap-4 glass p-8 rounded-[2rem] border-white/5 shadow-2xl animate-in slide-in-from-top-4 duration-500">
+              <div className="flex flex-col gap-4 glass p-8 rounded-[2rem] border-white/10 shadow-2xl animate-in slide-in-from-top-4 duration-500">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-white/60 uppercase tracking-[0.3em] flex items-center gap-3">
-                    {isSyncing ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3 text-green-500" />}
+                    {isSyncing ? <Loader2 className="w-3 h-3 animate-spin text-primary" /> : <CheckCircle2 className="w-3 h-3 text-green-500" />}
                     {syncStatus.message}
                   </span>
                   <span className="text-[10px] font-bold text-white/20 uppercase tabular-nums tracking-widest">
@@ -303,7 +302,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
                   <div 
-                    className="h-full bg-white/40 transition-all duration-700 ease-out" 
+                    className="h-full bg-primary/40 transition-all duration-700 ease-out" 
                     style={{ width: `${(syncStatus.processed / (syncStatus.total || 1)) * 100}%` }}
                   />
                 </div>
@@ -312,7 +311,7 @@ export default function AdminDashboardPage() {
 
             <section className="glass rounded-[2.5rem] p-10 border-white/10 shadow-2xl relative overflow-hidden">
               <h3 className="text-2xl font-bold text-white mb-8 flex items-center gap-4">
-                <Plus className="w-6 h-6 text-white/40" />
+                <Plus className="w-6 h-6 text-primary" />
                 Generate Access Credential
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10">
@@ -322,7 +321,7 @@ export default function AdminDashboardPage() {
                     value={newPassCode}
                     onChange={(e) => setNewPassCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
                     placeholder="24681357"
-                    className="bg-white/5 border-white/10 h-16 text-2xl font-mono tracking-[0.5em] rounded-2xl text-center focus:border-white/30"
+                    className="bg-white/5 border-white/10 h-16 text-2xl font-mono tracking-[0.5em] rounded-2xl text-center focus:border-primary/50 transition-all"
                   />
                 </div>
                 <div className="space-y-3">
@@ -331,36 +330,36 @@ export default function AdminDashboardPage() {
                     type="number"
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
-                    className="bg-white/5 border-white/10 h-16 text-xl font-bold rounded-2xl text-center focus:border-white/30"
+                    className="bg-white/5 border-white/10 h-16 text-xl font-bold rounded-2xl text-center focus:border-primary/50 transition-all"
                   />
                 </div>
                 <div className="flex items-end">
                   <Button 
                     onClick={handleCreatePass}
                     disabled={newPassCode.length < 4 || isCreating}
-                    className="w-full h-16 bg-white/10 hover:bg-white/20 text-white border border-white/10 font-bold rounded-2xl text-[10px] uppercase tracking-[0.3em] transition-all active:scale-[0.98]"
+                    className="w-full h-16 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 font-bold rounded-2xl text-[10px] uppercase tracking-[0.3em] transition-all active:scale-[0.98] shadow-lg shadow-primary/10 backdrop-blur-xl"
                   >
                     Activate Security Pass
                   </Button>
                 </div>
               </div>
-              <div className="absolute top-0 right-0 w-64 h-64 bg-white/[0.02] blur-[100px] rounded-full pointer-events-none" />
+              <div className="absolute top-0 right-0 w-64 h-64 bg-primary/[0.05] blur-[100px] rounded-full pointer-events-none" />
             </section>
 
             <section className="space-y-8">
               <div className="flex items-center justify-between px-2">
                 <div className="flex items-center gap-4">
-                  <Key className="w-5 h-5 text-white/40" />
+                  <Key className="w-5 h-5 text-secondary" />
                   <h3 className="text-xl font-bold text-white tracking-tight uppercase tracking-[0.1em]">Vault Access Registry</h3>
                 </div>
-                <Badge variant="outline" className="border-white/10 text-white/20 px-4 h-9 rounded-full text-[10px] font-bold uppercase tracking-widest">
+                <Badge variant="outline" className="border-secondary/20 text-secondary px-4 h-9 rounded-full text-[10px] font-bold uppercase tracking-widest bg-secondary/5">
                   {passes?.length || 0} Credentials Detected
                 </Badge>
               </div>
 
               {isLoading ? (
                 <div className="p-20 flex justify-center">
-                  <Loader2 className="w-10 h-10 text-white/20 animate-spin" />
+                  <Loader2 className="w-10 h-10 text-primary animate-spin" />
                 </div>
               ) : !passes || passes.length === 0 ? (
                 <div className="p-20 text-center glass rounded-[2.5rem] border-dashed border-white/10">
@@ -371,10 +370,10 @@ export default function AdminDashboardPage() {
                   {passes.map((pass) => {
                     const isExpired = new Date(pass.expiresAt) < new Date();
                     return (
-                      <div key={pass.id} className="glass group border-white/5 rounded-[2rem] p-8 flex items-center justify-between hover:border-white/20 transition-all duration-500 shadow-xl">
+                      <div key={pass.id} className="glass group border-white/10 rounded-[2rem] p-8 flex items-center justify-between hover:border-secondary/30 transition-all duration-500 shadow-xl">
                         <div className="flex items-center gap-10">
-                          <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center border border-white/5 transition-transform group-hover:scale-110">
-                            <Key className={cn("w-7 h-7", isExpired ? "text-white/10" : "text-white/60")} />
+                          <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10 transition-transform group-hover:scale-110 group-hover:bg-secondary/10 group-hover:border-secondary/20">
+                            <Key className={cn("w-7 h-7", isExpired ? "text-white/10" : "text-secondary")} />
                           </div>
                           <div>
                             <div className="flex items-center gap-4 mb-2">
@@ -385,7 +384,7 @@ export default function AdminDashboardPage() {
                                 <Badge variant="secondary" className="bg-green-500/10 text-green-500 border-green-500/20 h-6 text-[9px] uppercase font-bold tracking-widest">Active</Badge>
                               )}
                             </div>
-                            <div className="flex items-center gap-6 text-[10px] text-white/20 font-bold uppercase tracking-[0.1em]">
+                            <div className="flex items-center gap-6 text-[10px] text-white/40 font-bold uppercase tracking-[0.1em]">
                               <span className="flex items-center gap-2"><Clock className="w-3.5 h-3.5" /> Expiry: {new Date(pass.expiresAt).toLocaleString()}</span>
                               <span className="opacity-30">•</span>
                               <span>{pass.durationMinutes}m duration</span>
