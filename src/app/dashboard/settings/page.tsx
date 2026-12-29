@@ -277,7 +277,7 @@ export default function SettingsPage() {
           <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Administrative Security</h3>
         </div>
 
-        <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl max-w-md">
+        <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl">
           <div className="flex items-center justify-between gap-8">
             <div className="space-y-4">
               <div>
