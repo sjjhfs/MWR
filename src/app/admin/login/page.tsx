@@ -90,10 +90,6 @@ export default function AdminLoginPage() {
       <AuroraBackground />
 
       <div className={`relative z-10 w-full max-w-md text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
-        <div className="mb-4 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-primary mb-8">Secure Administrative Gateway</p>
-        </div>
-
         <div className="mb-12 inline-flex items-center justify-center w-20 h-20 rounded-[2rem] glass-morphism shadow-2xl relative group">
           {isVerifying ? (
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
