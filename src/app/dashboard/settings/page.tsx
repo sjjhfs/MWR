@@ -110,75 +110,37 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {/* VISUAL ENVIRONMENT CARD (Theme + Atmosphere) */}
             <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl space-y-10 flex flex-col">
-              <div className="space-y-8">
-                {/* Theme Switcher */}
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1.5">
-                    <Label className="text-lg font-bold text-white">Interface Theme</Label>
-                    <p className="text-[11px] text-white/40 uppercase tracking-widest">
-                      {isDarkMode ? 'Liquid Deep Space' : 'Standard Contrast'}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4 p-2 bg-white/5 rounded-full border border-white/10 backdrop-blur-xl">
-                    <div className={cn(
-                      "p-2 rounded-full transition-all duration-500",
-                      !isDarkMode ? "bg-amber-400/20 text-amber-400" : "text-white/10"
-                    )}>
-                      <Sun className="w-4 h-4" />
-                    </div>
-                    <Switch 
-                      checked={isDarkMode} 
-                      onCheckedChange={setIsDarkMode}
-                      className="data-[state=checked]:bg-primary"
-                    />
-                    <div className={cn(
-                      "p-2 rounded-full transition-all duration-500",
-                      isDarkMode ? "bg-primary/20 text-primary" : "text-white/10"
-                    )}>
-                      <Moon className="w-4 h-4" />
-                    </div>
-                  </div>
+              {/* Theme Switcher (The Switch) */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-1.5">
+                  <Label className="text-lg font-bold text-white">Interface Theme</Label>
+                  <p className="text-[11px] text-white/40 uppercase tracking-widest">
+                    {isDarkMode ? 'Liquid Deep Space' : 'Standard Contrast'}
+                  </p>
                 </div>
-
-                {/* Atmosphere Grid */}
-                <div className="space-y-4">
-                  <Label className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/30">Background Atmosphere</Label>
-                  <div className="grid grid-cols-4 gap-3">
-                    {BACKGROUND_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        onClick={() => handleBgChange(preset.id)}
-                        className={cn(
-                          "group relative flex flex-col items-center gap-2 p-2 rounded-xl border transition-all duration-500",
-                          bgStyle === preset.id 
-                            ? "bg-white/10 border-primary shadow-[0_0_15px_rgba(var(--primary),0.2)]" 
-                            : "bg-white/5 border-white/5 hover:border-white/20 hover:bg-white/[0.07]"
-                        )}
-                        title={preset.name}
-                      >
-                        <div className={cn(
-                          "w-10 h-10 rounded-lg flex items-center justify-center border transition-all duration-500",
-                          bgStyle === preset.id ? "bg-primary/20 border-primary/40" : "bg-white/5 border-white/10"
-                        )}>
-                          <preset.icon className={cn(
-                            "w-4 h-4",
-                            bgStyle === preset.id ? "text-primary" : "text-white/20"
-                          )} />
-                        </div>
-                        <span className={cn(
-                          "text-[8px] font-bold uppercase tracking-[0.1em] text-center truncate w-full",
-                          bgStyle === preset.id ? "text-white" : "text-white/40"
-                        )}>
-                          {preset.name}
-                        </span>
-                      </button>
-                    ))}
+                <div className="flex items-center gap-4 p-2 bg-white/5 rounded-full border border-white/10 backdrop-blur-xl">
+                  <div className={cn(
+                    "p-2 rounded-full transition-all duration-500",
+                    !isDarkMode ? "bg-amber-400/20 text-amber-400" : "text-white/10"
+                  )}>
+                    <Sun className="w-4 h-4" />
+                  </div>
+                  <Switch 
+                    checked={isDarkMode} 
+                    onCheckedChange={setIsDarkMode}
+                    className="data-[state=checked]:bg-primary"
+                  />
+                  <div className={cn(
+                    "p-2 rounded-full transition-all duration-500",
+                    isDarkMode ? "bg-primary/20 text-primary" : "text-white/10"
+                  )}>
+                    <Moon className="w-4 h-4" />
                   </div>
                 </div>
               </div>
 
-              {/* Preview Frame */}
-              <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl mt-auto">
+              {/* Preview Frame (The Display) */}
+              <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl">
                 <div className={cn(
                   "absolute inset-0 transition-colors duration-700",
                   isDarkMode ? "bg-[#020202]" : "bg-white"
@@ -192,6 +154,42 @@ export default function SettingsPage() {
                     <div className="h-1.5 rounded-full bg-white/20 w-1/3" />
                     <div className="h-1.5 rounded-full bg-white/10 w-1/2" />
                   </div>
+                </div>
+              </div>
+
+              {/* Atmosphere Grid (The Buttons) */}
+              <div className="space-y-4">
+                <Label className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/30">Background Atmosphere</Label>
+                <div className="grid grid-cols-4 gap-3">
+                  {BACKGROUND_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      onClick={() => handleBgChange(preset.id)}
+                      className={cn(
+                        "group relative flex flex-col items-center gap-2 p-2 rounded-xl border transition-all duration-500",
+                        bgStyle === preset.id 
+                          ? "bg-white/10 border-primary shadow-[0_0_15px_rgba(var(--primary),0.2)]" 
+                          : "bg-white/5 border-white/5 hover:border-white/20 hover:bg-white/[0.07]"
+                      )}
+                      title={preset.name}
+                    >
+                      <div className={cn(
+                        "w-10 h-10 rounded-lg flex items-center justify-center border transition-all duration-500",
+                        bgStyle === preset.id ? "bg-primary/20 border-primary/40" : "bg-white/5 border-white/10"
+                      )}>
+                        <preset.icon className={cn(
+                          "w-4 h-4",
+                          bgStyle === preset.id ? "text-primary" : "text-white/20"
+                        )} />
+                      </div>
+                      <span className={cn(
+                        "text-[8px] font-bold uppercase tracking-[0.1em] text-center truncate w-full",
+                        bgStyle === preset.id ? "text-white" : "text-white/40"
+                      )}>
+                        {preset.name}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
