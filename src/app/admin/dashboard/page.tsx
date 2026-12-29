@@ -214,7 +214,7 @@ export default function AdminDashboardPage() {
 
   if (isAdmin === null) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-primary animate-spin" />
       </div>
     );
@@ -224,7 +224,7 @@ export default function AdminDashboardPage() {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen w-full text-foreground relative overflow-x-hidden bg-background">
+      <div className="flex min-h-screen w-full text-foreground relative overflow-x-hidden">
         <AuroraBackground />
         <AppSidebar />
         
@@ -248,7 +248,7 @@ export default function AdminDashboardPage() {
             </header>
 
             <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="glass group relative overflow-hidden rounded-[2.5rem] p-8 border-primary/20 hover:border-primary/40 transition-all duration-500 shadow-2xl shadow-primary/5">
+              <div className="glass-morphism group relative overflow-hidden rounded-[2.5rem] p-8 border-primary/20 hover:border-primary/40 transition-all duration-500 shadow-2xl shadow-primary/20">
                 <div className="space-y-4 relative z-10">
                   <h3 className="text-xl font-bold text-white flex items-center gap-3">
                     <RefreshCw className={cn("w-5 h-5 text-primary", isSyncing && "animate-spin")} />
@@ -260,15 +260,15 @@ export default function AdminDashboardPage() {
                   <Button 
                     onClick={handleSyncMediaCounts}
                     disabled={isSyncing || isUpgrading}
-                    className="w-full h-14 font-bold bg-primary/10 hover:bg-primary/20 border border-primary/20 text-primary rounded-2xl text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-primary/10 transition-all"
+                    className="w-full h-14 font-bold bg-primary/10 backdrop-blur-xl hover:bg-primary/20 border border-primary/20 text-primary rounded-2xl text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-primary/20 transition-all"
                   >
                     {isSyncing ? "Verifying Archive..." : "Initiate Full Vault Sync"}
                   </Button>
                 </div>
-                <div className="absolute top-0 right-0 -m-8 w-32 h-32 bg-primary/10 blur-3xl rounded-full pointer-events-none" />
+                <div className="absolute top-0 right-0 -m-8 w-32 h-32 bg-primary/20 blur-3xl rounded-full pointer-events-none" />
               </div>
 
-              <div className="glass group relative overflow-hidden rounded-[2.5rem] p-8 border-secondary/20 hover:border-secondary/40 transition-all duration-500 shadow-2xl shadow-secondary/5">
+              <div className="glass-morphism group relative overflow-hidden rounded-[2.5rem] p-8 border-secondary/20 hover:border-secondary/40 transition-all duration-500 shadow-2xl shadow-secondary/20">
                 <div className="space-y-4 relative z-10">
                   <h3 className="text-xl font-bold text-white flex items-center gap-3">
                     <Sparkles className={cn("w-5 h-5 text-secondary", isUpgrading && "animate-pulse")} />
@@ -280,17 +280,17 @@ export default function AdminDashboardPage() {
                   <Button 
                     onClick={handleUpgradeHighRes}
                     disabled={isSyncing || isUpgrading}
-                    className="w-full h-14 font-bold bg-secondary/10 hover:bg-secondary/20 border border-secondary/20 text-secondary rounded-2xl text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-secondary/10 transition-all"
+                    className="w-full h-14 font-bold bg-secondary/10 backdrop-blur-xl hover:bg-secondary/20 border border-secondary/20 text-secondary rounded-2xl text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-secondary/20 transition-all"
                   >
                     {isUpgrading ? "Upgrading Assets..." : "Sync High-Res Registry"}
                   </Button>
                 </div>
-                <div className="absolute bottom-0 right-0 -m-8 w-32 h-32 bg-secondary/10 blur-3xl rounded-full pointer-events-none" />
+                <div className="absolute bottom-0 right-0 -m-8 w-32 h-32 bg-secondary/20 blur-3xl rounded-full pointer-events-none" />
               </div>
             </section>
             
             {syncStatus && (
-              <div className="flex flex-col gap-4 glass p-8 rounded-[2rem] border-white/10 shadow-2xl animate-in slide-in-from-top-4 duration-500">
+              <div className="flex flex-col gap-4 glass-morphism p-8 rounded-[2rem] border-white/10 shadow-2xl animate-in slide-in-from-top-4 duration-500">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-white/60 uppercase tracking-[0.3em] flex items-center gap-3">
                     {isSyncing ? <Loader2 className="w-3 h-3 animate-spin text-primary" /> : <CheckCircle2 className="w-3 h-3 text-green-500" />}
@@ -309,7 +309,7 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            <section className="glass rounded-[2.5rem] p-10 border-white/10 shadow-2xl relative overflow-hidden">
+            <section className="glass-morphism rounded-[2.5rem] p-10 border-white/10 shadow-2xl relative overflow-hidden">
               <h3 className="text-2xl font-bold text-white mb-8 flex items-center gap-4">
                 <Plus className="w-6 h-6 text-primary" />
                 Generate Access Credential
@@ -337,13 +337,13 @@ export default function AdminDashboardPage() {
                   <Button 
                     onClick={handleCreatePass}
                     disabled={newPassCode.length < 4 || isCreating}
-                    className="w-full h-16 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 font-bold rounded-2xl text-[10px] uppercase tracking-[0.3em] transition-all active:scale-[0.98] shadow-lg shadow-primary/10 backdrop-blur-xl"
+                    className="w-full h-16 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 font-bold rounded-2xl text-[10px] uppercase tracking-[0.3em] transition-all active:scale-[0.98] shadow-lg shadow-primary/20 backdrop-blur-xl"
                   >
                     Activate Security Pass
                   </Button>
                 </div>
               </div>
-              <div className="absolute top-0 right-0 w-64 h-64 bg-primary/[0.05] blur-[100px] rounded-full pointer-events-none" />
+              <div className="absolute top-0 right-0 w-64 h-64 bg-primary/[0.1] blur-[100px] rounded-full pointer-events-none" />
             </section>
 
             <section className="space-y-8">
@@ -362,7 +362,7 @@ export default function AdminDashboardPage() {
                   <Loader2 className="w-10 h-10 text-primary animate-spin" />
                 </div>
               ) : !passes || passes.length === 0 ? (
-                <div className="p-20 text-center glass rounded-[2.5rem] border-dashed border-white/10">
+                <div className="p-20 text-center glass-morphism rounded-[2.5rem] border-dashed border-white/10">
                   <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/10">No active entrance passes detected in the registry.</p>
                 </div>
               ) : (
@@ -370,7 +370,7 @@ export default function AdminDashboardPage() {
                   {passes.map((pass) => {
                     const isExpired = new Date(pass.expiresAt) < new Date();
                     return (
-                      <div key={pass.id} className="glass group border-white/10 rounded-[2rem] p-8 flex items-center justify-between hover:border-secondary/30 transition-all duration-500 shadow-xl">
+                      <div key={pass.id} className="glass-morphism group border-white/10 rounded-[2rem] p-8 flex items-center justify-between hover:border-secondary/30 transition-all duration-500 shadow-xl">
                         <div className="flex items-center gap-10">
                           <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10 transition-transform group-hover:scale-110 group-hover:bg-secondary/10 group-hover:border-secondary/20">
                             <Key className={cn("w-7 h-7", isExpired ? "text-white/10" : "text-secondary")} />
