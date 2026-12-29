@@ -277,16 +277,13 @@ export default function SettingsPage() {
           <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Administrative Security</h3>
         </div>
 
-        <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl max-w-2xl">
-          <div className="flex items-start justify-between gap-8">
-            <div className="space-y-4 flex-1">
+        <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl max-w-md">
+          <div className="flex items-center justify-between gap-8">
+            <div className="space-y-4">
               <div>
                 <Label className="text-xl font-bold text-white block">Admin Gateway</Label>
                 <p className="text-[11px] text-white/40 uppercase tracking-widest mt-1">Maintenance & Sync Console</p>
               </div>
-              <p className="text-xs text-white/30 leading-relaxed max-w-md">
-                Access the administrative environment to manage temporary passes, reconcile asset registries, and perform deep vault synchronization.
-              </p>
               <Button 
                 onClick={() => router.push('/admin/dashboard')}
                 className="bg-primary/10 border border-primary/20 text-primary font-bold rounded-2xl hover:bg-primary/20 transition-all text-[10px] uppercase tracking-[0.2em] px-8 h-12 shadow-xl shadow-primary/5"
