@@ -119,21 +119,21 @@
 }
 
 .aurora-1 {
-  background: radial-gradient(circle, rgba(81, 161, 242, 0.4) 0%, transparent 70%);
+  background: radial-gradient(circle, hsl(var(--primary) / 0.4) 0%, transparent 70%);
   top: -10%;
   left: -10%;
   animation: aurora-1 20s infinite ease-in-out;
 }
 
 .aurora-2 {
-  background: radial-gradient(circle, rgba(247, 168, 38, 0.3) 0%, transparent 70%);
+  background: radial-gradient(circle, hsl(var(--secondary) / 0.3) 0%, transparent 70%);
   bottom: -10%;
   right: -10%;
   animation: aurora-2 25s infinite linear;
 }
 
 .aurora-3 {
-  background: radial-gradient(circle, rgba(147, 51, 234, 0.25) 0%, transparent 70%);
+  background: radial-gradient(circle, hsl(var(--accent) / 0.25) 0%, transparent 70%);
   top: 40%;
   left: 30%;
   animation: aurora-3 30s infinite ease-in-out;
