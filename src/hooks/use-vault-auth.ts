@@ -12,9 +12,10 @@ const ADMIN_KEY = 'mwr_vault_admin_mode';
 
 /**
  * Administrative Password
- * Exclusive key for the Admin Gateway.
+ * Exclusive key for the Admin Gateway. 
+ * Escaped backslash ensures the literal '\' character is matched correctly.
  */
-const ADMIN_PASSWORD = "[}|{}[\]abcd13254";
+const ADMIN_PASSWORD = "[}|{}[\\]abcd13254";
 
 /**
  * Permanent Vault Access PIN (Bypasses temporary pass check)
@@ -61,7 +62,7 @@ export function useVaultAuth() {
   useEffect(() => {
     // SECURITY FEATURE: Clear local credentials on reload.
     // We maintain the SDK session (no signOut) to prevent listener invalidation,
-    // but clearing localStorage ensures the user must enter the PIN again.
+    // but clearing localStorage ensures the user must enter the PIN/Password again.
     if (isInitialLoad) {
       localStorage.removeItem(AUTH_KEY);
       localStorage.removeItem(ADMIN_KEY);
