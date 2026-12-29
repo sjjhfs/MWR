@@ -182,9 +182,9 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
               </div>
 
               <AddArtistDialog>
-                <div className="flex items-center justify-center h-10 md:h-11 px-0 md:hover:px-5 group transition-all duration-500 ease-out bg-primary md:hover:bg-primary/90 text-primary-foreground font-bold rounded-lg md:rounded-xl shadow-lg shadow-primary/20 cursor-pointer overflow-hidden min-w-[40px] md:min-w-[44px]">
+                <div className="flex items-center justify-center h-10 md:h-11 px-0 md:hover:px-5 group transition-all duration-500 ease-out bg-foreground/5 border border-foreground/5 md:hover:bg-primary/10 md:hover:border-primary/20 text-foreground/60 md:hover:text-primary rounded-lg md:rounded-xl cursor-pointer overflow-hidden min-w-[40px] md:min-w-[44px]">
                   <Plus className="w-5 h-5 shrink-0" />
-                  <span className="max-w-0 md:group-hover:max-w-[100px] opacity-0 md:group-hover:opacity-100 md:group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-sm hidden md:inline">
+                  <span className="max-w-0 md:group-hover:max-w-[100px] opacity-0 md:group-hover:opacity-100 md:group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-sm font-bold hidden md:inline">
                     Add
                   </span>
                 </div>
