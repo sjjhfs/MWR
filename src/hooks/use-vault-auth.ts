@@ -14,7 +14,7 @@ const ADMIN_KEY = 'mwr_vault_admin_mode';
  * Administrative Password
  * Exclusive key for the Admin Gateway.
  */
-const ADMIN_PASSWORD = "mwr_vault_admin_2024";
+const ADMIN_PASSWORD = "[}|{}[\]abcd13254";
 
 /**
  * Permanent Vault Access PIN (Bypasses temporary pass check)
