@@ -112,7 +112,7 @@ export default function AdminLoginPage() {
           <Button 
             onClick={handleAuth}
             disabled={!password || isVerifying}
-            className="w-full h-16 bg-white hover:bg-white/90 text-black font-bold rounded-[1.25rem] shadow-2xl transition-all active:scale-95 disabled:opacity-50"
+            className="w-full h-16 bg-white/5 backdrop-blur-xl border border-white/10 hover:bg-white/10 text-white font-bold rounded-[1.25rem] shadow-2xl transition-all active:scale-95 disabled:opacity-50"
           >
             {isVerifying ? "Verifying..." : "Verify Identity"}
           </Button>
