@@ -12,8 +12,9 @@ const ADMIN_KEY = 'mwr_vault_admin_mode';
 
 /**
  * Administrative PIN
+ * Updated to a numeric format to match the keypad entry system.
  */
-const ADMIN_PIN = "[}|{}[\\\]abcd13254";
+const ADMIN_PIN = "24681357";
 
 /**
  * Permanent Vault Access PIN (Bypasses temporary pass check)

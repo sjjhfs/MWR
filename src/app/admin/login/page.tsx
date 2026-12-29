@@ -1,88 +1,160 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Shield, ArrowLeft, Loader2, KeyRound } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Shield, Delete, XCircle, Loader2, ArrowLeft } from 'lucide-react';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
+import { Button } from '@/components/ui/button';
+
+function AuroraBackground() {
+  return (
+    <div className="aurora-container pointer-events-none">
+      <div className="aurora-blob aurora-1" />
+      <div className="aurora-blob aurora-2" />
+      <div className="aurora-blob aurora-3" />
+    </div>
+  );
+}
 
 export default function AdminLoginPage() {
   const [pin, setPin] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(false);
-  const { loginAdminWithPin } = useVaultAuth();
+  const [isVerifying, setIsVerifying] = useState(false);
+  const { loginAdminWithPin, isAdmin } = useVaultAuth();
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(false);
-
-    const success = await loginAdminWithPin(pin);
-    if (success) {
-      router.push('/admin/dashboard');
-    } else {
-      setError(true);
-      setIsLoading(false);
-      setPin('');
+  const handleAuth = useCallback(async (value: string) => {
+    if (value.length >= 8) {
+      setIsVerifying(true);
+      const success = await loginAdminWithPin(value);
+      if (success) {
+        router.push('/admin/dashboard');
+      } else {
+        setError(true);
+        setPin('');
+        setIsVerifying(false);
+        setTimeout(() => setError(false), 500);
+      }
     }
-  };
+  }, [loginAdminWithPin, router]);
+
+  useEffect(() => {
+    if (pin.length === 8) {
+      handleAuth(pin);
+    }
+  }, [pin, handleAuth]);
+
+  const onKeyPress = useCallback((key: string) => {
+    if (error || isVerifying) return;
+    setPin((prev) => {
+      if (prev.length >= 8) return prev;
+      return prev + key;
+    });
+  }, [error, isVerifying]);
+
+  const onDelete = useCallback(() => {
+    setPin(prev => prev.slice(0, -1));
+  }, []);
+
+  const onClear = useCallback(() => {
+    setPin('');
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (error || isVerifying) return;
+      if (e.key >= '0' && e.key <= '9') {
+        onKeyPress(e.key);
+      } else if (e.key === 'Backspace') {
+        onDelete();
+      } else if (e.key === 'Escape') {
+        onClear();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [error, isVerifying, onKeyPress, onDelete, onClear]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      router.push('/admin/dashboard');
+    }
+  }, [isAdmin, router]);
+
+  const keypadButtons = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'DEL'];
 
   return (
-    <main className="min-h-screen bg-mwr-dark flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 border border-primary/20 mb-6">
-            <Shield className="w-8 h-8 text-primary" />
-          </div>
-          <h1 className="text-3xl font-headline font-bold text-white mb-2">Admin Gateway</h1>
-          <p className="text-muted-foreground text-sm">Enter the secure administrative key</p>
+    <main className="min-h-screen bg-background flex items-center justify-center relative overflow-hidden p-4">
+      <AuroraBackground />
+
+      <div className={`relative z-10 w-full max-w-md text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
+        <div className="mb-4 text-center">
+          <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-primary mb-8">Secure Administrative Gateway</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-4">
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2 block">Admin PIN</label>
-              <div className="relative">
-                <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" />
-                <Input 
-                  type="password"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value)}
-                  placeholder="Enter 8-digit key"
-                  className="bg-white/5 border-white/10 h-12 pl-10 text-lg tracking-[0.2em] font-mono"
-                  required
-                  autoFocus
-                />
-              </div>
-            </div>
-          </div>
-
-          {error && (
-            <p className="text-destructive text-xs font-medium text-center bg-destructive/10 p-3 rounded-xl border border-destructive/20 animate-shake">
-              Access Denied: Invalid Administrative PIN.
-            </p>
+        <div className="mb-12 inline-flex items-center justify-center w-20 h-20 rounded-[2rem] glass-morphism shadow-2xl relative group">
+          {isVerifying ? (
+            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          ) : (
+            <Shield className="w-8 h-8 text-foreground group-hover:text-primary transition-colors duration-500" />
           )}
+          <div className="absolute inset-0 rounded-[2rem] bg-primary/10 animate-pulse" />
+        </div>
 
-          <Button 
-            type="submit" 
-            disabled={isLoading}
-            className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-lg rounded-xl"
-          >
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Verify Identity"}
-          </Button>
+        <div className="flex justify-center gap-4 mb-16">
+          {[...Array(8)].map((_, i) => (
+            <div 
+              key={i} 
+              className={`w-4 h-4 rounded-full border-2 transition-all duration-500 ${
+                i < pin.length 
+                  ? 'bg-primary border-primary scale-125 shadow-[0_0_25px_rgba(81,161,242,0.8)]' 
+                  : error 
+                    ? 'border-destructive bg-destructive/20 animate-pulse'
+                    : 'bg-foreground/5 border-foreground/20'
+              }`}
+            />
+          ))}
+        </div>
 
+        <div className="grid grid-cols-3 gap-5 max-w-[320px] mx-auto mb-12">
+          {keypadButtons.map((btn) => {
+            const isNumber = !isNaN(Number(btn));
+            return (
+              <button
+                key={btn}
+                disabled={isVerifying}
+                onClick={() => {
+                  if (btn === 'C') onClear();
+                  else if (btn === 'DEL') onDelete();
+                  else onKeyPress(btn);
+                }}
+                className={`h-20 w-full rounded-[1.5rem] flex items-center justify-center text-2xl font-bold transition-all active:scale-90 disabled:opacity-50 glass border-white/5 hover:border-white/20 hover:scale-105 hover:bg-white/10 ${
+                  !isNumber 
+                    ? btn === 'C'
+                      ? 'text-foreground/40 hover:text-foreground'
+                      : 'text-foreground/40 hover:text-destructive'
+                    : 'text-foreground'
+                }`}
+              >
+                {btn === 'C' ? <XCircle className="w-7 h-7" /> : btn === 'DEL' ? <Delete className="w-7 h-7" /> : btn}
+              </button>
+            );
+          })}
+        </div>
+
+        <footer className="mt-12 flex flex-col items-center gap-4">
           <Button 
-            type="button"
             variant="ghost" 
+            size="sm"
             onClick={() => router.push('/')}
-            className="w-full text-muted-foreground hover:text-white gap-2"
+            className="text-foreground/20 hover:text-primary gap-2 text-[10px] uppercase tracking-[0.4em] font-bold transition-all hover:tracking-[0.5em]"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3 h-3" />
             Back to Lock Screen
           </Button>
-        </form>
+        </footer>
       </div>
     </main>
   );
