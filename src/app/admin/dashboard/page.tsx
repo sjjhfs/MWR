@@ -3,7 +3,6 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { DashboardLayout } from '@/components/vault/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -14,6 +13,22 @@ import { Badge } from '@/components/ui/badge';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/vault/Sidebar';
+
+/**
+ * Monochrome Aurora Background
+ * Reused from the secure entry system for visual continuity.
+ */
+function AuroraBackground() {
+  return (
+    <div className="aurora-container pointer-events-none">
+      <div className="aurora-blob aurora-1 opacity-20 grayscale scale-125" />
+      <div className="aurora-blob aurora-2 opacity-10 grayscale scale-150" />
+      <div className="aurora-blob aurora-3 opacity-15 grayscale" />
+    </div>
+  );
+}
 
 export default function AdminDashboardPage() {
   const { isAdmin, logout } = useVaultAuth();
@@ -137,11 +152,6 @@ export default function AdminDashboardPage() {
     }
   };
 
-  /**
-   * VERIFIED DEEP-SCAN METADATA SYNC (BACKFILL)
-   * Scans all artist registries recursively, counting every asset to fix discrepancies.
-   * Retains existing counts until new ones are physically verified.
-   */
   const handleSyncMediaCounts = async () => {
     if (!db) return;
     setIsSyncing(true);
@@ -171,14 +181,12 @@ export default function AdminDashboardPage() {
           const verifiedCount = mediaSnap.size;
           artistTotalAccumulator += verifiedCount;
 
-          // Update album segment with verified total
           updateDocumentNonBlocking(doc(db, 'artists', artistId, 'albums', albumId), {
             mediaCount: verifiedCount,
             updatedAt: new Date().toISOString()
           });
         }
 
-        // Update artist directory with aggregated verified total
         updateDocumentNonBlocking(doc(db, 'artists', artistId), {
           totalMediaCount: artistTotalAccumulator,
           updatedAt: new Date().toISOString()
@@ -207,8 +215,8 @@ export default function AdminDashboardPage() {
 
   if (isAdmin === null) {
     return (
-      <div className="min-h-screen bg-mwr-dark flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-white animate-spin" />
       </div>
     );
   }
@@ -216,180 +224,192 @@ export default function AdminDashboardPage() {
   if (!isAdmin) return null;
 
   return (
-    <DashboardLayout>
-      <div className="max-w-5xl mx-auto space-y-12">
-        <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <ShieldCheck className="w-5 h-5 text-primary" />
-              <span className="text-xs font-bold uppercase tracking-widest text-primary">Administrative Power</span>
-            </div>
-            <h1 className="text-4xl font-headline font-bold text-white">Maintenance Operations</h1>
-            <p className="text-muted-foreground mt-1">Deep-scan archive segments and synchronize vault metadata.</p>
-          </div>
-          <Button variant="outline" onClick={logout} className="border-white/10 text-destructive hover:bg-destructive/10 hover:border-destructive/20 h-12 px-6 font-bold">
-            Terminate Admin Session
-          </Button>
-        </header>
-
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative group">
-            <div className="space-y-4 relative z-10">
-              <h3 className="text-xl font-bold text-white flex items-center gap-3">
-                <RefreshCw className={cn("w-5 h-5 text-primary", isSyncing && "animate-spin")} />
-                Verified Deep Recount
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Physically count every file in every album segment to reconcile registry metadata. Fixes counters for legacy assets uploaded before real-time sync.
-              </p>
-              <Button 
-                onClick={handleSyncMediaCounts}
-                disabled={isSyncing || isUpgrading}
-                className="w-full h-12 font-bold bg-white/5 hover:bg-white/10 border border-white/10"
-              >
-                {isSyncing ? "Verifying Archive..." : "Initiate Full Vault Sync"}
-              </Button>
-            </div>
-          </div>
-
-          <div className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl overflow-hidden relative group">
-            <div className="space-y-4 relative z-10">
-              <h3 className="text-xl font-bold text-white flex items-center gap-3">
-                <Sparkles className={cn("w-5 h-5 text-secondary", isUpgrading && "animate-pulse")} />
-                Asset Resolution Sync
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Force-sync all album covers and thumbnails to their original full-resolution Base64 sources across the entire artist directory.
-              </p>
-              <Button 
-                onClick={handleUpgradeHighRes}
-                disabled={isSyncing || isUpgrading}
-                className="w-full h-12 font-bold bg-secondary/10 hover:bg-secondary/20 border border-secondary/20 text-secondary"
-              >
-                {isUpgrading ? "Upgrading Assets..." : "Sync High-Res Registry"}
-              </Button>
-            </div>
-          </div>
-        </section>
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full text-foreground relative overflow-x-hidden bg-background">
+        <AuroraBackground />
+        <AppSidebar />
         
-        {syncStatus && (
-          <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 bg-mwr-card p-6 rounded-2xl border border-white/5 shadow-xl">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-primary uppercase tracking-widest flex items-center gap-2">
-                {isSyncing ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
-                {syncStatus.message}
-              </span>
-              <span className="text-[10px] font-bold text-white/40 uppercase tabular-nums">
-                {Math.round((syncStatus.processed / syncStatus.total) * 100)}% Complete
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-2 bg-white/5 rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-primary transition-all duration-500 ease-out" 
-                  style={{ width: `${(syncStatus.processed / syncStatus.total) * 100}%` }}
-                />
+        <SidebarInset className="flex-1 flex flex-col bg-transparent min-w-0 relative">
+          <main className="p-4 md:p-8 flex-1 relative z-10 space-y-12">
+            <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <ShieldCheck className="w-4 h-4 text-white/40" />
+                  <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/40">Administrative Gateway</span>
+                </div>
+                <h1 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tight">Maintenance Operations</h1>
+                <p className="text-white/20 text-sm mt-1 uppercase tracking-widest font-bold">Registry synchronization and security management</p>
               </div>
-            </div>
-          </div>
-        )}
-
-        <section className="bg-mwr-card border border-white/5 rounded-3xl p-8 shadow-2xl">
-          <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
-            <Plus className="w-5 h-5 text-primary" />
-            Generate Access Credential
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Enter 8-Digit PIN</label>
-              <Input 
-                value={newPassCode}
-                onChange={(e) => setNewPassCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                placeholder="24681357"
-                className="bg-white/5 border-white/10 h-12 text-lg font-mono tracking-[0.5em]"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Active duration (Minutes)</label>
-              <Input 
-                type="number"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                className="bg-white/5 border-white/10 h-12"
-              />
-            </div>
-            <div className="flex items-end">
               <Button 
-                onClick={handleCreatePass}
-                disabled={newPassCode.length < 4 || isCreating}
-                className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
+                variant="ghost" 
+                onClick={logout} 
+                className="border border-white/10 text-white/40 hover:text-destructive hover:bg-destructive/10 hover:border-destructive/20 h-12 px-6 font-bold text-[10px] uppercase tracking-[0.2em]"
               >
-                Activate Security Pass
+                Terminate Session
               </Button>
-            </div>
-          </div>
-        </section>
+            </header>
 
-        <section className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-white flex items-center gap-3">
-              <Key className="w-5 h-5 text-secondary" />
-              Vault Access Registry
-            </h3>
-            <Badge variant="outline" className="border-white/10 text-white/40 px-3 h-8">
-              {passes?.length || 0} Total Generated
-            </Badge>
-          </div>
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="glass group relative overflow-hidden rounded-[2.5rem] p-8 border-white/10 hover:border-white/20 transition-all duration-500 shadow-2xl">
+                <div className="space-y-4 relative z-10">
+                  <h3 className="text-xl font-bold text-white flex items-center gap-3">
+                    <RefreshCw className={cn("w-5 h-5 text-white/60", isSyncing && "animate-spin")} />
+                    Verified Deep Recount
+                  </h3>
+                  <p className="text-[11px] text-white/30 uppercase tracking-widest leading-relaxed">
+                    Physically count every file in every album segment to reconcile registry metadata. Fixes counters for legacy assets.
+                  </p>
+                  <Button 
+                    onClick={handleSyncMediaCounts}
+                    disabled={isSyncing || isUpgrading}
+                    className="w-full h-14 font-bold bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-2xl text-[10px] uppercase tracking-[0.2em]"
+                  >
+                    {isSyncing ? "Verifying Archive..." : "Initiate Full Vault Sync"}
+                  </Button>
+                </div>
+                <div className="absolute top-0 right-0 -m-8 w-32 h-32 bg-white/5 blur-3xl rounded-full pointer-events-none" />
+              </div>
 
-          {isLoading ? (
-            <div className="p-12 flex justify-center">
-              <Loader2 className="w-8 h-8 text-primary animate-spin" />
-            </div>
-          ) : !passes || passes.length === 0 ? (
-            <div className="p-12 text-center border-2 border-dashed border-white/5 rounded-3xl">
-              <p className="text-muted-foreground">No active entrance passes detected.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4">
-              {passes.map((pass) => {
-                const isExpired = new Date(pass.expiresAt) < new Date();
-                return (
-                  <div key={pass.id} className="bg-mwr-card border border-white/5 rounded-2xl p-6 flex items-center justify-between group hover:border-white/10 transition-all">
-                    <div className="flex items-center gap-6">
-                      <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center">
-                        <Key className={cn("w-6 h-6", isExpired ? "text-white/20" : "text-secondary")} />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-3 mb-1">
-                          <h4 className="text-2xl font-mono font-bold text-white tracking-widest">{pass.passCode}</h4>
-                          {isExpired ? (
-                            <Badge variant="destructive" className="h-5 text-[10px] uppercase font-bold">Expired</Badge>
-                          ) : (
-                            <Badge variant="secondary" className="bg-green-500/10 text-green-500 h-5 text-[10px] uppercase font-bold">Active</Badge>
-                          )}
+              <div className="glass group relative overflow-hidden rounded-[2.5rem] p-8 border-white/10 hover:border-white/20 transition-all duration-500 shadow-2xl">
+                <div className="space-y-4 relative z-10">
+                  <h3 className="text-xl font-bold text-white flex items-center gap-3">
+                    <Sparkles className={cn("w-5 h-5 text-white/60", isUpgrading && "animate-pulse")} />
+                    Asset Resolution Sync
+                  </h3>
+                  <p className="text-[11px] text-white/30 uppercase tracking-widest leading-relaxed">
+                    Force-sync all album covers and thumbnails to their original full-resolution Base64 sources across the entire directory.
+                  </p>
+                  <Button 
+                    onClick={handleUpgradeHighRes}
+                    disabled={isSyncing || isUpgrading}
+                    className="w-full h-14 font-bold bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-2xl text-[10px] uppercase tracking-[0.2em]"
+                  >
+                    {isUpgrading ? "Upgrading Assets..." : "Sync High-Res Registry"}
+                  </Button>
+                </div>
+                <div className="absolute bottom-0 right-0 -m-8 w-32 h-32 bg-white/5 blur-3xl rounded-full pointer-events-none" />
+              </div>
+            </section>
+            
+            {syncStatus && (
+              <div className="flex flex-col gap-4 glass p-8 rounded-[2rem] border-white/5 shadow-2xl animate-in slide-in-from-top-4 duration-500">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-white/60 uppercase tracking-[0.3em] flex items-center gap-3">
+                    {isSyncing ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3 text-green-500" />}
+                    {syncStatus.message}
+                  </span>
+                  <span className="text-[10px] font-bold text-white/20 uppercase tabular-nums tracking-widest">
+                    {Math.round((syncStatus.processed / (syncStatus.total || 1)) * 100)}% Complete
+                  </span>
+                </div>
+                <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-white/40 transition-all duration-700 ease-out" 
+                    style={{ width: `${(syncStatus.processed / (syncStatus.total || 1)) * 100}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <section className="glass rounded-[2.5rem] p-10 border-white/10 shadow-2xl relative overflow-hidden">
+              <h3 className="text-2xl font-bold text-white mb-8 flex items-center gap-4">
+                <Plus className="w-6 h-6 text-white/40" />
+                Generate Access Credential
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10">
+                <div className="space-y-3">
+                  <label className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30 ml-1">Enter 8-Digit PIN</label>
+                  <Input 
+                    value={newPassCode}
+                    onChange={(e) => setNewPassCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                    placeholder="24681357"
+                    className="bg-white/5 border-white/10 h-16 text-2xl font-mono tracking-[0.5em] rounded-2xl text-center focus:border-white/30"
+                  />
+                </div>
+                <div className="space-y-3">
+                  <label className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30 ml-1">Validity (Minutes)</label>
+                  <Input 
+                    type="number"
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                    className="bg-white/5 border-white/10 h-16 text-xl font-bold rounded-2xl text-center focus:border-white/30"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <Button 
+                    onClick={handleCreatePass}
+                    disabled={newPassCode.length < 4 || isCreating}
+                    className="w-full h-16 bg-white/10 hover:bg-white/20 text-white border border-white/10 font-bold rounded-2xl text-[10px] uppercase tracking-[0.3em] transition-all active:scale-[0.98]"
+                  >
+                    Activate Security Pass
+                  </Button>
+                </div>
+              </div>
+              <div className="absolute top-0 right-0 w-64 h-64 bg-white/[0.02] blur-[100px] rounded-full pointer-events-none" />
+            </section>
+
+            <section className="space-y-8">
+              <div className="flex items-center justify-between px-2">
+                <div className="flex items-center gap-4">
+                  <Key className="w-5 h-5 text-white/40" />
+                  <h3 className="text-xl font-bold text-white tracking-tight uppercase tracking-[0.1em]">Vault Access Registry</h3>
+                </div>
+                <Badge variant="outline" className="border-white/10 text-white/20 px-4 h-9 rounded-full text-[10px] font-bold uppercase tracking-widest">
+                  {passes?.length || 0} Credentials Detected
+                </Badge>
+              </div>
+
+              {isLoading ? (
+                <div className="p-20 flex justify-center">
+                  <Loader2 className="w-10 h-10 text-white/20 animate-spin" />
+                </div>
+              ) : !passes || passes.length === 0 ? (
+                <div className="p-20 text-center glass rounded-[2.5rem] border-dashed border-white/10">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/10">No active entrance passes detected in the registry.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-6">
+                  {passes.map((pass) => {
+                    const isExpired = new Date(pass.expiresAt) < new Date();
+                    return (
+                      <div key={pass.id} className="glass group border-white/5 rounded-[2rem] p-8 flex items-center justify-between hover:border-white/20 transition-all duration-500 shadow-xl">
+                        <div className="flex items-center gap-10">
+                          <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center border border-white/5 transition-transform group-hover:scale-110">
+                            <Key className={cn("w-7 h-7", isExpired ? "text-white/10" : "text-white/60")} />
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-4 mb-2">
+                              <h4 className="text-3xl font-mono font-bold text-white tracking-[0.3em]">{pass.passCode}</h4>
+                              {isExpired ? (
+                                <Badge variant="destructive" className="h-6 text-[9px] uppercase font-bold tracking-widest bg-destructive/10 border-destructive/20 text-destructive">Expired</Badge>
+                              ) : (
+                                <Badge variant="secondary" className="bg-green-500/10 text-green-500 border-green-500/20 h-6 text-[9px] uppercase font-bold tracking-widest">Active</Badge>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-6 text-[10px] text-white/20 font-bold uppercase tracking-[0.1em]">
+                              <span className="flex items-center gap-2"><Clock className="w-3.5 h-3.5" /> Expiry: {new Date(pass.expiresAt).toLocaleString()}</span>
+                              <span className="opacity-30">•</span>
+                              <span>{pass.durationMinutes}m duration</span>
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> Expiry: {new Date(pass.expiresAt).toLocaleString()}</span>
-                          <span className="opacity-30">•</span>
-                          <span>{pass.durationMinutes}m validity</span>
-                        </div>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={() => handleDeletePass(pass.id)}
+                          className="w-12 h-12 rounded-xl text-white/10 hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-all"
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </Button>
                       </div>
-                    </div>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      onClick={() => handleDeletePass(pass.id)}
-                      className="text-white/20 hover:text-destructive hover:bg-destructive/10 opacity-0 group-hover:opacity-100 transition-all"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </main>
+        </SidebarInset>
       </div>
-    </DashboardLayout>
+    </SidebarProvider>
   );
 }
