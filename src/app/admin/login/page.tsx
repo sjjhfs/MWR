@@ -1,10 +1,12 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Shield, Delete, XCircle, Loader2, ArrowLeft } from 'lucide-react';
+import { Shield, Loader2, ArrowLeft, KeyRound } from 'lucide-react';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 function AuroraBackground() {
   return (
@@ -17,64 +19,33 @@ function AuroraBackground() {
 }
 
 export default function AdminLoginPage() {
-  const [pin, setPin] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
-  const { loginAdminWithPin, isAdmin } = useVaultAuth();
+  const { loginAdminWithPassword, isAdmin } = useVaultAuth();
   const router = useRouter();
 
-  const handleAuth = useCallback(async (value: string) => {
-    if (value.length >= 8) {
-      setIsVerifying(true);
-      const success = await loginAdminWithPin(value);
-      if (success) {
-        router.push('/admin/dashboard');
-      } else {
-        setError(true);
-        setPin('');
-        setIsVerifying(false);
-        setTimeout(() => setError(false), 500);
-      }
+  const handleAuth = useCallback(async () => {
+    if (!password || isVerifying) return;
+    
+    setIsVerifying(true);
+    const success = await loginAdminWithPassword(password);
+    
+    if (success) {
+      router.push('/admin/dashboard');
+    } else {
+      setError(true);
+      setPassword('');
+      setIsVerifying(false);
+      setTimeout(() => setError(false), 500);
     }
-  }, [loginAdminWithPin, router]);
+  }, [password, isVerifying, loginAdminWithPassword, router]);
 
-  useEffect(() => {
-    if (pin.length === 8) {
-      handleAuth(pin);
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleAuth();
     }
-  }, [pin, handleAuth]);
-
-  const onKeyPress = useCallback((key: string) => {
-    if (error || isVerifying) return;
-    setPin((prev) => {
-      if (prev.length >= 8) return prev;
-      return prev + key;
-    });
-  }, [error, isVerifying]);
-
-  const onDelete = useCallback(() => {
-    setPin(prev => prev.slice(0, -1));
-  }, []);
-
-  const onClear = useCallback(() => {
-    setPin('');
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (error || isVerifying) return;
-      if (e.key >= '0' && e.key <= '9') {
-        onKeyPress(e.key);
-      } else if (e.key === 'Backspace') {
-        onDelete();
-      } else if (e.key === 'Escape') {
-        onClear();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [error, isVerifying, onKeyPress, onDelete, onClear]);
+  };
 
   useEffect(() => {
     if (isAdmin) {
@@ -82,13 +53,11 @@ export default function AdminLoginPage() {
     }
   }, [isAdmin, router]);
 
-  const keypadButtons = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'DEL'];
-
   return (
     <main className="min-h-screen bg-background flex items-center justify-center relative overflow-hidden p-4">
       <AuroraBackground />
 
-      <div className={`relative z-10 w-full max-w-md text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
+      <div className={`relative z-10 w-full max-w-sm text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
         <div className="mb-12 inline-flex items-center justify-center w-20 h-20 rounded-[2rem] glass-morphism shadow-2xl relative group">
           {isVerifying ? (
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
@@ -98,45 +67,30 @@ export default function AdminLoginPage() {
           <div className="absolute inset-0 rounded-[2rem] bg-primary/10 animate-pulse" />
         </div>
 
-        <div className="flex justify-center gap-4 mb-16">
-          {[...Array(8)].map((_, i) => (
-            <div 
-              key={i} 
-              className={`w-4 h-4 rounded-full border-2 transition-all duration-500 ${
-                i < pin.length 
-                  ? 'bg-primary border-primary scale-125 shadow-[0_0_25px_rgba(81,161,242,0.8)]' 
-                  : error 
-                    ? 'border-destructive bg-destructive/20 animate-pulse'
-                    : 'bg-foreground/5 border-foreground/20'
-              }`}
+        <div className="space-y-6">
+          <div className="relative group">
+            <div className="absolute left-4 top-1/2 -translate-y-1/2">
+              <KeyRound className="w-5 h-5 text-foreground/20 group-focus-within:text-primary transition-colors" />
+            </div>
+            <Input 
+              type="password"
+              placeholder="Administrative Key"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={handleKeyDown}
+              disabled={isVerifying}
+              autoFocus
+              className="h-14 pl-12 pr-4 bg-white/5 backdrop-blur-2xl border-white/10 rounded-2xl text-white placeholder:text-white/10 focus:ring-primary focus:border-primary/20 text-center tracking-[0.2em] font-mono"
             />
-          ))}
-        </div>
+          </div>
 
-        <div className="grid grid-cols-3 gap-5 max-w-[320px] mx-auto mb-12">
-          {keypadButtons.map((btn) => {
-            const isNumber = !isNaN(Number(btn));
-            return (
-              <button
-                key={btn}
-                disabled={isVerifying}
-                onClick={() => {
-                  if (btn === 'C') onClear();
-                  else if (btn === 'DEL') onDelete();
-                  else onKeyPress(btn);
-                }}
-                className={`h-20 w-full rounded-[1.5rem] flex items-center justify-center text-2xl font-bold transition-all active:scale-90 disabled:opacity-50 glass border-white/5 hover:border-white/20 hover:scale-105 hover:bg-white/10 ${
-                  !isNumber 
-                    ? btn === 'C'
-                      ? 'text-foreground/40 hover:text-foreground'
-                      : 'text-foreground/40 hover:text-destructive'
-                    : 'text-foreground'
-                }`}
-              >
-                {btn === 'C' ? <XCircle className="w-7 h-7" /> : btn === 'DEL' ? <Delete className="w-7 h-7" /> : btn}
-              </button>
-            );
-          })}
+          <Button 
+            onClick={handleAuth}
+            disabled={!password || isVerifying}
+            className="w-full h-14 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-2xl shadow-xl shadow-primary/20 transition-all active:scale-95 disabled:opacity-50"
+          >
+            {isVerifying ? "Verifying..." : "Verify Identity"}
+          </Button>
         </div>
 
         <footer className="mt-12 flex flex-col items-center gap-4">

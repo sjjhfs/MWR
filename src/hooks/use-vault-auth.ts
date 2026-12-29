@@ -11,10 +11,10 @@ const AUTH_KEY = 'mwr_vault_authenticated';
 const ADMIN_KEY = 'mwr_vault_admin_mode';
 
 /**
- * Administrative PIN
- * Updated to a numeric format to match the keypad entry system.
+ * Administrative Password
+ * Exclusive key for the Admin Gateway.
  */
-const ADMIN_PIN = "24681357";
+const ADMIN_PASSWORD = "mwr_vault_admin_2024";
 
 /**
  * Permanent Vault Access PIN (Bypasses temporary pass check)
@@ -124,11 +124,11 @@ export function useVaultAuth() {
     return false;
   };
 
-  const loginAdminWithPin = async (pin: string) => {
+  const loginAdminWithPassword = async (password: string) => {
     if (!auth) return false;
     
-    // Exact match for the administrative PIN
-    if (pin === ADMIN_PIN) {
+    // Exact match for the administrative password
+    if (password === ADMIN_PASSWORD) {
       localStorage.setItem(AUTH_KEY, 'true');
       localStorage.setItem(ADMIN_KEY, 'true');
       setIsAuthenticated(true);
@@ -144,5 +144,5 @@ export function useVaultAuth() {
     return false;
   };
 
-  return { isAuthenticated, isAdmin, loginWithPin, loginAdminWithPin, logout };
+  return { isAuthenticated, isAdmin, loginWithPin, loginAdminWithPassword, logout };
 }
