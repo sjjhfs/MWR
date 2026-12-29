@@ -9,11 +9,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
+/**
+ * Monochrome Aurora Background
+ * Provides a high-fidelity depth effect without the use of color.
+ */
 function AuroraBackground() {
   return (
     <div className="aurora-container pointer-events-none">
-      <div className="aurora-blob aurora-1 opacity-20 grayscale" />
-      <div className="aurora-blob aurora-2 opacity-10 grayscale" />
+      <div className="aurora-blob aurora-1 opacity-20 grayscale scale-125" />
+      <div className="aurora-blob aurora-2 opacity-10 grayscale scale-150" />
       <div className="aurora-blob aurora-3 opacity-15 grayscale" />
     </div>
   );
@@ -63,26 +67,30 @@ export default function AdminLoginPage() {
         "relative z-10 w-full max-w-sm text-center transition-all duration-500",
         error ? "animate-shake" : ""
       )}>
+        {/* Liquid Glass Icon Container */}
         <div className={cn(
-          "mb-12 inline-flex items-center justify-center w-20 h-20 rounded-[2rem] glass-morphism shadow-2xl relative group transition-colors duration-300",
-          error ? "border-destructive/50 bg-destructive/10" : ""
+          "mb-12 inline-flex items-center justify-center w-24 h-24 rounded-[2.5rem] glass-morphism shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative group transition-all duration-500 border-white/20",
+          error ? "border-destructive/50 bg-destructive/10" : "bg-white/5"
         )}>
           {isVerifying ? (
             <Loader2 className="w-8 h-8 text-white animate-spin" />
           ) : (
             <Shield className={cn(
-              "w-8 h-8 transition-colors duration-300",
+              "w-9 h-9 transition-colors duration-300",
               error ? "text-destructive" : "text-white"
             )} />
           )}
-          <div className="absolute inset-0 rounded-[2rem] bg-white/5 animate-pulse" />
+          {/* Internal Glass Glow */}
+          <div className="absolute inset-0 rounded-[2.5rem] bg-white/[0.02] animate-pulse pointer-events-none" />
+          <div className="absolute inset-0 rounded-[2.5rem] border border-white/5 shadow-inner pointer-events-none" />
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-8">
+          {/* Ultra-Glass Password Field */}
           <div className="relative group">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2">
+            <div className="absolute left-5 top-1/2 -translate-y-1/2 z-20">
               <KeyRound className={cn(
-                "w-5 h-5 transition-colors",
+                "w-5 h-5 transition-colors duration-500",
                 error ? "text-destructive" : "text-white/20 group-focus-within:text-white"
               )} />
             </div>
@@ -95,8 +103,8 @@ export default function AdminLoginPage() {
               disabled={isVerifying}
               autoFocus
               className={cn(
-                "h-14 pl-12 pr-4 bg-white/5 backdrop-blur-2xl border-white/10 rounded-2xl text-white placeholder:text-white/10 focus-visible:ring-0 focus-visible:ring-offset-0 text-center tracking-[0.2em] font-mono transition-all",
-                error ? "border-destructive ring-1 ring-destructive" : "focus:border-white/20"
+                "h-16 pl-14 pr-4 bg-white/[0.03] backdrop-blur-3xl border-white/10 rounded-[1.25rem] text-white placeholder:text-white/10 focus-visible:ring-0 focus-visible:ring-offset-0 text-center tracking-[0.25em] font-mono transition-all duration-500 shadow-2xl",
+                error ? "border-destructive ring-1 ring-destructive" : "focus:border-white/30"
               )}
             />
           </div>
@@ -104,18 +112,18 @@ export default function AdminLoginPage() {
           <Button 
             onClick={handleAuth}
             disabled={!password || isVerifying}
-            className="w-full h-14 bg-white hover:bg-white/90 text-black font-bold rounded-2xl shadow-xl shadow-white/5 transition-all active:scale-95 disabled:opacity-50"
+            className="w-full h-16 bg-white hover:bg-white/90 text-black font-bold rounded-[1.25rem] shadow-2xl transition-all active:scale-95 disabled:opacity-50"
           >
             {isVerifying ? "Verifying..." : "Verify Identity"}
           </Button>
         </div>
 
-        <footer className="mt-12 flex flex-col items-center gap-4">
+        <footer className="mt-16 flex flex-col items-center gap-4">
           <Button 
             variant="ghost" 
             size="sm"
             onClick={() => router.push('/')}
-            className="text-foreground/20 hover:text-white gap-2 text-[10px] uppercase tracking-[0.4em] font-bold transition-all hover:tracking-[0.5em]"
+            className="text-foreground/20 hover:text-white gap-2 text-[10px] uppercase tracking-[0.5em] font-bold transition-all hover:tracking-[0.6em]"
           >
             <ArrowLeft className="w-3 h-3" />
             Back
