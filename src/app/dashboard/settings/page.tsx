@@ -73,9 +73,6 @@ export default function SettingsPage() {
           <span className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/40">Vault Configuration</span>
         </div>
         <h1 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tight">System Settings</h1>
-        <p className="text-white/40 text-sm mt-3 max-w-lg leading-relaxed">
-          Personalize your Liquid Glass interface and manage secure administrative access.
-        </p>
       </header>
 
       <div className="grid grid-cols-1 gap-12">
