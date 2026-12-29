@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -10,15 +9,15 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 /**
- * Monochrome Aurora Background
- * Provides a high-fidelity depth effect without the use of color.
+ * Standard Aurora Background
+ * Provides a high-fidelity depth effect matching the rest of the application.
  */
 function AuroraBackground() {
   return (
     <div className="aurora-container pointer-events-none">
-      <div className="aurora-blob aurora-1 opacity-20 grayscale scale-125" />
-      <div className="aurora-blob aurora-2 opacity-10 grayscale scale-150" />
-      <div className="aurora-blob aurora-3 opacity-15 grayscale" />
+      <div className="aurora-blob aurora-1" />
+      <div className="aurora-blob aurora-2" />
+      <div className="aurora-blob aurora-3" />
     </div>
   );
 }

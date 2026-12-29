@@ -16,15 +16,15 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/vault/Sidebar';
 
 /**
- * Vibrant Aurora Background
- * Synchronized with the primary vault dashboard for visual harmony.
+ * Standard Aurora Background
+ * Synchronized with the primary vault dashboard for perfect visual harmony.
  */
 function AuroraBackground() {
   return (
     <div className="aurora-container pointer-events-none">
-      <div className="aurora-blob aurora-1 opacity-40 scale-125" />
-      <div className="aurora-blob aurora-2 opacity-30 scale-150" />
-      <div className="aurora-blob aurora-3 opacity-25" />
+      <div className="aurora-blob aurora-1" />
+      <div className="aurora-blob aurora-2" />
+      <div className="aurora-blob aurora-3" />
     </div>
   );
 }
