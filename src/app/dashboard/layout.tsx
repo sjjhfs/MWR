@@ -15,16 +15,6 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollToTop } from '@/components/vault/ScrollToTop';
 
-function AuroraBackground() {
-  return (
-    <div className="aurora-container pointer-events-none">
-      <div className="aurora-blob aurora-1" />
-      <div className="aurora-blob aurora-2" />
-      <div className="aurora-blob aurora-3" />
-    </div>
-  );
-}
-
 export default function DashboardPersistentLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, logout } = useVaultAuth();
   const { user, isUserLoading } = useUser();
@@ -131,8 +121,6 @@ export default function DashboardPersistentLayout({ children }: { children: Reac
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full text-foreground relative overflow-x-hidden">
-        <AuroraBackground />
-        
         {isSyncingAuth && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95">
             <div className="flex flex-col items-center gap-6 relative z-10">

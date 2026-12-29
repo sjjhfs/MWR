@@ -92,70 +92,171 @@
   }
 }
 
-.aurora-container {
+/* ATMOSPHERE SYSTEM */
+.atmosphere-container {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  filter: blur(100px);
-  opacity: 0.6;
+  pointer-events: none;
 }
 
-.dark .aurora-container {
+.dark .atmosphere-container {
   background: #020202;
 }
 
-:root:not(.dark) .aurora-container {
+:root:not(.dark) .atmosphere-container {
   background: #ffffff;
-  opacity: 0.3;
 }
 
-.aurora-blob {
+/* Aura Style (Classic Blobs) */
+.aura-blob {
   position: absolute;
   width: 60vw;
   height: 60vw;
   border-radius: 50%;
   mix-blend-mode: screen;
+  filter: blur(100px);
+  opacity: 0.4;
 }
 
-.aurora-1 {
-  background: radial-gradient(circle, hsl(var(--primary) / 0.4) 0%, transparent 70%);
+.aura-1 {
+  background: radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%);
   top: -10%;
   left: -10%;
-  animation: aurora-1 20s infinite ease-in-out;
+  animation: aura-1 20s infinite ease-in-out;
 }
 
-.aurora-2 {
-  background: radial-gradient(circle, hsl(var(--secondary) / 0.3) 0%, transparent 70%);
+.aura-2 {
+  background: radial-gradient(circle, hsl(var(--secondary)) 0%, transparent 70%);
   bottom: -10%;
   right: -10%;
-  animation: aurora-2 25s infinite linear;
+  animation: aura-2 25s infinite linear;
 }
 
-.aurora-3 {
-  background: radial-gradient(circle, hsl(var(--accent) / 0.25) 0%, transparent 70%);
+.aura-3 {
+  background: radial-gradient(circle, hsl(var(--accent)) 0%, transparent 70%);
   top: 40%;
   left: 30%;
-  animation: aurora-3 30s infinite ease-in-out;
+  animation: aura-3 30s infinite ease-in-out;
 }
 
-@keyframes aurora-1 {
+@keyframes aura-1 {
   0% { transform: translate(0, 0) scale(1); }
   33% { transform: translate(30%, 20%) scale(1.2); }
   66% { transform: translate(-20%, 40%) scale(0.8); }
   100% { transform: translate(0, 0) scale(1); }
 }
 
-@keyframes aurora-2 {
+@keyframes aura-2 {
   0% { transform: translate(0, 0) rotate(0deg); }
   50% { transform: translate(-30%, -20%) rotate(180deg); }
   100% { transform: translate(0, 0) rotate(360deg); }
 }
 
-@keyframes aurora-3 {
+@keyframes aura-3 {
   0% { transform: translate(0, 0) scale(1); }
   50% { transform: translate(20%, -40%) scale(1.5); }
   100% { transform: translate(0, 0) scale(1); }
+}
+
+/* Droplet Style */
+.droplet-ripple {
+  position: absolute;
+  border: 1px solid hsl(var(--primary) / 0.2);
+  border-radius: 50%;
+  animation: ripple 8s infinite ease-out;
+  opacity: 0;
+  transform: scale(0);
+}
+
+@keyframes ripple {
+  0% { transform: scale(0); opacity: 0.5; }
+  100% { transform: scale(4); opacity: 0; }
+}
+
+/* Aurora Light Style */
+.aurora-curtain {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  right: -50%;
+  bottom: -50%;
+  background: linear-gradient(
+    45deg,
+    hsl(var(--primary) / 0.1) 0%,
+    hsl(var(--accent) / 0.1) 50%,
+    hsl(var(--secondary) / 0.1) 100%
+  );
+  filter: blur(120px);
+  animation: aurora-waver 15s infinite alternate ease-in-out;
+}
+
+@keyframes aurora-waver {
+  0% { transform: rotate(0deg) scale(1); }
+  100% { transform: rotate(10deg) scale(1.2); }
+}
+
+/* Nebula Style */
+.nebula-cloud {
+  position: absolute;
+  width: 80vw;
+  height: 80vw;
+  background: radial-gradient(circle, hsl(var(--primary) / 0.15) 0%, transparent 60%);
+  filter: blur(80px);
+  animation: nebula-float 40s infinite linear;
+}
+
+@keyframes nebula-float {
+  0% { transform: translate(-20%, -20%) rotate(0deg); }
+  100% { transform: translate(20%, 20%) rotate(360deg); }
+}
+
+/* Particles Style */
+.particle-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: hsl(var(--primary) / 0.3);
+  border-radius: 50%;
+  animation: particle-rise linear infinite;
+}
+
+@keyframes particle-rise {
+  0% { transform: translateY(100vh) scale(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+}
+
+/* Caustics Style */
+.caustics-pattern {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    radial-gradient(circle at 50% 50%, hsl(var(--primary) / 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 10% 10%, hsl(var(--secondary) / 0.05) 0%, transparent 40%);
+  filter: contrast(1.2) brightness(1.2);
+  animation: caustics-move 10s infinite alternate ease-in-out;
+}
+
+@keyframes caustics-move {
+  0% { transform: scale(1) translate(0, 0); }
+  100% { transform: scale(1.1) translate(2%, 2%); }
+}
+
+/* Smoke Style */
+.smoke-cloud {
+  position: absolute;
+  width: 100vw;
+  height: 100vw;
+  background: radial-gradient(circle, hsl(var(--muted-foreground) / 0.08) 0%, transparent 70%);
+  filter: blur(150px);
+  animation: smoke-drift 30s infinite alternate ease-in-out;
+}
+
+@keyframes smoke-drift {
+  0% { transform: translate(-10%, -10%); }
+  100% { transform: translate(10%, 10%); }
 }
 
 @keyframes shake {

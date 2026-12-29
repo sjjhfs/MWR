@@ -15,20 +15,6 @@ import { useToast } from '@/hooks/use-toast';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/vault/Sidebar';
 
-/**
- * Standard Aurora Background
- * Synchronized with the primary vault dashboard for perfect visual harmony.
- */
-function AuroraBackground() {
-  return (
-    <div className="aurora-container pointer-events-none">
-      <div className="aurora-blob aurora-1" />
-      <div className="aurora-blob aurora-2" />
-      <div className="aurora-blob aurora-3" />
-    </div>
-  );
-}
-
 export default function AdminDashboardPage() {
   const { isAdmin, logout } = useVaultAuth();
   const db = useFirestore();
@@ -225,7 +211,6 @@ export default function AdminDashboardPage() {
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full text-foreground relative overflow-x-hidden">
-        <AuroraBackground />
         <AppSidebar />
         
         <SidebarInset className="flex-1 flex flex-col bg-transparent min-w-0 relative">

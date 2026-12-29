@@ -4,9 +4,10 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { ShieldCheck, Sun, Moon, Palette, Settings2, Check } from 'lucide-react';
+import { ShieldCheck, Sun, Moon, Palette, Settings2, Check, Sparkles, Wind } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { BackgroundStyle } from '@/components/vault/BackgroundAtmosphere';
 
 const COLOR_PRESETS = [
   { id: 'default', name: 'Default', primary: '212 88% 64%', secondary: '36 92% 56%', hex: '#5aa3f4', secondaryHex: '#f7a826', accentHex: '#81a1f2' },
@@ -19,11 +20,23 @@ const COLOR_PRESETS = [
   { id: 'midnight', name: 'Midnight', primary: '230 60% 40%', secondary: '215 30% 60%', hex: '#3f51b5', secondaryHex: '#94a3b8', accentHex: '#6366f1' },
 ];
 
+const BACKGROUND_PRESETS: { id: BackgroundStyle; name: string; icon: any }[] = [
+  { id: 'aura', name: 'Aura', icon: Sparkles },
+  { id: 'droplet', name: 'Droplet', icon: Sparkles },
+  { id: 'liquid-flow', name: 'Liquid Flow', icon: Wind },
+  { id: 'aurora', name: 'Aurora', icon: Wind },
+  { id: 'nebula', name: 'Nebula', icon: Sparkles },
+  { id: 'particles', name: 'Particles', icon: Sparkles },
+  { id: 'caustics', name: 'Caustics', icon: Wind },
+  { id: 'smoke', name: 'Smoke', icon: Wind },
+];
+
 export default function SettingsPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [colorScheme, setColorScheme] = useState('default');
+  const [bgStyle, setBgStyle] = useState<BackgroundStyle>('aura');
 
   useEffect(() => {
     setMounted(true);
@@ -35,6 +48,10 @@ export default function SettingsPage() {
     // Load color scheme
     const savedScheme = localStorage.getItem('mwr_color_scheme');
     if (savedScheme) setColorScheme(savedScheme);
+
+    // Load bg style
+    const savedBg = localStorage.getItem('mwr_bg_style') as BackgroundStyle;
+    if (savedBg) setBgStyle(savedBg);
   }, []);
 
   // Handle dark/light theme switching
@@ -51,7 +68,6 @@ export default function SettingsPage() {
     if (!mounted) return;
     const preset = COLOR_PRESETS.find(p => p.id === colorScheme) || COLOR_PRESETS[0];
     
-    // Apply CSS variables globally to the root element
     document.documentElement.style.setProperty('--primary', preset.primary);
     document.documentElement.style.setProperty('--accent', preset.primary);
     document.documentElement.style.setProperty('--secondary', preset.secondary);
@@ -60,6 +76,14 @@ export default function SettingsPage() {
     localStorage.setItem('mwr_color_scheme', colorScheme);
     document.cookie = `mwr_color_scheme=${colorScheme}; path=/; max-age=31536000; SameSite=Lax`;
   }, [colorScheme, mounted]);
+
+  // Handle background style switching
+  const handleBgChange = (id: BackgroundStyle) => {
+    setBgStyle(id);
+    localStorage.setItem('mwr_bg_style', id);
+    document.cookie = `mwr_bg_style=${id}; path=/; max-age=31536000; SameSite=Lax`;
+    window.dispatchEvent(new CustomEvent('mwr_bg_change'));
+  };
 
   if (!mounted) return null;
 
@@ -114,7 +138,6 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              {/* Preview Frame */}
               <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl">
                 <div className={cn(
                   "absolute inset-0 transition-colors duration-700",
@@ -142,7 +165,6 @@ export default function SettingsPage() {
                 <p className="text-[11px] text-white/40 uppercase tracking-widest">Select a primary color accent</p>
               </div>
 
-              {/* Pizza Color Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {COLOR_PRESETS.map((preset) => (
                   <button
@@ -178,7 +200,6 @@ export default function SettingsPage() {
                 ))}
               </div>
 
-              {/* Preview Frame Matching Theme Card */}
               <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl bg-black/20">
                 <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
                   <div 
@@ -187,34 +208,57 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="absolute inset-0 glass-morphism opacity-30" />
-                
-                {/* Simulated Glass UI Elements in selected color */}
                 <div className="absolute inset-0 flex flex-col p-6 space-y-4">
                   <div className="flex justify-between items-start">
                     <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xl flex items-center justify-center">
                       <Palette className="w-4 h-4" style={{ color: currentPreset.hex }} />
                     </div>
-                    <div 
-                      className="px-3 py-1 rounded-full text-[8px] font-bold uppercase tracking-widest border"
-                      style={{ 
-                        borderColor: `${currentPreset.hex}40`,
-                        color: currentPreset.hex,
-                        backgroundColor: `${currentPreset.hex}10`
-                      }}
-                    >
-                      Active Palette
-                    </div>
                   </div>
-                  
                   <div className="space-y-2 mt-auto">
                     <div className="h-1.5 rounded-full bg-white/10 w-2/3" />
-                    <div 
-                      className="h-1.5 rounded-full w-1/2 opacity-60"
-                      style={{ backgroundColor: currentPreset.hex }}
-                    />
+                    <div className="h-1.5 rounded-full w-1/2 opacity-60" style={{ backgroundColor: currentPreset.hex }} />
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* BACKGROUND ATMOSPHERE SECTION */}
+          <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl space-y-10">
+            <div className="space-y-1.5">
+              <Label className="text-lg font-bold text-white">Background Atmosphere</Label>
+              <p className="text-[11px] text-white/40 uppercase tracking-widest">Select a global visual environment</p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-4">
+              {BACKGROUND_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  onClick={() => handleBgChange(preset.id)}
+                  className={cn(
+                    "group relative flex flex-col items-center gap-3 p-3 rounded-2xl border transition-all duration-500",
+                    bgStyle === preset.id 
+                      ? "bg-white/10 border-primary shadow-[0_0_20px_rgba(var(--primary),0.2)]" 
+                      : "bg-white/5 border-white/5 hover:border-white/20 hover:bg-white/[0.07]"
+                  )}
+                >
+                  <div className={cn(
+                    "w-12 h-12 rounded-xl flex items-center justify-center border transition-all duration-500",
+                    bgStyle === preset.id ? "bg-primary/20 border-primary/40" : "bg-white/5 border-white/10"
+                  )}>
+                    <preset.icon className={cn(
+                      "w-5 h-5",
+                      bgStyle === preset.id ? "text-primary" : "text-white/20"
+                    )} />
+                  </div>
+                  <span className={cn(
+                    "text-[9px] font-bold uppercase tracking-[0.1em] text-center",
+                    bgStyle === preset.id ? "text-white" : "text-white/40"
+                  )}>
+                    {preset.name}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         </section>

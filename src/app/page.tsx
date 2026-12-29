@@ -6,16 +6,6 @@ import { Lock, Delete, XCircle, ShieldCheck, Loader2 } from 'lucide-react';
 import { useVaultAuth } from '@/hooks/use-vault-auth';
 import { Button } from '@/components/ui/button';
 
-function AuroraBackground() {
-  return (
-    <div className="aurora-container pointer-events-none">
-      <div className="aurora-blob aurora-1" />
-      <div className="aurora-blob aurora-2" />
-      <div className="aurora-blob aurora-3" />
-    </div>
-  );
-}
-
 export default function EntrySystem() {
   const [isSystemLoading, setIsSystemLoading] = useState(true);
   const [pin, setPin] = useState('');
@@ -93,7 +83,6 @@ export default function EntrySystem() {
   if (isSystemLoading) {
     return (
       <main className="min-h-screen bg-background flex flex-col items-center justify-center text-center p-8 overflow-hidden">
-        <AuroraBackground />
         <div className="w-24 h-24 relative z-10">
           <div className="absolute inset-0 border-4 border-primary/20 rounded-full" />
           <div className="absolute inset-0 border-4 border-primary border-t-transparent rounded-full animate-spin" />
@@ -109,8 +98,6 @@ export default function EntrySystem() {
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center relative overflow-hidden p-4">
-      <AuroraBackground />
-
       <div className={`relative z-10 w-full max-w-md text-center transition-all duration-500 ${error ? 'animate-shake' : ''}`}>
         <div className="mb-12 inline-flex items-center justify-center w-20 h-20 rounded-[2rem] glass-morphism shadow-2xl relative group">
           {isVerifying ? (

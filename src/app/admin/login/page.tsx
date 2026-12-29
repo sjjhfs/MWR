@@ -8,20 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-/**
- * Standard Aurora Background
- * Provides a high-fidelity depth effect matching the rest of the application.
- */
-function AuroraBackground() {
-  return (
-    <div className="aurora-container pointer-events-none">
-      <div className="aurora-blob aurora-1" />
-      <div className="aurora-blob aurora-2" />
-      <div className="aurora-blob aurora-3" />
-    </div>
-  );
-}
-
 export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(false);
@@ -60,8 +46,6 @@ export default function AdminLoginPage() {
 
   return (
     <main className="min-h-screen bg-background flex items-center justify-center relative overflow-hidden p-4">
-      <AuroraBackground />
-
       <div className={cn(
         "relative z-10 w-full max-w-sm text-center transition-all duration-500",
         error ? "animate-shake" : ""

@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 import { cookies } from 'next/headers';
+import { BackgroundAtmosphere } from '@/components/vault/BackgroundAtmosphere';
 
 export const metadata: Metadata = {
   title: 'MWR VAULT',
@@ -69,8 +70,9 @@ export default async function RootLayout({
           }
         ` }} />
       </head>
-      <body className="font-body antialiased bg-background text-foreground">
+      <body className="font-body antialiased bg-background text-foreground relative">
         <FirebaseClientProvider>
+          <BackgroundAtmosphere />
           {children}
         </FirebaseClientProvider>
       </body>
