@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Shield, ShieldCheck, Sun, Moon, Trash2, KeyRound, Palette, Settings2 } from 'lucide-react';
+import { Shield, ShieldCheck, Sun, Moon, KeyRound, Palette, Settings2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
@@ -162,29 +162,6 @@ export default function SettingsPage() {
           </div>
         </section>
       </div>
-
-      {/* DANGER ZONE */}
-      <section className="pt-16">
-        <div className="glass-morphism rounded-[2.5rem] p-10 md:p-12 border-destructive/20 hover:border-destructive/40 transition-all duration-700 group shadow-2xl shadow-destructive/5 relative overflow-hidden">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-10 relative z-10">
-            <div className="space-y-3">
-              <h3 className="text-2xl font-bold text-white flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center border border-destructive/20 group-hover:bg-destructive/20 transition-colors">
-                  <Trash2 className="w-5 h-5 text-destructive" />
-                </div>
-                Factory Reset Vault
-              </h3>
-              <p className="text-[11px] text-white/40 uppercase tracking-[0.1em] leading-relaxed max-w-xl font-bold">
-                Permanently purge all artist registries, album segments, and Base64 assets. Local authentication credentials will be invalidated across all devices. This operation cannot be reversed.
-              </p>
-            </div>
-            <Button variant="destructive" className="h-16 px-12 rounded-2xl font-bold text-[10px] uppercase tracking-[0.3em] shadow-2xl shadow-destructive/20 active:scale-95 transition-all bg-destructive/80 hover:bg-destructive">
-              Execute Purge
-            </Button>
-          </div>
-          <div className="absolute top-0 right-0 w-64 h-64 bg-destructive/5 blur-[100px] rounded-full pointer-events-none" />
-        </div>
-      </section>
     </div>
   );
 }
