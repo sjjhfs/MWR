@@ -9,14 +9,14 @@ import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 const COLOR_PRESETS = [
-  { id: 'default', name: 'Default', primary: '212 88% 64%', secondary: '36 92% 56%', hex: '#5aa3f4' },
-  { id: 'ocean', name: 'Ocean Blue', primary: '200 90% 50%', secondary: '180 60% 70%', hex: '#00a3ff' },
-  { id: 'lavender', name: 'Lavender', primary: '270 60% 65%', secondary: '260 40% 85%', hex: '#a87ff5' },
-  { id: 'emerald', name: 'Emerald', primary: '150 70% 40%', secondary: '160 50% 80%', hex: '#1db954' },
-  { id: 'rose', name: 'Rose', primary: '330 65% 60%', secondary: '340 30% 80%', hex: '#e91e63' },
-  { id: 'sunset', name: 'Sunset', primary: '15 85% 60%', secondary: '40 90% 70%', hex: '#ff5722' },
-  { id: 'graphite', name: 'Graphite', primary: '220 10% 45%', secondary: '220 5% 75%', hex: '#607d8b' },
-  { id: 'midnight', name: 'Midnight', primary: '230 60% 40%', secondary: '215 30% 60%', hex: '#3f51b5' },
+  { id: 'default', name: 'Default', primary: '212 88% 64%', secondary: '36 92% 56%', hex: '#5aa3f4', secondaryHex: '#f7a826', accentHex: '#81a1f2' },
+  { id: 'ocean', name: 'Ocean Blue', primary: '200 90% 50%', secondary: '180 60% 70%', hex: '#00a3ff', secondaryHex: '#7fffd4', accentHex: '#00c3ff' },
+  { id: 'lavender', name: 'Lavender', primary: '270 60% 65%', secondary: '260 40% 85%', hex: '#a87ff5', secondaryHex: '#d8b4fe', accentHex: '#c084fc' },
+  { id: 'emerald', name: 'Emerald', primary: '150 70% 40%', secondary: '160 50% 80%', hex: '#1db954', secondaryHex: '#a7f3d0', accentHex: '#34d399' },
+  { id: 'rose', name: 'Rose', primary: '330 65% 60%', secondary: '340 30% 80%', hex: '#e91e63', secondaryHex: '#fbcfe8', accentHex: '#fb7185' },
+  { id: 'sunset', name: 'Sunset', primary: '15 85% 60%', secondary: '40 90% 70%', hex: '#ff5722', secondaryHex: '#fde68a', accentHex: '#fb923c' },
+  { id: 'graphite', name: 'Graphite', primary: '220 10% 45%', secondary: '220 5% 75%', hex: '#607d8b', secondaryHex: '#cbd5e1', accentHex: '#94a3b8' },
+  { id: 'midnight', name: 'Midnight', primary: '230 60% 40%', secondary: '215 30% 60%', hex: '#3f51b5', secondaryHex: '#94a3b8', accentHex: '#6366f1' },
 ];
 
 export default function SettingsPage() {
@@ -62,6 +62,8 @@ export default function SettingsPage() {
   }, [colorScheme, mounted]);
 
   if (!mounted) return null;
+
+  const currentPreset = COLOR_PRESETS.find(p => p.id === colorScheme) || COLOR_PRESETS[0];
 
   return (
     <div className="max-w-5xl space-y-12 pb-24">
@@ -136,45 +138,85 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {/* COLOR SCHEME CARD */}
-            <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl space-y-8">
+            {/* COLOR PALETTE CARD */}
+            <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl space-y-10">
               <div className="space-y-1.5">
                 <Label className="text-lg font-bold text-white">Color Palette</Label>
                 <p className="text-[11px] text-white/40 uppercase tracking-widest">Select a primary color accent</p>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              {/* Pizza Color Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {COLOR_PRESETS.map((preset) => (
                   <button
                     key={preset.id}
                     onClick={() => setColorScheme(preset.id)}
                     className={cn(
-                      "group relative flex flex-col items-center justify-center p-4 rounded-2xl border transition-all duration-300",
+                      "group relative flex flex-col items-center justify-center p-3 rounded-2xl border transition-all duration-500",
                       colorScheme === preset.id 
-                        ? "bg-white/10 border-primary shadow-[0_0_20px_rgba(var(--primary),0.2)]" 
+                        ? "bg-white/10 border-primary shadow-[0_0_20px_rgba(var(--primary),0.2)] scale-[1.02]" 
                         : "bg-white/5 border-white/5 hover:border-white/20 hover:bg-white/[0.07]"
                     )}
                   >
                     <div 
-                      className="w-10 h-10 rounded-full mb-3 flex items-center justify-center shadow-lg transition-transform group-active:scale-90"
-                      style={{ backgroundColor: preset.hex }}
+                      className="w-12 h-12 rounded-full mb-3 flex items-center justify-center shadow-lg transition-all duration-500 group-hover:rotate-45 group-active:scale-90 relative overflow-hidden"
+                      style={{ 
+                        background: `conic-gradient(from 0deg, ${preset.hex} 0% 120deg, ${preset.secondaryHex} 120% 240deg, ${preset.accentHex} 240% 360deg)` 
+                      }}
                     >
-                      {colorScheme === preset.id && <Check className="w-5 h-5 text-white drop-shadow-md" />}
+                      <div className="absolute inset-0 bg-white/10 group-hover:bg-transparent transition-colors" />
+                      {colorScheme === preset.id && (
+                        <div className="bg-white rounded-full p-1 shadow-2xl z-10 animate-in zoom-in duration-300">
+                          <Check className="w-3 h-3 text-black" />
+                        </div>
+                      )}
                     </div>
                     <span className={cn(
-                      "text-[9px] font-bold uppercase tracking-widest transition-colors",
-                      colorScheme === preset.id ? "text-white" : "text-white/40"
+                      "text-[9px] font-bold uppercase tracking-[0.2em] transition-colors",
+                      colorScheme === preset.id ? "text-white" : "text-white/40 group-hover:text-white/60"
                     )}>
                       {preset.name}
                     </span>
                   </button>
                 ))}
               </div>
-              
-              <div className="pt-4 border-t border-white/5">
-                <p className="text-[10px] text-white/20 font-medium italic leading-relaxed">
-                  Presets apply high-fidelity primary and secondary accents across all system components.
-                </p>
+
+              {/* Preview Frame Matching Theme Card */}
+              <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl bg-black/20">
+                <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+                  <div 
+                    className="w-48 h-48 blur-[80px] rounded-full opacity-40 animate-pulse transition-all duration-1000"
+                    style={{ backgroundColor: currentPreset.hex }}
+                  />
+                </div>
+                <div className="absolute inset-0 glass-morphism opacity-30" />
+                
+                {/* Simulated Glass UI Elements in selected color */}
+                <div className="absolute inset-0 flex flex-col p-6 space-y-4">
+                  <div className="flex justify-between items-start">
+                    <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xl flex items-center justify-center">
+                      <Palette className="w-4 h-4" style={{ color: currentPreset.hex }} />
+                    </div>
+                    <div 
+                      className="px-3 py-1 rounded-full text-[8px] font-bold uppercase tracking-widest border"
+                      style={{ 
+                        borderColor: `${currentPreset.hex}40`,
+                        color: currentPreset.hex,
+                        backgroundColor: `${currentPreset.hex}10`
+                      }}
+                    >
+                      Active Palette
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2 mt-auto">
+                    <div className="h-1.5 rounded-full bg-white/10 w-2/3" />
+                    <div 
+                      className="h-1.5 rounded-full w-1/2 opacity-60"
+                      style={{ backgroundColor: currentPreset.hex }}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
