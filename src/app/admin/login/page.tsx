@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -148,7 +147,7 @@ export default function AdminLoginPage() {
             className="text-foreground/20 hover:text-primary gap-2 text-[10px] uppercase tracking-[0.4em] font-bold transition-all hover:tracking-[0.5em]"
           >
             <ArrowLeft className="w-3 h-3" />
-            Back to Lock Screen
+            Back
           </Button>
         </footer>
       </div>
