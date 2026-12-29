@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -196,12 +197,39 @@ export default function SettingsPage() {
 
             {/* COLOR PALETTE CARD */}
             <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl space-y-10 flex flex-col">
-              <div className="space-y-6">
+              {/* Standardized Header */}
+              <div className="flex items-center justify-between">
                 <div className="space-y-1.5">
                   <Label className="text-lg font-bold text-white">Color Palette</Label>
                   <p className="text-[11px] text-white/40 uppercase tracking-widest">Select a primary color accent</p>
                 </div>
+              </div>
 
+              {/* Synchronized Display Frame */}
+              <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl bg-black/20">
+                <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+                  <div 
+                    className="w-48 h-48 blur-[80px] rounded-full opacity-40 animate-pulse transition-all duration-1000"
+                    style={{ backgroundColor: currentPreset.hex }}
+                  />
+                </div>
+                <div className="absolute inset-0 glass-morphism opacity-30" />
+                <div className="absolute inset-0 flex flex-col p-6 space-y-4">
+                  <div className="flex justify-between items-start">
+                    <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xl flex items-center justify-center">
+                      <Palette className="w-4 h-4" style={{ color: currentPreset.hex }} />
+                    </div>
+                  </div>
+                  <div className="space-y-2 mt-auto">
+                    <div className="h-1.5 rounded-full bg-white/10 w-2/3" />
+                    <div className="h-1.5 rounded-full w-1/2 opacity-60" style={{ backgroundColor: currentPreset.hex }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Standardized Presets Grid */}
+              <div className="space-y-4">
+                <Label className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/30">Palette Presets</Label>
                 <div className="grid grid-cols-4 gap-4">
                   {COLOR_PRESETS.map((preset) => (
                     <button
@@ -235,27 +263,6 @@ export default function SettingsPage() {
                       </span>
                     </button>
                   ))}
-                </div>
-              </div>
-
-              <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl bg-black/20 mt-auto">
-                <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-                  <div 
-                    className="w-48 h-48 blur-[80px] rounded-full opacity-40 animate-pulse transition-all duration-1000"
-                    style={{ backgroundColor: currentPreset.hex }}
-                  />
-                </div>
-                <div className="absolute inset-0 glass-morphism opacity-30" />
-                <div className="absolute inset-0 flex flex-col p-6 space-y-4">
-                  <div className="flex justify-between items-start">
-                    <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xl flex items-center justify-center">
-                      <Palette className="w-4 h-4" style={{ color: currentPreset.hex }} />
-                    </div>
-                  </div>
-                  <div className="space-y-2 mt-auto">
-                    <div className="h-1.5 rounded-full bg-white/10 w-2/3" />
-                    <div className="h-1.5 rounded-full w-1/2 opacity-60" style={{ backgroundColor: currentPreset.hex }} />
-                  </div>
                 </div>
               </div>
             </div>
