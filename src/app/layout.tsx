@@ -11,14 +11,27 @@ export const metadata: Metadata = {
   },
 };
 
+const COLOR_PRESETS: Record<string, { primary: string, secondary: string }> = {
+  default: { primary: '212 88% 64%', secondary: '36 92% 56%' },
+  ocean: { primary: '200 90% 50%', secondary: '180 60% 70%' },
+  lavender: { primary: '270 60% 65%', secondary: '260 40% 85%' },
+  emerald: { primary: '150 70% 40%', secondary: '160 50% 80%' },
+  rose: { primary: '330 65% 60%', secondary: '340 30% 80%' },
+  sunset: { primary: '15 85% 60%', secondary: '40 90% 70%' },
+  graphite: { primary: '220 10% 45%', secondary: '220 5% 75%' },
+  midnight: { primary: '230 60% 40%', secondary: '215 30% 60%' },
+};
+
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Use cookies to determine theme on the server to prevent hydration mismatch
   const cookieStore = await cookies();
   const theme = cookieStore.get('mwr_theme')?.value || 'dark';
+  const colorScheme = cookieStore.get('mwr_color_scheme')?.value || 'default';
+  
+  const selectedPreset = COLOR_PRESETS[colorScheme] || COLOR_PRESETS.default;
 
   return (
     <html lang="en" className={theme} suppressHydrationWarning>
@@ -31,16 +44,32 @@ export default async function RootLayout({
             __html: `
               (function() {
                 try {
-                  const saved = localStorage.getItem('mwr_theme');
-                  const theme = saved || 'dark';
-                  document.documentElement.classList.toggle('dark', theme === 'dark');
+                  const savedTheme = localStorage.getItem('mwr_theme') || 'dark';
+                  document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+                  
+                  const presets = ${JSON.stringify(COLOR_PRESETS)};
+                  const savedScheme = localStorage.getItem('mwr_color_scheme') || 'default';
+                  const preset = presets[savedScheme] || presets.default;
+                  
+                  document.documentElement.style.setProperty('--primary', preset.primary);
+                  document.documentElement.style.setProperty('--accent', preset.primary);
+                  document.documentElement.style.setProperty('--secondary', preset.secondary);
+                  document.documentElement.style.setProperty('--ring', preset.primary);
                 } catch (e) {}
               })();
             `,
           }}
         />
       </head>
-      <body className="font-body antialiased bg-background text-foreground">
+      <body 
+        className="font-body antialiased bg-background text-foreground"
+        style={{
+          '--primary': selectedPreset.primary,
+          '--accent': selectedPreset.primary,
+          '--secondary': selectedPreset.secondary,
+          '--ring': selectedPreset.primary,
+        } as React.CSSProperties}
+      >
         <FirebaseClientProvider>
           {children}
         </FirebaseClientProvider>

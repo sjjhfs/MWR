@@ -4,44 +4,62 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Shield, ShieldCheck, Sun, Moon, KeyRound, Palette, Settings2 } from 'lucide-react';
+import { ShieldCheck, Sun, Moon, Palette, Settings2, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+
+const COLOR_PRESETS = [
+  { id: 'default', name: 'Default', primary: '212 88% 64%', secondary: '36 92% 56%', hex: '#5aa3f4' },
+  { id: 'ocean', name: 'Ocean Blue', primary: '200 90% 50%', secondary: '180 60% 70%', hex: '#00a3ff' },
+  { id: 'lavender', name: 'Lavender', primary: '270 60% 65%', secondary: '260 40% 85%', hex: '#a87ff5' },
+  { id: 'emerald', name: 'Emerald', primary: '150 70% 40%', secondary: '160 50% 80%', hex: '#1db954' },
+  { id: 'rose', name: 'Rose', primary: '330 65% 60%', secondary: '340 30% 80%', hex: '#e91e63' },
+  { id: 'sunset', name: 'Sunset', primary: '15 85% 60%', secondary: '40 90% 70%', hex: '#ff5722' },
+  { id: 'graphite', name: 'Graphite', primary: '220 10% 45%', secondary: '220 5% 75%', hex: '#607d8b' },
+  { id: 'midnight', name: 'Midnight', primary: '230 60% 40%', secondary: '215 30% 60%', hex: '#3f51b5' },
+];
 
 export default function SettingsPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(true);
+  const [colorScheme, setColorScheme] = useState('default');
 
-  // Load theme preference on mount
   useEffect(() => {
     setMounted(true);
+    // Load theme
     const savedTheme = localStorage.getItem('mwr_theme');
-    if (savedTheme) {
-      setIsDarkMode(savedTheme === 'dark');
-    } else {
-      setIsDarkMode(true);
-    }
+    if (savedTheme) setIsDarkMode(savedTheme === 'dark');
+    else setIsDarkMode(true);
+
+    // Load color scheme
+    const savedScheme = localStorage.getItem('mwr_color_scheme');
+    if (savedScheme) setColorScheme(savedScheme);
   }, []);
 
-  // Handle theme switching by toggling the 'dark' class and updating persistence (local + cookie)
+  // Handle dark/light theme switching
   useEffect(() => {
     if (!mounted) return;
-    
-    const html = document.documentElement;
     const theme = isDarkMode ? 'dark' : 'light';
-    
-    // Immediate visual feedback
-    if (isDarkMode) {
-      html.classList.add('dark');
-    } else {
-      html.classList.remove('dark');
-    }
-    
-    // Persistence for cross-session and SSR consistency
+    document.documentElement.classList.toggle('dark', isDarkMode);
     localStorage.setItem('mwr_theme', theme);
     document.cookie = `mwr_theme=${theme}; path=/; max-age=31536000; SameSite=Lax`;
   }, [isDarkMode, mounted]);
+
+  // Handle color scheme switching
+  useEffect(() => {
+    if (!mounted) return;
+    const preset = COLOR_PRESETS.find(p => p.id === colorScheme) || COLOR_PRESETS[0];
+    
+    // Apply CSS variables globally
+    document.documentElement.style.setProperty('--primary', preset.primary);
+    document.documentElement.style.setProperty('--accent', preset.primary);
+    document.documentElement.style.setProperty('--secondary', preset.secondary);
+    document.documentElement.style.setProperty('--ring', preset.primary);
+    
+    localStorage.setItem('mwr_color_scheme', colorScheme);
+    document.cookie = `mwr_color_scheme=${colorScheme}; path=/; max-age=31536000; SameSite=Lax`;
+  }, [colorScheme, mounted]);
 
   if (!mounted) return null;
 
@@ -54,110 +72,141 @@ export default function SettingsPage() {
         </div>
         <h1 className="text-3xl md:text-5xl font-headline font-bold text-white tracking-tight">System Settings</h1>
         <p className="text-white/40 text-sm mt-3 max-w-lg leading-relaxed">
-          Manage secure entry protocols, administrative access gateways, and interface visual parameters.
+          Personalize your Liquid Glass interface and manage secure administrative access.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
-        {/* SECURITY ARCHITECTURE */}
-        <section className="space-y-6">
+      <div className="grid grid-cols-1 gap-12">
+        {/* VISUAL PARAMETERS SECTION */}
+        <section className="space-y-8">
           <div className="flex items-center gap-3 px-2">
-            <Shield className="w-4 h-4 text-primary" />
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Security Architecture</h3>
+            <Palette className="w-4 h-4 text-primary" />
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Visual Parameters</h3>
           </div>
-          
-          <div className="glass-morphism rounded-[2.5rem] border-white/10 overflow-hidden divide-y divide-white/5 shadow-2xl shadow-black/40">
-            {/* PIN Row */}
-            <div className="p-8 md:p-10 space-y-6">
-              <div className="flex items-start justify-between gap-4">
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* INTERFACE THEME CARD */}
+            <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl space-y-10">
+              <div className="flex items-center justify-between">
                 <div className="space-y-1.5">
-                  <Label className="text-lg font-bold text-white">PIN Protection</Label>
-                  <p className="text-[11px] text-white/40 uppercase tracking-widest">Enabled (Default 8-Digit PIN)</p>
+                  <Label className="text-lg font-bold text-white">Interface Theme</Label>
+                  <p className="text-[11px] text-white/40 uppercase tracking-widest">
+                    {isDarkMode ? 'Liquid Deep Space' : 'Standard Contrast'}
+                  </p>
                 </div>
-                <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10 shrink-0">
-                  <KeyRound className="w-6 h-6 text-white/20" />
+                <div className="flex items-center gap-4 p-2 bg-white/5 rounded-full border border-white/10 backdrop-blur-xl">
+                  <div className={cn(
+                    "p-2 rounded-full transition-all duration-500",
+                    !isDarkMode ? "bg-amber-400/20 text-amber-400" : "text-white/10"
+                  )}>
+                    <Sun className="w-4 h-4" />
+                  </div>
+                  <Switch 
+                    checked={isDarkMode} 
+                    onCheckedChange={setIsDarkMode}
+                    className="data-[state=checked]:bg-primary"
+                  />
+                  <div className={cn(
+                    "p-2 rounded-full transition-all duration-500",
+                    isDarkMode ? "bg-primary/20 text-primary" : "text-white/10"
+                  )}>
+                    <Moon className="w-4 h-4" />
+                  </div>
                 </div>
               </div>
-              <Button variant="outline" className="w-full h-14 bg-white/5 border-white/10 text-white font-bold rounded-2xl hover:bg-white/10 transition-all text-[10px] uppercase tracking-[0.2em] shadow-lg">
-                Modify Entry Key
-              </Button>
+
+              {/* Preview Frame */}
+              <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl">
+                <div className={cn(
+                  "absolute inset-0 transition-colors duration-700",
+                  isDarkMode ? "bg-[#020202]" : "bg-white"
+                )} />
+                <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+                  <div className={cn(
+                    "w-48 h-48 blur-[80px] rounded-full opacity-40 animate-pulse transition-all duration-1000",
+                    "bg-primary"
+                  )} />
+                </div>
+                <div className="absolute inset-0 glass-morphism opacity-30" />
+                <div className="absolute bottom-6 left-6 right-6 space-y-3">
+                   <div className="h-1.5 rounded-full bg-white/10 w-1/3" />
+                   <div className="h-1.5 rounded-full bg-white/5 w-1/2" />
+                </div>
+                <div className="absolute top-6 left-6 w-10 h-10 rounded-xl bg-white/10 border border-white/10" />
+              </div>
             </div>
 
-            {/* Admin Row */}
-            <div className="p-8 md:p-10 space-y-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-lg font-bold text-white">Admin Gateway</Label>
-                  <p className="text-[11px] text-white/40 uppercase tracking-widest">Maintenance & Sync Console</p>
-                </div>
-                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 shadow-lg shadow-primary/10">
-                  <ShieldCheck className="w-6 h-6 text-primary" />
-                </div>
+            {/* COLOR SCHEME CARD */}
+            <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl space-y-8">
+              <div className="space-y-1.5">
+                <Label className="text-lg font-bold text-white">Color Palette</Label>
+                <p className="text-[11px] text-white/40 uppercase tracking-widest">Select a primary color accent</p>
               </div>
-              <Button 
-                onClick={() => router.push('/admin/dashboard')}
-                className="w-full h-14 bg-primary/10 border border-primary/20 text-primary font-bold rounded-2xl hover:bg-primary/20 transition-all text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-primary/5"
-              >
-                Access Gateway
-              </Button>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                {COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    onClick={() => setColorScheme(preset.id)}
+                    className={cn(
+                      "group relative flex flex-col items-center justify-center p-4 rounded-2xl border transition-all duration-300",
+                      colorScheme === preset.id 
+                        ? "bg-white/10 border-primary shadow-[0_0_20px_rgba(var(--primary),0.2)]" 
+                        : "bg-white/5 border-white/5 hover:border-white/20 hover:bg-white/[0.07]"
+                    )}
+                  >
+                    <div 
+                      className="w-10 h-10 rounded-full mb-3 flex items-center justify-center shadow-lg transition-transform group-active:scale-90"
+                      style={{ backgroundColor: preset.hex }}
+                    >
+                      {colorScheme === preset.id && <Check className="w-5 h-5 text-white drop-shadow-md" />}
+                    </div>
+                    <span className={cn(
+                      "text-[9px] font-bold uppercase tracking-widest transition-colors",
+                      colorScheme === preset.id ? "text-white" : "text-white/40"
+                    )}>
+                      {preset.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              
+              <div className="pt-4 border-t border-white/5">
+                <p className="text-[10px] text-white/20 font-medium italic leading-relaxed">
+                  Presets apply high-fidelity primary and secondary accents across all system components.
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* VISUAL PREFERENCES */}
-        <section className="space-y-6">
+        {/* SECURITY ARCHITECTURE SECTION */}
+        <section className="space-y-8 pt-8">
           <div className="flex items-center gap-3 px-2">
-            <Palette className="w-4 h-4 text-secondary" />
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Visual Parameters</h3>
+            <ShieldCheck className="w-4 h-4 text-primary" />
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Administrative Security</h3>
           </div>
 
-          <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl shadow-black/40 space-y-10">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1.5">
-                <Label className="text-lg font-bold text-white">Interface Theme</Label>
-                <p className="text-[11px] text-white/40 uppercase tracking-widest">
-                  {isDarkMode ? 'Liquid Deep Space' : 'Standard Contrast'}
+          <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl max-w-2xl">
+            <div className="flex items-start justify-between gap-8">
+              <div className="space-y-4 flex-1">
+                <div>
+                  <Label className="text-xl font-bold text-white block">Admin Gateway</Label>
+                  <p className="text-[11px] text-white/40 uppercase tracking-widest mt-1">Maintenance & Sync Console</p>
+                </div>
+                <p className="text-xs text-white/30 leading-relaxed max-w-md">
+                  Access the administrative environment to manage temporary passes, reconcile asset registries, and perform deep vault synchronization.
                 </p>
+                <Button 
+                  onClick={() => router.push('/admin/dashboard')}
+                  className="bg-primary/10 border border-primary/20 text-primary font-bold rounded-2xl hover:bg-primary/20 transition-all text-[10px] uppercase tracking-[0.2em] px-8 h-12 shadow-xl shadow-primary/5"
+                >
+                  Access Gateway
+                </Button>
               </div>
-              <div className="flex items-center gap-4 p-2 bg-white/5 rounded-full border border-white/10 backdrop-blur-xl">
-                <div className={cn(
-                  "p-2 rounded-full transition-all duration-500",
-                  !isDarkMode ? "bg-amber-400/20 text-amber-400" : "text-white/10"
-                )}>
-                  <Sun className="w-4 h-4" />
-                </div>
-                <Switch 
-                  checked={isDarkMode} 
-                  onCheckedChange={setIsDarkMode}
-                  className="data-[state=checked]:bg-primary"
-                />
-                <div className={cn(
-                  "p-2 rounded-full transition-all duration-500",
-                  isDarkMode ? "bg-primary/20 text-primary" : "text-white/10"
-                )}>
-                  <Moon className="w-4 h-4" />
-                </div>
+              <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 shadow-2xl shadow-primary/10">
+                <ShieldCheck className="w-8 h-8 text-primary" />
               </div>
-            </div>
-
-            {/* Preview Frame */}
-            <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl">
-              <div className={cn(
-                "absolute inset-0 transition-colors duration-700",
-                isDarkMode ? "bg-[#020202]" : "bg-white"
-              )} />
-              <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-                <div className={cn(
-                  "w-48 h-48 blur-[80px] rounded-full opacity-40 animate-pulse transition-all duration-1000",
-                  isDarkMode ? "bg-primary" : "bg-amber-400"
-                )} />
-              </div>
-              <div className="absolute inset-0 glass-morphism opacity-30" />
-              <div className="absolute bottom-6 left-6 right-6 space-y-3">
-                 <div className="h-1.5 rounded-full bg-white/10 w-1/3" />
-                 <div className="h-1.5 rounded-full bg-white/5 w-1/2" />
-              </div>
-              <div className="absolute top-6 left-6 w-10 h-10 rounded-xl bg-white/10 border border-white/10" />
             </div>
           </div>
         </section>
