@@ -1,19 +1,30 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
+import { cn } from '@/lib/utils';
 
 export type BackgroundStyle = 'aura' | 'droplet' | 'liquid-flow' | 'aurora' | 'nebula' | 'particles' | 'caustics' | 'smoke';
 
+interface BackgroundAtmosphereProps {
+  forcedStyle?: BackgroundStyle;
+  className?: string;
+}
+
 /**
  * Global Background Atmosphere Component
- * Renders high-fidelity animated backgrounds based on user preference.
+ * Renders high-fidelity animated backgrounds based on user preference or forced preview style.
  */
-export function BackgroundAtmosphere() {
+export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmosphereProps) {
   const [style, setStyle] = useState<BackgroundStyle>('aura');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    if (forcedStyle) {
+      setStyle(forcedStyle);
+      return;
+    }
+
     const saved = localStorage.getItem('mwr_bg_style') as BackgroundStyle;
     if (saved) setStyle(saved);
 
@@ -29,7 +40,7 @@ export function BackgroundAtmosphere() {
       window.removeEventListener('storage', handleStyleChange);
       window.removeEventListener('mwr_bg_change', handleStyleChange as any);
     };
-  }, []);
+  }, [forcedStyle]);
 
   // Performance Optimization: Render fewer elements for certain effects
   const particles = useMemo(() => Array.from({ length: 25 }), []);
@@ -38,7 +49,14 @@ export function BackgroundAtmosphere() {
   if (!mounted) return null;
 
   return (
-    <div className="atmosphere-container pointer-events-none" aria-hidden="true">
+    <div 
+      className={cn(
+        "atmosphere-container pointer-events-none transition-opacity duration-1000",
+        forcedStyle ? "absolute" : "fixed",
+        className
+      )} 
+      aria-hidden="true"
+    >
       {/* Aura: Original dynamic blobs */}
       {style === 'aura' && (
         <>
