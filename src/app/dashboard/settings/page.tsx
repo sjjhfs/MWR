@@ -277,23 +277,18 @@ export default function SettingsPage() {
           <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Administrative Security</h3>
         </div>
 
-        <div className="glass-morphism rounded-[2.5rem] border-white/10 p-8 md:p-10 shadow-2xl">
+        <div className="glass-morphism rounded-[2.5rem] border-white/10 p-6 md:p-8 shadow-2xl">
           <div className="flex items-center justify-between gap-8">
-            <div className="space-y-4">
-              <div>
-                <Label className="text-xl font-bold text-white block">Admin Gateway</Label>
-                <p className="text-[11px] text-white/40 uppercase tracking-widest mt-1">Maintenance & Sync Console</p>
-              </div>
-              <Button 
-                onClick={() => router.push('/admin/dashboard')}
-                className="bg-primary/10 border border-primary/20 text-primary font-bold rounded-2xl hover:bg-primary/20 transition-all text-[10px] uppercase tracking-[0.2em] px-8 h-12 shadow-xl shadow-primary/5"
-              >
-                Access Gateway
-              </Button>
+            <div className="space-y-1">
+              <Label className="text-xl font-bold text-white block">Admin Gateway</Label>
+              <p className="text-[11px] text-white/40 uppercase tracking-widest">Maintenance & Sync Console</p>
             </div>
-            <div className="w-16 h-16 rounded-[1.5rem] bg-primary/10 flex items-center justify-center border border-primary/20 shrink-0 shadow-2xl shadow-primary/10">
-              <ShieldCheck className="w-8 h-8 text-primary" />
-            </div>
+            <Button 
+              onClick={() => router.push('/admin/dashboard')}
+              className="bg-primary/10 border border-primary/20 text-primary font-bold rounded-2xl hover:bg-primary/20 transition-all text-[10px] uppercase tracking-[0.2em] px-8 h-12 shadow-xl shadow-primary/5 shrink-0"
+            >
+              Access Gateway
+            </Button>
           </div>
         </div>
       </section>
