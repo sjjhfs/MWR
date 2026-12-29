@@ -60,16 +60,16 @@ export default async function RootLayout({
             `,
           }}
         />
+        <style dangerouslySetInnerHTML={{ __html: `
+          :root {
+            --primary: ${selectedPreset.primary};
+            --accent: ${selectedPreset.primary};
+            --secondary: ${selectedPreset.secondary};
+            --ring: ${selectedPreset.primary};
+          }
+        ` }} />
       </head>
-      <body 
-        className="font-body antialiased bg-background text-foreground"
-        style={{
-          '--primary': selectedPreset.primary,
-          '--accent': selectedPreset.primary,
-          '--secondary': selectedPreset.secondary,
-          '--ring': selectedPreset.primary,
-        } as React.CSSProperties}
-      >
+      <body className="font-body antialiased bg-background text-foreground">
         <FirebaseClientProvider>
           {children}
         </FirebaseClientProvider>

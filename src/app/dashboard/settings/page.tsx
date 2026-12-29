@@ -51,7 +51,7 @@ export default function SettingsPage() {
     if (!mounted) return;
     const preset = COLOR_PRESETS.find(p => p.id === colorScheme) || COLOR_PRESETS[0];
     
-    // Apply CSS variables globally
+    // Apply CSS variables globally to the root element
     document.documentElement.style.setProperty('--primary', preset.primary);
     document.documentElement.style.setProperty('--accent', preset.primary);
     document.documentElement.style.setProperty('--secondary', preset.secondary);
