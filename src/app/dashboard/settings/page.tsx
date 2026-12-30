@@ -138,7 +138,11 @@ export default function SettingsPage() {
               "absolute inset-0 transition-colors duration-700",
               isDarkMode ? "bg-[#020202]" : "bg-white"
             )} />
-            <BackgroundAtmosphere forcedStyle={bgStyle} className="opacity-60" />
+            
+            {/* Miniature Background Preview */}
+            <div className="absolute inset-0 scale-[0.45] origin-center w-[222%] h-[222%] -left-[61%] -top-[61%] pointer-events-none">
+              <BackgroundAtmosphere forcedStyle={bgStyle} className="opacity-60" />
+            </div>
             
             <div className="absolute inset-0 glass-morphism opacity-30" />
             <div className="absolute inset-0 flex flex-col p-6">
@@ -262,7 +266,10 @@ export default function SettingsPage() {
               />
             </div>
 
-            <BackgroundAtmosphere forcedStyle={bgStyle} className="opacity-40" />
+            {/* Miniature Background Preview */}
+            <div className="absolute inset-0 scale-[0.45] origin-center w-[222%] h-[222%] -left-[61%] -top-[61%] pointer-events-none">
+              <BackgroundAtmosphere forcedStyle={bgStyle} className="opacity-40" />
+            </div>
 
             <div className="absolute inset-0 glass-morphism opacity-30" />
             <div className="absolute inset-0 flex flex-col p-6 space-y-4">
