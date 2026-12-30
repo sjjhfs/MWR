@@ -302,10 +302,10 @@ export default function AlbumDetailPage() {
               <Plus className="w-4 h-4 md:w-5 md:h-5" />
             </div>
             <span className="max-w-0 md:group-hover:max-w-[160px] opacity-0 md:group-hover:opacity-100 md:group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-[10px] font-bold uppercase tracking-widest hidden md:inline">
-              Archive Media
+              Add Files
             </span>
             <span className="md:hidden px-3 text-[10px] font-bold uppercase tracking-widest">
-              Archive
+              Add
             </span>
           </div>
         </div>
