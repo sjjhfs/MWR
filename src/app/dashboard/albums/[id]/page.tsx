@@ -11,7 +11,6 @@ import {
   Loader2, 
   Plus, 
   Images, 
-  Info,
   Calendar,
   Upload,
   AlertCircle,
@@ -295,13 +294,20 @@ export default function AlbumDetailPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Button 
+          <div 
             onClick={() => fileInputRef.current?.click()}
-            className="flex-1 md:flex-none bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-10 md:h-12 px-6 md:px-8 rounded-xl gap-2 shadow-lg shadow-primary/20 text-xs md:text-sm"
+            className="flex items-center justify-center h-10 px-0 md:hover:px-6 group transition-all duration-500 ease-out bg-secondary/10 backdrop-blur-xl border border-secondary/20 text-secondary hover:bg-secondary/20 rounded-full cursor-pointer overflow-hidden min-w-[40px] md:min-w-[44px] shadow-lg shadow-secondary/10"
           >
-            <Plus className="w-4 md:w-5 h-4 md:h-5" />
-            Archive Media
-          </Button>
+            <div className="shrink-0 transition-transform group-hover:scale-110">
+              <Plus className="w-4 h-4 md:w-5 md:h-5" />
+            </div>
+            <span className="max-w-0 md:group-hover:max-w-[160px] opacity-0 md:group-hover:opacity-100 md:group-hover:ml-2 transition-all duration-500 whitespace-nowrap text-[10px] font-bold uppercase tracking-widest hidden md:inline">
+              Archive Media
+            </span>
+            <span className="md:hidden px-3 text-[10px] font-bold uppercase tracking-widest">
+              Archive
+            </span>
+          </div>
         </div>
       </header>
 

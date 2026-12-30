@@ -1,11 +1,12 @@
 'use client';
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
-import { FirebaseApp } from 'firebase/app';
-import { Firestore } from 'firebase/firestore';
-import { Auth, User, onAuthStateChanged } from 'firebase/auth';
-import { FirebaseStorage } from 'firebase/storage';
-import { FirebaseErrorListener } from '@/components/FirebaseErrorListener'
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { getFirestore, Firestore } from 'firebase/firestore';
+import { getAuth, Auth, User, onAuthStateChanged } from 'firebase/auth';
+import { getStorage, FirebaseStorage } from 'firebase/storage';
+import { firebaseConfig } from '@/firebase/config';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 interface FirebaseProviderProps {
   children: ReactNode;
@@ -46,6 +47,43 @@ export interface UserHookResult {
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
+}
+
+/**
+ * Idempotent Firebase Service initialization.
+ * Safe to call on both client and server to prevent hook errors.
+ */
+export function initializeFirebase() {
+  if (typeof window === 'undefined') {
+    // Basic initialization for SSR to prevent hook failures
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    return {
+      firebaseApp: app,
+      auth: getAuth(app),
+      firestore: getFirestore(app),
+      storage: getStorage(app)
+    };
+  }
+  
+  if (!getApps().length) {
+    let firebaseApp;
+    try {
+      firebaseApp = initializeApp();
+    } catch (e) {
+      firebaseApp = initializeApp(firebaseConfig);
+    }
+    return getSdks(firebaseApp);
+  }
+  return getSdks(getApp());
+}
+
+export function getSdks(firebaseApp: FirebaseApp) {
+  return {
+    firebaseApp,
+    auth: getAuth(firebaseApp),
+    firestore: getFirestore(firebaseApp),
+    storage: getStorage(firebaseApp)
+  };
 }
 
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
@@ -104,19 +142,30 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   );
 };
 
+/**
+ * useFirebase hook with SSR resilience.
+ * If the context is missing (common during Next.js SSR), it falls back to 
+ * idempotent SDK initialization to prevent "must be used within Provider" errors.
+ */
 export const useFirebase = (): FirebaseServicesAndUser => {
   const context = useContext(FirebaseContext);
-  if (context === undefined) {
-    throw new Error('useFirebase must be used within a FirebaseProvider.');
+  
+  if (context === undefined || !context.areServicesAvailable) {
+    // FALLBACK: Initialize services if called outside provider or during SSR
+    const sdk = initializeFirebase();
+    return {
+      ...sdk,
+      user: null,
+      isUserLoading: true,
+      userError: null
+    };
   }
-  if (!context.areServicesAvailable || !context.firebaseApp || !context.firestore || !context.auth || !context.storage) {
-    throw new Error('Firebase core services not available. Check FirebaseProvider props.');
-  }
+
   return {
-    firebaseApp: context.firebaseApp,
-    firestore: context.firestore,
-    auth: context.auth,
-    storage: context.storage,
+    firebaseApp: context.firebaseApp!,
+    firestore: context.firestore!,
+    auth: context.auth!,
+    storage: context.storage!,
     user: context.user,
     isUserLoading: context.isUserLoading,
     userError: context.userError,
@@ -143,11 +192,6 @@ export const useFirebaseApp = (): FirebaseApp => {
   return firebaseApp;
 };
 
-/**
- * useMemoFirebase is a specialized version of useMemo for Firestore queries/references.
- * It ensures the query is stable across renders to prevent infinite loop errors in 
- * useCollection and useDoc hooks.
- */
 export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
   return useMemo(factory, deps);
 }
