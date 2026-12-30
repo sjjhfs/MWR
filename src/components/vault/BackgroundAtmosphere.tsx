@@ -13,7 +13,7 @@ interface BackgroundAtmosphereProps {
 /**
  * Global Background Atmosphere Component
  * Renders high-fidelity animated backgrounds with clearly defined shapes and elements.
- * Optimized with more layers for Liquid Flow and Aurora.
+ * Optimized with more layers for Liquid Flow, Aurora, and Caustics.
  */
 export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmosphereProps) {
   const [style, setStyle] = useState<BackgroundStyle>('aura');
@@ -196,11 +196,13 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
         </>
       )}
 
-      {/* 7. Caustics */}
+      {/* 7. Caustics (Enhanced Layers) */}
       {style === 'caustics' && (
         <div className="absolute inset-0 bg-[#00081a]">
           <div className="caustics-mesh" />
           <div className="caustics-mesh caustics-layer-2" />
+          <div className="caustics-mesh caustics-layer-3" />
+          <div className="caustics-mesh caustics-layer-4" />
         </div>
       )}
 
