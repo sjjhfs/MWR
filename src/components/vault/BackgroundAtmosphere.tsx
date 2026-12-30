@@ -12,7 +12,8 @@ interface BackgroundAtmosphereProps {
 
 /**
  * Global Background Atmosphere Component
- * Renders high-fidelity animated backgrounds with clearly defined shapes and elements.
+ * Renders 8 high-fidelity animated environments with distinct layering.
+ * Optimized for Dark Mode with specialized Caustics rendering.
  */
 export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmosphereProps) {
   const [style, setStyle] = useState<BackgroundStyle>('aura');
@@ -42,45 +43,45 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
     };
   }, [forcedStyle]);
 
-  // Visual Element Pools
-  const stars = useMemo(() => Array.from({ length: 50 }).map(() => ({
+  // High-Density Visual Pools
+  const stars = useMemo(() => Array.from({ length: 65 }).map(() => ({
     top: `${Math.random() * 100}%`,
     left: `${Math.random() * 100}%`,
-    delay: `${Math.random() * 8}s`,
-    opacity: 0.5 + Math.random() * 0.5
+    delay: `${Math.random() * 10}s`,
+    opacity: 0.4 + Math.random() * 0.6
   })), []);
 
-  const particleList = useMemo(() => Array.from({ length: 70 }).map(() => ({
+  const particleList = useMemo(() => Array.from({ length: 85 }).map(() => ({
     left: `${Math.random() * 100}%`,
-    size: Math.random() * 3 + 1,
-    duration: `${15 + Math.random() * 15}s`,
-    delay: `${Math.random() * -25}s`,
-    opacity: 0.4 + Math.random() * 0.4
+    size: Math.random() * 4 + 1.5,
+    duration: `${18 + Math.random() * 20}s`,
+    delay: `${Math.random() * -30}s`,
+    opacity: 0.5 + Math.random() * 0.4
   })), []);
 
-  const dropletUnits = useMemo(() => Array.from({ length: 12 }).map(() => ({
-    top: `${Math.random() * 80 + 10}%`,
-    left: `${Math.random() * 90 + 5}%`,
-    delay: `${Math.random() * 5}s`
+  const dropletUnits = useMemo(() => Array.from({ length: 14 }).map(() => ({
+    top: `${Math.random() * 85 + 5}%`,
+    left: `${Math.random() * 95 + 2}%`,
+    delay: `${Math.random() * 6}s`
   })), []);
 
-  const smokeFormations = useMemo(() => Array.from({ length: 6 }).map(() => ({
-    top: `${Math.random() * 60}%`,
-    left: `${Math.random() * 60}%`,
-    delay: `${Math.random() * -15}s`
+  const smokeFormations = useMemo(() => Array.from({ length: 7 }).map(() => ({
+    top: `${Math.random() * 70 - 10}%`,
+    left: `${Math.random() * 70 - 10}%`,
+    delay: `${Math.random() * -20}s`
   })), []);
 
-  const liquidRibbons = useMemo(() => Array.from({ length: 5 }).map((_, i) => ({
-    top: `${10 + (i * 15)}%`,
-    delay: `${i * -5}s`,
-    opacity: 0.8 - (i * 0.1)
+  const liquidRibbons = useMemo(() => Array.from({ length: 6 }).map((_, i) => ({
+    top: `${10 + (i * 12)}%`,
+    delay: `${i * -6}s`,
+    opacity: 0.9 - (i * 0.12)
   })), []);
 
-  const auroraCurtains = useMemo(() => Array.from({ length: 7 }).map((_, i) => ({
-    left: `${5 + (i * 13)}%`,
-    delay: `${i * -3.5}s`,
-    height: `${115 + (Math.random() * 20)}%`,
-    opacity: 0.35 + (Math.random() * 0.2)
+  const auroraCurtains = useMemo(() => Array.from({ length: 8 }).map((_, i) => ({
+    left: `${4 + (i * 12)}%`,
+    delay: `${i * -4}s`,
+    height: `${120 + (Math.random() * 25)}%`,
+    opacity: 0.4 + (Math.random() * 0.25)
   })), []);
 
   if (!mounted) return null;
@@ -100,6 +101,7 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
           <div className="aura-blob aura-1" />
           <div className="aura-blob aura-2" />
           <div className="aura-blob aura-3" />
+          <div className="aura-blob aura-1" style={{ top: '60%', left: '10%', animationDelay: '-10s', opacity: 0.08 }} />
         </>
       )}
 
@@ -156,9 +158,9 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
       {/* 5. Nebula */}
       {style === 'nebula' && (
         <>
-          <div className="nebula-gas" style={{ top: '-10%', left: '-10%' }} />
-          <div className="nebula-gas" style={{ bottom: '-10%', right: '-10%', animationDelay: '-20s' }} />
-          <div className="nebula-gas" style={{ top: '40%', left: '30%', width: '70vw', opacity: 0.15, animationDelay: '-10s' }} />
+          <div className="nebula-gas" style={{ top: '-15%', left: '-15%' }} />
+          <div className="nebula-gas" style={{ bottom: '-15%', right: '-15%', animationDelay: '-25s' }} />
+          <div className="nebula-gas" style={{ top: '45%', left: '35%', width: '75vw', opacity: 0.18, animationDelay: '-12s' }} />
           {stars.map((star, i) => (
             <div 
               key={i} 
@@ -194,15 +196,15 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
         </>
       )}
 
-      {/* 7. Caustics (REDESIGNED High-Fidelity Cellular Refraction) */}
+      {/* 7. Caustics (DARK MODE OPTIMIZED) */}
       {style === 'caustics' && (
-        <div className="absolute inset-0 bg-[#00081a]">
-          {/* Subtle color wash that pulls in the current primary color accent */}
-          <div className="absolute inset-0 opacity-20 bg-gradient-to-br from-primary to-accent" />
-          <div className="caustics-mesh" />
-          <div className="caustics-mesh caustics-layer-2" />
-          <div className="caustics-mesh caustics-layer-3" />
-          <div className="caustics-mesh caustics-layer-4" />
+        <div className="absolute inset-0 bg-black">
+          {/* Subtle color wash aligned with system theme */}
+          <div className="absolute inset-0 opacity-25 bg-gradient-to-br from-primary to-accent" />
+          <div className="caustics-layer" />
+          <div className="caustics-layer caustics-2" />
+          <div className="caustics-layer caustics-3" />
+          <div className="caustics-layer caustics-4" />
         </div>
       )}
 

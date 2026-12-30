@@ -102,228 +102,215 @@
 }
 
 .dark .atmosphere-container {
-  background: #020202;
+  background: #000000;
 }
 
 :root:not(.dark) .atmosphere-container {
   background: #ffffff;
 }
 
-/* 1. Aura: Soft layered glow with distinguishable boundaries */
+/* 1. Aura: Layered nodes with distinct centers */
 .aura-blob {
   position: absolute;
-  width: 60vw;
-  height: 60vw;
+  width: 65vw;
+  height: 65vw;
   border-radius: 50%;
   mix-blend-mode: screen;
-  filter: blur(50px);
-  opacity: 0.18;
+  filter: blur(45px);
+  opacity: 0.15;
 }
-.aura-1 { background: radial-gradient(circle at center, hsl(var(--primary)) 0%, transparent 70%); top: -10%; left: -10%; animation: aura-drift 22s infinite ease-in-out; }
-.aura-2 { background: radial-gradient(circle at center, hsl(var(--secondary)) 0%, transparent 70%); bottom: -10%; right: -10%; animation: aura-drift 28s infinite ease-in-out reverse; }
-.aura-3 { background: radial-gradient(circle at center, #ffffff 0%, transparent 60%); top: 30%; left: 20%; animation: aura-drift 20s infinite ease-in-out; opacity: 0.08; }
+.aura-1 { background: radial-gradient(circle at center, hsl(var(--primary)) 0%, transparent 65%); top: -15%; left: -15%; animation: aura-drift 25s infinite ease-in-out; }
+.aura-2 { background: radial-gradient(circle at center, hsl(var(--secondary)) 0%, transparent 65%); bottom: -15%; right: -15%; animation: aura-drift 32s infinite ease-in-out reverse; }
+.aura-3 { background: radial-gradient(circle at center, #ffffff 0%, transparent 55%); top: 35%; left: 25%; animation: aura-drift 22s infinite ease-in-out; opacity: 0.1; }
 
 @keyframes aura-drift {
   0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(8vw, 4vh) scale(1.1); }
-  66% { transform: translate(-4vw, 8vh) scale(0.9); }
+  33% { transform: translate(10vw, 5vh) scale(1.15); }
+  66% { transform: translate(-5vw, 10vh) scale(0.9); }
 }
 
-/* 2. Droplet: Sharp impact points and concentric ripples */
+/* 2. Droplet: Sharp impacts and 1px clear ripples */
 .droplet-unit {
   position: absolute;
-  width: 150px;
-  height: 150px;
+  width: 200px;
+  height: 200px;
 }
 .droplet-visual {
   position: absolute;
-  top: -10px; left: 50%;
-  width: 4px; height: 5px;
+  top: -20px; left: 50%;
+  width: 5px; height: 7px;
   background: white;
   border-radius: 50%;
   transform: translateX(-50%);
   opacity: 0;
-  animation: droplet-fall 4.5s infinite cubic-bezier(0.4, 0, 1, 1);
+  animation: droplet-fall 5s infinite cubic-bezier(0.4, 0, 1, 1);
+  box-shadow: 0 0 10px white;
 }
 .droplet-ripple {
   position: absolute;
   top: 50%; left: 50%;
   width: 100%; height: 100%;
-  border: 1px solid rgba(255,255,255,0.35);
+  border: 1.5px solid rgba(255,255,255,0.4);
   border-radius: 50%;
   transform: translate(-50%, -50%) scale(0);
   opacity: 0;
-  animation: ripple-out 4.5s infinite ease-out;
+  filter: blur(0.5px);
+  animation: ripple-out 5s infinite ease-out;
 }
-.droplet-ripple-2 { animation-delay: 0.4s; }
+.droplet-ripple-2 { animation-delay: 0.5s; border-width: 1px; border-color: rgba(255,255,255,0.2); }
 
 @keyframes droplet-fall {
-  0% { transform: translate(-50%, -40px) scale(0); opacity: 0; }
-  45% { transform: translate(-50%, 0) scale(1); opacity: 0.8; }
-  50% { transform: translate(-50%, 0) scale(0); opacity: 0; }
+  0% { transform: translate(-50%, -50px) scale(0); opacity: 0; }
+  42% { transform: translate(-50%, 0) scale(1); opacity: 0.9; }
+  45% { transform: translate(-50%, 0) scale(0); opacity: 0; }
   100% { opacity: 0; }
 }
 @keyframes ripple-out {
-  0%, 48% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
-  50% { opacity: 0.4; }
-  100% { transform: translate(-50%, -50%) scale(1.3); opacity: 0; }
+  0%, 43% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  45% { opacity: 0.6; }
+  100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
 }
 
-/* 3. Liquid Flow: Ultra-Wavy translucent glass ribbons */
+/* 3. Liquid Flow: Ultra-Wavy Iridescent Ribbons */
 .liquid-ribbon {
   position: absolute;
-  width: 120vw;
-  height: 40vh;
-  left: -10vw;
-  background: linear-gradient(110deg, transparent 10%, hsl(var(--primary)/0.15) 30%, hsl(var(--accent)/0.2) 50%, hsl(var(--primary)/0.15) 70%, transparent 90%);
-  border-top: 1.5px solid rgba(255,255,255,0.15);
-  animation: ribbon-sway 25s infinite alternate ease-in-out;
-  filter: blur(3px);
+  width: 130vw;
+  height: 45vh;
+  left: -15vw;
+  background: linear-gradient(110deg, transparent 10%, hsl(var(--primary)/0.2) 30%, hsl(var(--accent)/0.25) 50%, hsl(var(--primary)/0.2) 70%, transparent 90%);
+  border-top: 2px solid rgba(255,255,255,0.2);
+  animation: ribbon-sway 22s infinite alternate ease-in-out;
+  filter: blur(2px);
 }
 .ribbon-detail {
   position: absolute;
-  top: 20%; left: 0; width: 100%; height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-  animation: ribbon-shimmer 12s infinite alternate ease-in-out;
+  top: 25%; left: 0; width: 100%; height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  animation: ribbon-shimmer 10s infinite alternate ease-in-out;
 }
 
 @keyframes ribbon-sway {
-  0% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; transform: rotate(-4deg) translateY(0); }
-  50% { border-radius: 60% 40% 30% 70% / 50% 60% 40% 60%; transform: rotate(3deg) translateY(5vh); }
-  100% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; transform: rotate(-2deg) translateY(-2vh); }
+  0% { border-radius: 35% 65% 75% 25% / 35% 55% 65% 45%; transform: rotate(-5deg) translateY(0) scale(1); }
+  50% { border-radius: 65% 35% 25% 75% / 55% 65% 35% 65%; transform: rotate(5deg) translateY(6vh) scale(1.05); }
+  100% { border-radius: 35% 65% 75% 25% / 35% 55% 65% 45%; transform: rotate(-3deg) translateY(-3vh) scale(1); }
 }
 @keyframes ribbon-shimmer {
-  0%, 100% { opacity: 0.2; transform: translateX(-5%); }
-  50% { opacity: 0.6; transform: translateX(5%); }
+  0%, 100% { opacity: 0.3; transform: translateX(-8%); }
+  50% { opacity: 0.7; transform: translateX(8%); }
 }
 
-/* 4. Aurora: Vertical light curtains with streaks */
+/* 4. Aurora: Layered Curtains with Vertical Texture */
 .aurora-curtain {
   position: absolute;
-  top: -10%;
-  width: 20vw;
-  height: 120%;
-  background: linear-gradient(180deg, transparent 0%, hsl(var(--primary)/0.25) 20%, hsl(var(--accent)/0.35) 50%, hsl(var(--secondary)/0.25) 80%, transparent 100%);
-  filter: blur(25px);
-  animation: aurora-waver 20s infinite ease-in-out;
+  top: -15%;
+  width: 25vw;
+  height: 130%;
+  background: linear-gradient(180deg, transparent 0%, hsl(var(--primary)/0.3) 25%, hsl(var(--accent)/0.4) 50%, hsl(var(--secondary)/0.3) 75%, transparent 100%);
+  filter: blur(20px);
+  animation: aurora-waver 18s infinite ease-in-out;
 }
 .aurora-curtain::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(90deg, transparent, rgba(255,255,255,0.06) 1px, transparent 40px);
-  mask-image: linear-gradient(to bottom, transparent, black, transparent);
+  background: repeating-linear-gradient(90deg, transparent, rgba(255,255,255,0.08) 1px, transparent 35px);
+  mask-image: linear-gradient(to bottom, transparent, black 40%, black 60%, transparent);
 }
 
 @keyframes aurora-waver {
-  0%, 100% { transform: skewX(-12deg) translateX(0) scaleY(1); opacity: 0.3; }
-  50% { transform: skewX(-5deg) translateX(6vw) scaleY(1.08); opacity: 0.5; }
+  0%, 100% { transform: skewX(-15deg) translateX(0) scaleY(1); opacity: 0.35; }
+  50% { transform: skewX(-6deg) translateX(8vw) scaleY(1.12); opacity: 0.6; }
 }
 
-/* 5. Nebula: Dominant blur gas clouds and stars */
+/* 5. Nebula: DOMINANT BLUR Cosmic Engine */
 .nebula-gas {
   position: absolute;
-  width: 90vw; height: 90vw;
+  width: 100vw; height: 100vw;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, hsl(var(--primary)/0.2) 0%, transparent 75%);
-  filter: blur(90px);
-  animation: nebula-drift 40s infinite alternate ease-in-out;
+  background: radial-gradient(ellipse at center, hsl(var(--primary)/0.25) 0%, transparent 80%);
+  filter: blur(85px);
+  animation: nebula-drift 45s infinite alternate ease-in-out;
 }
 .nebula-star {
   position: absolute;
-  width: 2px; height: 2px;
+  width: 2.5px; height: 2.5px;
   background: white;
   border-radius: 50%;
-  box-shadow: 0 0 6px 1px white;
+  box-shadow: 0 0 8px 1.5px white;
 }
 
 @keyframes nebula-drift {
-  0% { transform: scale(1) rotate(0deg); opacity: 0.2; }
-  100% { transform: scale(1.3) rotate(15deg); opacity: 0.45; }
+  0% { transform: scale(1) rotate(0deg); opacity: 0.25; }
+  100% { transform: scale(1.4) rotate(20deg); opacity: 0.55; }
 }
 
-/* 6. Particles: Sharp bokeh luminous points */
+/* 6. Particles: Sharp Luminous Point field */
 .particle-unit {
   position: absolute;
   background: white;
   border-radius: 50%;
-  box-shadow: 0 0 8px 2px hsl(var(--primary)/0.5);
-  filter: blur(2px);
+  box-shadow: 0 0 12px 2px hsl(var(--primary)/0.6);
+  filter: blur(1.5px);
   animation: particle-rise linear infinite;
 }
 
 @keyframes particle-rise {
-  0% { transform: translateY(110vh) scale(0); opacity: 0; }
-  10% { opacity: 0.8; scale: 1; }
-  90% { opacity: 0.8; scale: 1; }
-  100% { transform: translateY(-10vh) scale(0.5); opacity: 0; }
+  0% { transform: translateY(115vh) scale(0); opacity: 0; }
+  10% { opacity: 0.9; scale: 1; }
+  90% { opacity: 0.9; scale: 1; }
+  100% { transform: translateY(-15vh) scale(0.4); opacity: 0; }
 }
 
-/* 7. Caustics: REDESIGNED Cellular Light Refraction Web */
-.caustics-mesh {
+/* 7. Caustics: DARK MODE OPTIMIZED Cellular Light Refraction */
+.caustics-layer {
   position: absolute;
   inset: -100%;
-  /* A randomized set of points that will be 'fused' into a web by filters */
+  /* Using primary color instead of pure white for "Dark Color" shimmering effect */
   background-image: 
-    radial-gradient(circle at 45% 45%, white 1.5%, transparent 30%),
-    radial-gradient(circle at 75% 25%, white 1.5%, transparent 30%),
-    radial-gradient(circle at 25% 75%, white 1.5%, transparent 30%),
-    radial-gradient(circle at 55% 85%, white 1.5%, transparent 30%),
-    radial-gradient(circle at 15% 15%, white 1.5%, transparent 30%);
-  background-size: 220px 220px;
-  /* THE SECRET SAUCE: Heavy blur + High Contrast creates the 'cellular' web look */
-  filter: blur(12px) contrast(30) brightness(1.5);
+    radial-gradient(circle at 45% 45%, hsl(var(--primary)) 1.5%, transparent 28%),
+    radial-gradient(circle at 75% 25%, hsl(var(--primary)) 1.5%, transparent 28%),
+    radial-gradient(circle at 25% 75%, hsl(var(--primary)) 1.5%, transparent 28%),
+    radial-gradient(circle at 55% 85%, hsl(var(--primary)) 1.5%, transparent 28%),
+    radial-gradient(circle at 15% 15%, hsl(var(--primary)) 1.5%, transparent 28%);
+  background-size: 240px 240px;
+  /* Blur + High Contrast + Brightness creates the sharp web logic */
+  filter: blur(10px) contrast(35) brightness(1.2);
   mix-blend-mode: screen;
-  animation: caustics-drift 28s infinite linear;
+  opacity: 0.45;
+  animation: caustics-drift 32s infinite linear;
 }
 
-.caustics-layer-2 {
-  background-size: 160px 160px;
-  animation-duration: 35s;
-  animation-direction: reverse;
-  opacity: 0.6;
-}
-
-.caustics-layer-3 {
-  background-size: 280px 280px;
-  animation-duration: 45s;
-  opacity: 0.4;
-}
-
-.caustics-layer-4 {
-  background-size: 110px 110px;
-  animation-duration: 18s;
-  animation-direction: reverse;
-  opacity: 0.3;
-}
+.caustics-2 { background-size: 180px 180px; animation-duration: 38s; animation-direction: reverse; opacity: 0.35; }
+.caustics-3 { background-size: 300px 300px; animation-duration: 48s; opacity: 0.25; filter: blur(15px) contrast(30); }
+.caustics-4 { background-size: 130px 130px; animation-duration: 22s; animation-direction: reverse; opacity: 0.2; }
 
 @keyframes caustics-drift {
   0% { transform: rotate(0deg) scale(1) translate(0, 0); }
-  50% { transform: rotate(3deg) scale(1.1) translate(2%, 1%); }
+  50% { transform: rotate(4deg) scale(1.12) translate(3%, 2%); }
   100% { transform: rotate(0deg) scale(1) translate(0, 0); }
 }
 
-/* 8. Smoke: Swirling formations with visible wisps */
+/* 8. Smoke: Organic Swirls with Defined Silhouettes */
 .smoke-swirl {
   position: absolute;
-  width: 70vw; height: 70vw;
-  background: radial-gradient(circle, hsl(var(--muted-foreground)/0.15) 0%, transparent 75%);
-  filter: blur(35px);
-  animation: smoke-rotate 30s infinite ease-in-out;
+  width: 75vw; height: 75vw;
+  background: radial-gradient(circle, hsl(var(--muted-foreground)/0.2) 0%, transparent 70%);
+  filter: blur(25px);
+  animation: smoke-rotate 35s infinite ease-in-out;
 }
 .smoke-swirl::after {
   content: '';
   position: absolute;
-  inset: 10%;
+  inset: 12%;
   border-radius: 50%;
-  border-left: 2px solid rgba(255,255,255,0.08);
-  filter: blur(8px);
+  border-left: 2.5px solid rgba(255,255,255,0.12);
+  filter: blur(6px);
 }
 
 @keyframes smoke-rotate {
-  0% { transform: translate(-10%, -10%) rotate(0deg) scale(1); }
-  50% { transform: translate(5%, 5%) rotate(180deg) scale(1.1); }
-  100% { transform: translate(-10%, -10%) rotate(360deg) scale(1); }
+  0% { transform: translate(-12%, -12%) rotate(0deg) scale(1); }
+  50% { transform: translate(6%, 6%) rotate(180deg) scale(1.15); }
+  100% { transform: translate(-12%, -12%) rotate(360deg) scale(1); }
 }
 
 @keyframes shake {
