@@ -248,12 +248,22 @@ export default function SettingsPage() {
 
           {/* Synchronized Display Frame */}
           <div className="aspect-[16/10] relative rounded-3xl overflow-hidden border border-white/10 group shadow-2xl bg-black/20">
+            <div className="absolute inset-0 transition-colors duration-700">
+              <div className={cn(
+                "absolute inset-0 transition-colors duration-700",
+                isDarkMode ? "bg-[#020202]" : "bg-white"
+              )} />
+            </div>
+            
             <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
               <div 
                 className="w-48 h-48 blur-[80px] rounded-full opacity-40 animate-pulse transition-all duration-1000"
                 style={{ backgroundColor: currentPreset.hex }}
               />
             </div>
+
+            <BackgroundAtmosphere forcedStyle={bgStyle} className="opacity-40" />
+
             <div className="absolute inset-0 glass-morphism opacity-30" />
             <div className="absolute inset-0 flex flex-col p-6 space-y-4">
               <div className="flex justify-between items-start">
