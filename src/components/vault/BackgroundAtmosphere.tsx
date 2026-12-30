@@ -13,6 +13,7 @@ interface BackgroundAtmosphereProps {
 /**
  * Global Background Atmosphere Component
  * Renders high-fidelity animated backgrounds with clearly defined shapes and elements.
+ * Optimized with more layers for Liquid Flow and Aurora.
  */
 export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmosphereProps) {
   const [style, setStyle] = useState<BackgroundStyle>('aura');
@@ -43,31 +44,46 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
   }, [forcedStyle]);
 
   // Visual Element Pools
-  const stars = useMemo(() => Array.from({ length: 50 }).map(() => ({
+  const stars = useMemo(() => Array.from({ length: 60 }).map(() => ({
     top: `${Math.random() * 100}%`,
     left: `${Math.random() * 100}%`,
     delay: `${Math.random() * 5}s`,
     opacity: 0.4 + Math.random() * 0.6
   })), []);
 
-  const particleList = useMemo(() => Array.from({ length: 70 }).map(() => ({
+  const particleList = useMemo(() => Array.from({ length: 80 }).map(() => ({
     left: `${Math.random() * 100}%`,
-    size: Math.random() * 3 + 1,
-    duration: `${15 + Math.random() * 10}s`,
+    size: Math.random() * 3.5 + 1,
+    duration: `${14 + Math.random() * 12}s`,
     delay: `${Math.random() * -20}s`,
-    opacity: 0.3 + Math.random() * 0.4
+    opacity: 0.3 + Math.random() * 0.5
   })), []);
 
-  const dropletUnits = useMemo(() => Array.from({ length: 12 }).map(() => ({
-    top: `${Math.random() * 80 + 5}%`,
-    left: `${Math.random() * 90 + 5}%`,
-    delay: `${Math.random() * 4}s`
+  const dropletUnits = useMemo(() => Array.from({ length: 14 }).map(() => ({
+    top: `${Math.random() * 85 + 5}%`,
+    left: `${Math.random() * 95 + 2}%`,
+    delay: `${Math.random() * 5}s`
   })), []);
 
-  const smokeFormations = useMemo(() => Array.from({ length: 6 }).map(() => ({
-    top: `${Math.random() * 60}%`,
-    left: `${Math.random() * 60}%`,
-    delay: `${Math.random() * -10}s`
+  const smokeFormations = useMemo(() => Array.from({ length: 7 }).map(() => ({
+    top: `${Math.random() * 65}%`,
+    left: `${Math.random() * 65}%`,
+    delay: `${Math.random() * -12}s`
+  })), []);
+
+  // Multi-layer ribbons for Liquid Flow
+  const liquidRibbons = useMemo(() => Array.from({ length: 6 }).map((_, i) => ({
+    top: `${15 + (i * 12)}%`,
+    delay: `${i * -4.5}s`,
+    opacity: 0.8 - (i * 0.1)
+  })), []);
+
+  // High-density curtains for Aurora
+  const auroraCurtains = useMemo(() => Array.from({ length: 8 }).map((_, i) => ({
+    left: `${5 + (i * 11.5)}%`,
+    delay: `${i * -3}s`,
+    height: `${110 + (Math.random() * 25)}%`,
+    opacity: 0.3 + (Math.random() * 0.2)
   })), []);
 
   if (!mounted) return null;
@@ -102,31 +118,49 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
         </div>
       )}
 
-      {/* 3. Liquid Flow */}
+      {/* 3. Liquid Flow (Enhanced Layers) */}
       {style === 'liquid-flow' && (
         <div className="absolute inset-0 overflow-hidden">
-          <div className="liquid-ribbon" style={{ top: '15%', animationDelay: '0s' }}><div className="ribbon-line" /></div>
-          <div className="liquid-ribbon" style={{ top: '45%', animationDelay: '-5s', opacity: 0.7 }}><div className="ribbon-line" /></div>
-          <div className="liquid-ribbon" style={{ top: '70%', animationDelay: '-12s', opacity: 0.6 }}><div className="ribbon-line" /></div>
+          {liquidRibbons.map((ribbon, i) => (
+            <div 
+              key={i} 
+              className="liquid-ribbon" 
+              style={{ 
+                top: ribbon.top, 
+                animationDelay: ribbon.delay, 
+                opacity: ribbon.opacity 
+              }}
+            >
+              <div className="ribbon-line" />
+            </div>
+          ))}
         </div>
       )}
 
-      {/* 4. Aurora */}
+      {/* 4. Aurora (High-Density) */}
       {style === 'aurora' && (
         <div className="absolute inset-0 overflow-hidden">
-          <div className="aurora-curtain-unit" style={{ left: '5%', animationDelay: '0s' }} />
-          <div className="aurora-curtain-unit" style={{ left: '30%', animationDelay: '-4s', height: '110%' }} />
-          <div className="aurora-curtain-unit" style={{ left: '55%', animationDelay: '-8s' }} />
-          <div className="aurora-curtain-unit" style={{ left: '80%', animationDelay: '-12s', height: '130%' }} />
+          {auroraCurtains.map((curtain, i) => (
+            <div 
+              key={i} 
+              className="aurora-curtain-unit" 
+              style={{ 
+                left: curtain.left, 
+                animationDelay: curtain.delay, 
+                height: curtain.height,
+                opacity: curtain.opacity
+              }} 
+            />
+          ))}
         </div>
       )}
 
       {/* 5. Nebula */}
       {style === 'nebula' && (
         <>
-          <div className="nebula-formation" style={{ top: '-10%', left: '-10%' }} />
-          <div className="nebula-formation" style={{ bottom: '-10%', right: '-10%', animationDelay: '-15s' }} />
-          <div className="nebula-formation" style={{ top: '30%', left: '20%', width: '60vw', opacity: 0.15, animationDelay: '-7s' }} />
+          <div className="nebula-formation" style={{ top: '-15%', left: '-15%' }} />
+          <div className="nebula-formation" style={{ bottom: '-15%', right: '-15%', animationDelay: '-18s' }} />
+          <div className="nebula-formation" style={{ top: '35%', left: '25%', width: '65vw', opacity: 0.18, animationDelay: '-9s' }} />
           {stars.map((star, i) => (
             <div 
               key={i} 
