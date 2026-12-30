@@ -43,46 +43,44 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
   }, [forcedStyle]);
 
   // Visual Element Pools
-  const stars = useMemo(() => Array.from({ length: 60 }).map(() => ({
+  const stars = useMemo(() => Array.from({ length: 50 }).map(() => ({
     top: `${Math.random() * 100}%`,
     left: `${Math.random() * 100}%`,
-    delay: `${Math.random() * 5}s`,
-    opacity: 0.4 + Math.random() * 0.6
+    delay: `${Math.random() * 8}s`,
+    opacity: 0.5 + Math.random() * 0.5
   })), []);
 
-  const particleList = useMemo(() => Array.from({ length: 80 }).map(() => ({
+  const particleList = useMemo(() => Array.from({ length: 70 }).map(() => ({
     left: `${Math.random() * 100}%`,
-    size: Math.random() * 3.5 + 1,
-    duration: `${14 + Math.random() * 12}s`,
-    delay: `${Math.random() * -20}s`,
-    opacity: 0.3 + Math.random() * 0.5
+    size: Math.random() * 3 + 1,
+    duration: `${15 + Math.random() * 15}s`,
+    delay: `${Math.random() * -25}s`,
+    opacity: 0.4 + Math.random() * 0.4
   })), []);
 
-  const dropletUnits = useMemo(() => Array.from({ length: 14 }).map(() => ({
-    top: `${Math.random() * 85 + 5}%`,
-    left: `${Math.random() * 95 + 2}%`,
+  const dropletUnits = useMemo(() => Array.from({ length: 12 }).map(() => ({
+    top: `${Math.random() * 80 + 10}%`,
+    left: `${Math.random() * 90 + 5}%`,
     delay: `${Math.random() * 5}s`
   })), []);
 
-  const smokeFormations = useMemo(() => Array.from({ length: 7 }).map(() => ({
-    top: `${Math.random() * 65}%`,
-    left: `${Math.random() * 65}%`,
-    delay: `${Math.random() * -12}s`
+  const smokeFormations = useMemo(() => Array.from({ length: 6 }).map(() => ({
+    top: `${Math.random() * 60}%`,
+    left: `${Math.random() * 60}%`,
+    delay: `${Math.random() * -15}s`
   })), []);
 
-  // Multi-layer ribbons for Liquid Flow
-  const liquidRibbons = useMemo(() => Array.from({ length: 6 }).map((_, i) => ({
-    top: `${15 + (i * 12)}%`,
-    delay: `${i * -4.5}s`,
+  const liquidRibbons = useMemo(() => Array.from({ length: 5 }).map((_, i) => ({
+    top: `${10 + (i * 15)}%`,
+    delay: `${i * -5}s`,
     opacity: 0.8 - (i * 0.1)
   })), []);
 
-  // High-density curtains for Aurora
-  const auroraCurtains = useMemo(() => Array.from({ length: 8 }).map((_, i) => ({
-    left: `${5 + (i * 11.5)}%`,
-    delay: `${i * -3}s`,
-    height: `${110 + (Math.random() * 25)}%`,
-    opacity: 0.3 + (Math.random() * 0.2)
+  const auroraCurtains = useMemo(() => Array.from({ length: 7 }).map((_, i) => ({
+    left: `${5 + (i * 13)}%`,
+    delay: `${i * -3.5}s`,
+    height: `${115 + (Math.random() * 20)}%`,
+    opacity: 0.35 + (Math.random() * 0.2)
   })), []);
 
   if (!mounted) return null;
@@ -111,13 +109,14 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
           {dropletUnits.map((unit, i) => (
             <div key={i} className="droplet-unit" style={{ top: unit.top, left: unit.left }}>
               <div className="droplet-visual" style={{ animationDelay: unit.delay }} />
-              <div className="droplet-ripple-fx" style={{ animationDelay: unit.delay }} />
+              <div className="droplet-ripple" style={{ animationDelay: unit.delay }} />
+              <div className="droplet-ripple droplet-ripple-2" style={{ animationDelay: unit.delay }} />
             </div>
           ))}
         </div>
       )}
 
-      {/* 3. Liquid Flow (Enhanced Layers) */}
+      {/* 3. Liquid Flow */}
       {style === 'liquid-flow' && (
         <div className="absolute inset-0 overflow-hidden">
           {liquidRibbons.map((ribbon, i) => (
@@ -130,19 +129,19 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
                 opacity: ribbon.opacity 
               }}
             >
-              <div className="ribbon-line" />
+              <div className="ribbon-detail" />
             </div>
           ))}
         </div>
       )}
 
-      {/* 4. Aurora (High-Density) */}
+      {/* 4. Aurora */}
       {style === 'aurora' && (
         <div className="absolute inset-0 overflow-hidden">
           {auroraCurtains.map((curtain, i) => (
             <div 
               key={i} 
-              className="aurora-curtain-unit" 
+              className="aurora-curtain" 
               style={{ 
                 left: curtain.left, 
                 animationDelay: curtain.delay, 
@@ -157,13 +156,13 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
       {/* 5. Nebula */}
       {style === 'nebula' && (
         <>
-          <div className="nebula-formation" style={{ top: '-15%', left: '-15%' }} />
-          <div className="nebula-formation" style={{ bottom: '-15%', right: '-15%', animationDelay: '-18s' }} />
-          <div className="nebula-formation" style={{ top: '35%', left: '25%', width: '65vw', opacity: 0.18, animationDelay: '-9s' }} />
+          <div className="nebula-gas" style={{ top: '-10%', left: '-10%' }} />
+          <div className="nebula-gas" style={{ bottom: '-10%', right: '-10%', animationDelay: '-20s' }} />
+          <div className="nebula-gas" style={{ top: '40%', left: '30%', width: '70vw', opacity: 0.15, animationDelay: '-10s' }} />
           {stars.map((star, i) => (
             <div 
               key={i} 
-              className="star-sharp animate-pulse" 
+              className="nebula-star animate-pulse" 
               style={{ 
                 top: star.top, 
                 left: star.left, 
@@ -181,7 +180,7 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
           {particleList.map((p, i) => (
             <div 
               key={i} 
-              className="particle-sharp" 
+              className="particle-unit" 
               style={{ 
                 left: p.left, 
                 width: `${p.size}px`, 
@@ -195,10 +194,10 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
         </>
       )}
 
-      {/* 7. Caustics (Redesigned Light Refraction) */}
+      {/* 7. Caustics (REDESIGNED High-Fidelity Cellular Refraction) */}
       {style === 'caustics' && (
         <div className="absolute inset-0 bg-[#00081a]">
-          {/* Subtle color wash to pull in the vault's primary theme color */}
+          {/* Subtle color wash that pulls in the current primary color accent */}
           <div className="absolute inset-0 opacity-20 bg-gradient-to-br from-primary to-accent" />
           <div className="caustics-mesh" />
           <div className="caustics-mesh caustics-layer-2" />
