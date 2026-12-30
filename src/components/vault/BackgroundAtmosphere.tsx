@@ -12,8 +12,7 @@ interface BackgroundAtmosphereProps {
 
 /**
  * Global Background Atmosphere Component
- * Renders high-fidelity animated backgrounds based on user preference or forced preview style.
- * Redesigned to ensure all 8 presets are visually rich, distinct, and recognizable.
+ * Renders high-fidelity animated backgrounds with clearly defined shapes and elements.
  */
 export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmosphereProps) {
   const [style, setStyle] = useState<BackgroundStyle>('aura');
@@ -43,30 +42,33 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
     };
   }, [forcedStyle]);
 
-  // Performance-optimized element pools
-  const stars = useMemo(() => Array.from({ length: 80 }).map(() => ({
+  // Visual Element Pools
+  const stars = useMemo(() => Array.from({ length: 50 }).map(() => ({
     top: `${Math.random() * 100}%`,
     left: `${Math.random() * 100}%`,
-    size: Math.random() * 2 + 1,
     delay: `${Math.random() * 5}s`,
-    opacity: 0.3 + Math.random() * 0.7
+    opacity: 0.4 + Math.random() * 0.6
   })), []);
 
-  const particleList = useMemo(() => Array.from({ length: 50 }).map(() => ({
+  const particleList = useMemo(() => Array.from({ length: 70 }).map(() => ({
     left: `${Math.random() * 100}%`,
-    size: Math.random() * 5 + 2,
-    duration: `${12 + Math.random() * 15}s`,
-    delay: `${Math.random() * -25}s`,
-    opacity: 0.2 + Math.random() * 0.4
+    size: Math.random() * 3 + 1,
+    duration: `${15 + Math.random() * 10}s`,
+    delay: `${Math.random() * -20}s`,
+    opacity: 0.3 + Math.random() * 0.4
   })), []);
 
-  const ripplePoints = useMemo(() => [
-    { top: '20%', left: '15%', delay: '0s' },
-    { top: '70%', left: '80%', delay: '1.5s' },
-    { top: '45%', left: '50%', delay: '3.2s' },
-    { top: '85%', left: '20%', delay: '0.8s' },
-    { top: '15%', left: '75%', delay: '2.4s' },
-  ], []);
+  const dropletUnits = useMemo(() => Array.from({ length: 12 }).map(() => ({
+    top: `${Math.random() * 80 + 5}%`,
+    left: `${Math.random() * 90 + 5}%`,
+    delay: `${Math.random() * 4}s`
+  })), []);
+
+  const smokeFormations = useMemo(() => Array.from({ length: 6 }).map(() => ({
+    top: `${Math.random() * 60}%`,
+    left: `${Math.random() * 60}%`,
+    delay: `${Math.random() * -10}s`
+  })), []);
 
   if (!mounted) return null;
 
@@ -79,64 +81,59 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
       )} 
       aria-hidden="true"
     >
-      {/* Aura: Signature Ambient Glow */}
+      {/* 1. Aura */}
       {style === 'aura' && (
         <>
           <div className="aura-blob aura-1" />
           <div className="aura-blob aura-2" />
           <div className="aura-blob aura-3" />
-          <div className="aura-blob aura-4" />
-          <div className="aura-blob aura-5" />
         </>
       )}
 
-      {/* Droplet: Water Surface with Concentric Ripples */}
+      {/* 2. Droplet */}
       {style === 'droplet' && (
         <div className="absolute inset-0">
-          {ripplePoints.map((point, i) => (
-            <div key={i} className="droplet-point" style={{ top: point.top, left: point.left }}>
-              <div className="droplet-ripple ripple-1" style={{ animationDelay: point.delay }} />
-              <div className="droplet-ripple ripple-2" style={{ animationDelay: point.delay }} />
-              <div className="droplet-ripple ripple-3" style={{ animationDelay: point.delay }} />
+          {dropletUnits.map((unit, i) => (
+            <div key={i} className="droplet-unit" style={{ top: unit.top, left: unit.left }}>
+              <div className="droplet-visual" style={{ animationDelay: unit.delay }} />
+              <div className="droplet-ripple-fx" style={{ animationDelay: unit.delay }} />
             </div>
           ))}
         </div>
       )}
 
-      {/* Liquid Flow: Iridescent Glass Ribbons (Matching Reference) */}
+      {/* 3. Liquid Flow */}
       {style === 'liquid-flow' && (
-        <div className="absolute inset-0 overflow-hidden bg-blue-900/5">
-          <div className="liquid-glass-ribbon ribbon-1" />
-          <div className="liquid-glass-ribbon ribbon-2" />
-          <div className="liquid-glass-ribbon ribbon-3" />
-          <div className="absolute inset-0 backdrop-blur-[20px] opacity-30" />
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="liquid-ribbon" style={{ top: '15%', animationDelay: '0s' }}><div className="ribbon-line" /></div>
+          <div className="liquid-ribbon" style={{ top: '45%', animationDelay: '-5s', opacity: 0.7 }}><div className="ribbon-line" /></div>
+          <div className="liquid-ribbon" style={{ top: '70%', animationDelay: '-12s', opacity: 0.6 }}><div className="ribbon-line" /></div>
         </div>
       )}
 
-      {/* Aurora: Flowing Borealis Light Curtains */}
+      {/* 4. Aurora */}
       {style === 'aurora' && (
         <div className="absolute inset-0 overflow-hidden">
-          <div className="aurora-curtain" style={{ opacity: 0.7 }} />
-          <div className="aurora-curtain" style={{ animationDelay: '-6s', opacity: 0.5, top: '-5%', animationDuration: '22s' }} />
-          <div className="aurora-curtain" style={{ animationDelay: '-12s', opacity: 0.4, top: '5%', animationDuration: '28s' }} />
+          <div className="aurora-curtain-unit" style={{ left: '5%', animationDelay: '0s' }} />
+          <div className="aurora-curtain-unit" style={{ left: '30%', animationDelay: '-4s', height: '110%' }} />
+          <div className="aurora-curtain-unit" style={{ left: '55%', animationDelay: '-8s' }} />
+          <div className="aurora-curtain-unit" style={{ left: '80%', animationDelay: '-12s', height: '130%' }} />
         </div>
       )}
 
-      {/* Nebula: Shifting Cosmic Clouds & Starfield */}
+      {/* 5. Nebula */}
       {style === 'nebula' && (
         <>
-          <div className="nebula-gas" style={{ top: '-15%', left: '-5%', background: 'radial-gradient(circle, hsl(var(--primary) / 0.25) 0%, transparent 75%)' }} />
-          <div className="nebula-gas" style={{ bottom: '-15%', right: '-5%', animationDelay: '-20s', background: 'radial-gradient(circle, hsl(var(--secondary) / 0.2) 0%, transparent 75%)' }} />
-          <div className="nebula-gas" style={{ top: '30%', left: '40%', animationDelay: '-10s', background: 'radial-gradient(circle, hsl(var(--accent) / 0.15) 0%, transparent 70%)' }} />
+          <div className="nebula-formation" style={{ top: '-10%', left: '-10%' }} />
+          <div className="nebula-formation" style={{ bottom: '-10%', right: '-10%', animationDelay: '-15s' }} />
+          <div className="nebula-formation" style={{ top: '30%', left: '20%', width: '60vw', opacity: 0.15, animationDelay: '-7s' }} />
           {stars.map((star, i) => (
             <div 
               key={i} 
-              className="star-point animate-pulse" 
+              className="star-sharp animate-pulse" 
               style={{ 
                 top: star.top, 
                 left: star.left, 
-                width: `${star.size}px`, 
-                height: `${star.size}px`, 
                 animationDelay: star.delay,
                 opacity: star.opacity
               }} 
@@ -145,13 +142,13 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
         </>
       )}
 
-      {/* Particles: Multi-layered Floating Elements */}
+      {/* 6. Particles */}
       {style === 'particles' && (
         <>
           {particleList.map((p, i) => (
             <div 
               key={i} 
-              className="particle-item" 
+              className="particle-sharp" 
               style={{ 
                 left: p.left, 
                 width: `${p.size}px`, 
@@ -165,22 +162,28 @@ export function BackgroundAtmosphere({ forcedStyle, className }: BackgroundAtmos
         </>
       )}
 
-      {/* Caustics: Dynamic Underwater Light Refraction */}
+      {/* 7. Caustics */}
       {style === 'caustics' && (
         <div className="absolute inset-0 bg-[#00081a]">
-          <div className="caustics-layer" />
-          <div className="caustics-layer" style={{ animationDelay: '-5s', opacity: 0.6, transform: 'scale(1.25) rotate(12deg)' }} />
-          <div className="caustics-layer" style={{ animationDelay: '-2s', opacity: 0.4, transform: 'scale(1.1) rotate(-8deg)', animationDuration: '14s' }} />
+          <div className="caustics-mesh" />
+          <div className="caustics-mesh caustics-layer-2" />
         </div>
       )}
 
-      {/* Smoke: Swirling Organic Translucent Wisps */}
+      {/* 8. Smoke */}
       {style === 'smoke' && (
         <>
-          <div className="smoke-wisp" style={{ top: '-15%', left: '-15%' }} />
-          <div className="smoke-wisp" style={{ bottom: '-15%', right: '-15%', animationDelay: '-15s' }} />
-          <div className="smoke-wisp" style={{ top: '25%', left: '30%', width: '70vw', height: '70vw', animationDuration: '40s', animationDelay: '-5s' }} />
-          <div className="smoke-wisp" style={{ bottom: '20%', left: '10%', width: '50vw', height: '50vw', animationDuration: '35s', animationDelay: '-10s', opacity: 0.2 }} />
+          {smokeFormations.map((smoke, i) => (
+            <div 
+              key={i} 
+              className="smoke-swirl" 
+              style={{ 
+                top: smoke.top, 
+                left: smoke.left, 
+                animationDelay: smoke.delay 
+              }} 
+            />
+          ))}
         </>
       )}
     </div>
